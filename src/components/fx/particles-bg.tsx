@@ -4,14 +4,19 @@ import Particles, { ParticlesProvider, useParticlesProvider } from "@tsparticles
 import { loadSlim } from "@tsparticles/slim"
 import { useReducedMotion } from "framer-motion"
 import { useTheme } from "next-themes"
-import { useMemo } from "react"
+import { useMemo, useSyncExternalStore } from "react"
+
+const noop = () => () => {}
 
 /** Fixed particle network behind the whole site. Dark theme only, off for reduced motion. */
 export function ParticlesBg() {
   const reduce = useReducedMotion()
   const { resolvedTheme } = useTheme()
+  // The theme and motion setting are only known in the browser, so render
+  // nothing until after hydration to keep server and client markup equal.
+  const mounted = useSyncExternalStore(noop, () => true, () => false)
 
-  if (reduce || resolvedTheme === "light") return null
+  if (!mounted || reduce || resolvedTheme === "light") return null
 
   return (
     <ParticlesProvider

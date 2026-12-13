@@ -113,7 +113,11 @@ function TypedLine() {
   const phrase = phrases[index] ?? phrases[0]
 
   useEffect(() => {
-    if (reduce) return
+    if (reduce) {
+      // Show the full line at once. Set from a frame callback, after hydration.
+      const frame = requestAnimationFrame(() => setCount(phrase.length))
+      return () => cancelAnimationFrame(frame)
+    }
     if (count < phrase.length) {
       const timeout = window.setTimeout(() => setCount((value) => value + 1), 42)
       return () => window.clearTimeout(timeout)
@@ -125,11 +129,12 @@ function TypedLine() {
     return () => window.clearTimeout(timeout)
   }, [count, phrase, reduce])
 
-  const shown = reduce ? phrase : phrase.slice(0, count)
+  const shown = phrase.slice(0, count)
 
   return (
     <p className="max-w-xl min-h-16 font-mono text-lg text-primary text-balance md:text-xl" aria-live="polite">
-      {shown}
+      {/* Reduced motion is only known in the browser, so the text can differ from the server. */}
+      <span suppressHydrationWarning>{shown}</span>
       <span aria-hidden className="ml-1 inline-block h-5 w-2 translate-y-1 animate-pulse bg-primary">
         {" "}
       </span>
@@ -157,10 +162,13 @@ function Counter({
   label: string
 }) {
   const reduce = useReducedMotion()
-  const [current, setCurrent] = useState(reduce ? value : 0)
+  const [current, setCurrent] = useState(0)
 
   useEffect(() => {
-    if (reduce) return
+    if (reduce) {
+      const frame = requestAnimationFrame(() => setCurrent(value))
+      return () => cancelAnimationFrame(frame)
+    }
     const start = performance.now()
     const duration = 900
     let frame = 0
@@ -175,8 +183,8 @@ function Counter({
   }, [reduce, value])
 
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-primary/20 bg-card px-3 py-3 backdrop-blur-md">
-      <dd className="font-mono text-2xl tracking-tight whitespace-nowrap md:text-3xl">
+    <div className="flex flex-col gap-1 surface rounded-2xl px-3.5 py-3">
+      <dd suppressHydrationWarning className="font-mono text-2xl tracking-tight whitespace-nowrap md:text-3xl">
         {current}
         {suffix}
       </dd>

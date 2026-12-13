@@ -23,7 +23,7 @@ export default function TierListPage() {
           {tierCriteria.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-2 rounded-xl border bg-card p-5"
+              className="flex flex-col gap-2 surface rounded-2xl p-6"
             >
               <h2 className="font-serif text-2xl">{item.title}</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">

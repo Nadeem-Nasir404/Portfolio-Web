@@ -92,7 +92,7 @@ export default function AboutPage() {
           {approach.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-3 rounded-xl border bg-card p-5"
+              className="flex flex-col gap-3 surface rounded-2xl p-6"
             >
               <h3 className="font-serif text-2xl">{item.title}</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">
@@ -105,7 +105,7 @@ export default function AboutPage() {
           {markets.map((market) => (
             <li
               key={market.id}
-              className="flex flex-1 flex-col gap-1 rounded-xl border px-4 py-3"
+              className="flex flex-1 flex-col gap-1 surface rounded-2xl px-5 py-4"
             >
               <p className="font-medium">{market.name}</p>
               <p className="text-sm text-muted-foreground">{market.detail}</p>
