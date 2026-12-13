@@ -2,8 +2,10 @@
 
 import { ArrowUpRightIcon } from "lucide-react"
 
+import { Spotlight } from "@/components/fx/spotlight"
 import { CopyCode } from "@/components/copy-code"
-import { isLiveUrl, site, type Partner } from "@/content/site"
+import { FirmLogo } from "@/components/firm-logo"
+import { isLiveUrl, links, type Firm } from "@/content/site"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,63 +18,101 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 
-export function PartnerCard({ partner }: { partner: Partner }) {
-  const live = isLiveUrl(partner.href)
-  const order = String(partner.priority).padStart(2, "0")
+const marketLabel = {
+  "crypto-perps": "Crypto perps",
+  futures: "Futures",
+  cfd: "CFD",
+} as const
+
+export function PartnerCard({
+  firm,
+  anchor = true,
+}: {
+  firm: Firm
+  anchor?: boolean
+}) {
+  const live = isLiveUrl(firm.referralUrl)
 
   return (
-    <Card className="h-full">
+    <Spotlight>
+    <Card id={anchor ? firm.id : undefined} className="h-full scroll-mt-28">
       <CardHeader>
-        <CardAction>
-          {partner.featured ? <Badge>Priority</Badge> : <Badge variant="outline">Partner</Badge>}
-        </CardAction>
-        <p className="font-mono text-xs text-muted-foreground">{order}</p>
-        <CardTitle>
-          <h3 className="text-inherit">{partner.name}</h3>
-        </CardTitle>
+        {firm.featured ? (
+          <CardAction>
+            <Badge>Featured</Badge>
+          </CardAction>
+        ) : null}
+        <div className="flex items-center gap-3">
+          <FirmLogo firm={firm} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <CardTitle>
+              <h3 className="text-inherit">{firm.name}</h3>
+            </CardTitle>
+          </div>
+        </div>
         <CardDescription>
-          {partner.xUrl && partner.xHandle ? (
+          {firm.xUrl && firm.xHandle ? (
             <a
-              href={partner.xUrl}
+              href={firm.xUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="underline-offset-4 hover:underline"
             >
-              @{partner.xHandle}
+              @{firm.xHandle}
             </a>
+          ) : firm.officialUrl ? (
+            "Official site"
           ) : (
-            "X handle not added yet"
+            "Official site not confirmed"
           )}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {partner.note}
-        </p>
         <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">
-            {partner.discountKnown
-              ? partner.discountLabel
-              : `Discount ${partner.discountLabel}`}
-          </Badge>
-          {live ? null : <Badge variant="outline">Link coming soon</Badge>}
+          <Badge>{firm.perk}</Badge>
+          {firm.verify ? <Badge variant="outline">Verify</Badge> : null}
+          {firm.markets.map((market) => (
+            <Badge key={market} variant="secondary">
+              {marketLabel[market]}
+            </Badge>
+          ))}
         </div>
+        <p className="text-sm leading-relaxed text-muted-foreground">{firm.note}</p>
       </CardContent>
-      <CardFooter className="flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <CopyCode code={site.referralCode} />
-        {live ? (
+      <CardFooter className="flex-col items-stretch gap-3">
+        {firm.code ? <CopyCode code={firm.code} /> : null}
+        {firm.refCode ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs tracking-wide text-muted-foreground uppercase">
+              Ref
+            </span>
+            <CopyCode code={firm.refCode} />
+          </div>
+        ) : null}
+        {firm.code ? null : (
+          <p className="text-xs text-muted-foreground">No public code on this firm.</p>
+        )}
+        {firm.cta === "dm" ? (
           <Button asChild>
-            <a href={partner.href} target="_blank" rel="noopener noreferrer">
-              Open signup
+            <a href={links.x} target="_blank" rel="noopener noreferrer">
+              DM me for perks
+              <ArrowUpRightIcon data-icon="inline-end" />
+            </a>
+          </Button>
+        ) : live ? (
+          <Button asChild variant="outline">
+            <a href={firm.referralUrl} target="_blank" rel="noopener noreferrer">
+              Visit official site
               <ArrowUpRightIcon data-icon="inline-end" />
             </a>
           </Button>
         ) : (
           <Button type="button" variant="outline" disabled>
-            Referral link coming soon
+            Link not confirmed
           </Button>
         )}
       </CardFooter>
     </Card>
+    </Spotlight>
   )
 }

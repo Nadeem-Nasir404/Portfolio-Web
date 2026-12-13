@@ -1,10 +1,8 @@
 import type { Metadata } from "next"
 
 import { Container } from "@/components/container"
-import { ScrollLine } from "@/components/motion"
 import { PageHeader } from "@/components/page-header"
-import { Reveal } from "@/components/reveal"
-import { approach, markets, site, timeline } from "@/content/site"
+import { approach, firms, markets, site, timeline } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
 import {
   Card,
@@ -59,10 +57,11 @@ export default function AboutPage() {
           </p>
           <p>
             Since late September 2026 I&apos;ve been a prop firm affiliate. The
-            code is {site.referralCode}. In December 2026 that included
-            partnerships with Vanta and GOAT. GOAT is the priority partner on
-            this site. Hypernova is a partner too, and it sits in S tier on my
-            public tier list — a ranking I publish as an opinion, not as an ad.
+            usual code is {site.referralCode}. In December 2026 that included
+            partnerships with Vanta and GOAT, listed with the other firms on
+            Deals. Hypernova sits in S tier on my public tier list, which is an
+            opinion, not an ad. Public perks for all {firms.length} firms are on
+            Deals.
           </p>
         </div>
 
@@ -119,14 +118,16 @@ export default function AboutPage() {
         <h2 className="font-serif text-3xl tracking-tight md:text-5xl">
           Experience
         </h2>
-        <ol className="relative flex max-w-2xl flex-col">
-          <ScrollLine className="top-2 bottom-10 left-[0.625rem]" />
+        <ol className="flex max-w-2xl flex-col">
           {timeline.map((item, index) => (
-            <li key={item.id} className="relative grid grid-cols-[1.25rem_1fr] gap-4">
+            <li key={item.id} className="grid grid-cols-[1.25rem_1fr] gap-4">
               <div className="flex flex-col items-center" aria-hidden>
-                <span className="relative mt-1.5 size-2.5 rounded-full bg-primary ring-4 ring-background" />
+                <span className="mt-1.5 size-2.5 rounded-full bg-primary" />
+                {index < timeline.length - 1 ? (
+                  <span className="w-px flex-1 bg-border" />
+                ) : null}
               </div>
-              <Reveal delay={index * 0.05} className="flex flex-col gap-1 pb-8">
+              <div className="flex flex-col gap-1 pb-8">
                 <p className="text-xs font-medium tracking-[0.16em] text-primary uppercase">
                   {item.when}
                 </p>
@@ -134,7 +135,7 @@ export default function AboutPage() {
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {item.detail}
                 </p>
-              </Reveal>
+              </div>
             </li>
           ))}
         </ol>

@@ -7,13 +7,14 @@
  * - Community: 700+ traders in The Alpha Lab
  * - X followers: ~1.6K, blue verified, @NadTrades_
  * - Location: Multan, Pakistan
- * - Code: NADXBT (same code across firms)
+ * - Code: NADXBT on most firms.
+ * - Partner firms: 11. Public buyer perks only.
  * - Affiliate work: late September 2026
  * - Vanta and GOAT partnerships: December 2026
  *
- * TODO: Referral URLs and discount percentages are not known yet.
- * A partner link stays a placeholder until `href` is an http(s) URL.
- * "#" is intentional. Do not invent a percentage.
+ * TODO: personal referral URLs are not available yet.
+ * `referralUrl` defaults to the official site. Replace it per firm
+ * when Nad's own link is ready. Do not invent a URL.
  *
  * TODO: After deploy, set NEXT_PUBLIC_SITE_URL to the production domain
  * so canonical URLs and the sitemap use that host.
@@ -65,7 +66,7 @@ export const stats = [
   { id: "years", value: site.yearsTrading, label: "Years trading" },
   { id: "community", value: site.communityLabel, label: "Traders in the Lab" },
   { id: "followers", value: site.followersLabel, label: "Followers on X" },
-  { id: "firms", value: "3", label: "Partner firms" },
+  { id: "firms", value: "11", label: "Partner firms" },
 ] as const
 
 export const approach = [
@@ -138,63 +139,260 @@ export const timeline = [
   },
 ] as const
 
-export type Partner = {
+export type FirmMarket = "crypto-perps" | "futures" | "cfd"
+
+export type Firm = {
   id: string
   name: string
-  /** Lower numbers sort first in the default "Priority" order. GOAT stays 1. */
+  /** Lower numbers sort first. GOAT stays 1. */
   priority: number
   featured: boolean
+  /** Only markets confirmed from the firm's own site. */
+  markets: FirmMarket[]
   xHandle: string | null
   xUrl: string | null
-  /** Shown on the card. Leave as TBD until a real percentage is confirmed. */
-  discountLabel: string
-  discountKnown: boolean
+  /** Official website. Null when it could not be confirmed. */
+  officialUrl: string | null
   /**
-   * TODO: replace "#" with the real referral URL.
-   * The button stays disabled until this is an http(s) link.
+   * TODO: replace with Nad's personal referral URL.
+   * Defaults to the official site until that link exists.
    */
-  href: string
+  referralUrl: string
+  /** Path under /public. Null uses a monogram, never a made-up mark. */
+  logo: string | null
+  /** Public buyer perk shown on the badge. */
+  perk: string
+  /** Code shoppers type. Null when the firm has no public code. */
+  code: string | null
+  /** Extra public ref, copied separately. */
+  refCode: string | null
+  cta: "visit" | "dm"
+  /** Owner asked to flag the perk as still needing a check. */
+  verify: boolean
   note: string
 }
 
-export const partners: Partner[] = [
+export const firms: Firm[] = [
   {
     id: "goat",
-    name: "GOAT",
+    name: "GOAT Funded Perps",
     priority: 1,
-    featured: true,
+    featured: false,
+    markets: ["crypto-perps"],
     xHandle: null,
     xUrl: null,
-    discountLabel: "TBD",
-    discountKnown: false,
-    href: "#",
-    note: "Priority partner, listed first. The referral link and the discount percentage are not confirmed yet.",
+    officialUrl: "https://www.goatfundedperpetuals.com/",
+    referralUrl: "https://www.goatfundedperpetuals.com/",
+    logo: "/logos/goat.png",
+    perk: "10% off",
+    code: "NADXBT",
+    refCode: null,
+    cta: "visit",
+    verify: false,
+    note: "Code NADXBT is 10% off at GOAT Funded Perps.",
   },
   {
     id: "vanta",
-    name: "Vanta",
+    name: "Vanta Trading",
     priority: 2,
     featured: false,
+    markets: [],
     xHandle: "VantaTrading",
     xUrl: links.vanta,
-    discountLabel: "TBD",
-    discountKnown: false,
-    href: "#",
-    note: "Named in the X bio: Partner @VantaTrading. The referral link and the discount percentage are not confirmed yet.",
+    officialUrl: "https://www.vantatrading.io/",
+    referralUrl: "https://www.vantatrading.io/",
+    logo: "/logos/vanta.png",
+    perk: "DM me for perks",
+    code: null,
+    refCode: null,
+    cta: "dm",
+    verify: false,
+    note: "Named in the X bio. No public discount. Perks are by DM.",
   },
   {
     id: "hypernova",
     name: "Hypernova",
     priority: 3,
     featured: false,
+    markets: ["crypto-perps"],
     xHandle: "HypernovaX",
     xUrl: links.hypernova,
-    discountLabel: "TBD",
-    discountKnown: false,
-    href: "#",
-    note: "Partner firm, and S tier on the public tier list. The Gold Standard: real money behind every payout, reserve, zero denied payouts. The referral link and the discount percentage are not confirmed yet.",
+    officialUrl: "https://hypernova.xyz/",
+    referralUrl: "https://hypernova.xyz/",
+    logo: "/logos/hypernova.png",
+    perk: "DM me for perks",
+    code: null,
+    refCode: null,
+    cta: "dm",
+    verify: false,
+    note: "S tier on the public list. The Gold Standard: real money behind every payout, reserve, zero denied payouts. No public code.",
+  },
+  {
+    id: "vest",
+    name: "Vest Markets",
+    priority: 4,
+    featured: false,
+    markets: [],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://www.vestmarkets.com/",
+    referralUrl: "https://www.vestmarkets.com/",
+    logo: "/logos/vest.png",
+    perk: "10% off evaluations · 5% off Instant",
+    code: "NADXBT",
+    refCode: null,
+    cta: "visit",
+    verify: false,
+    note: "Code NADXBT is 10% off evaluations and 5% off Instant accounts.",
+  },
+  {
+    id: "bungee",
+    name: "Bungee",
+    priority: 5,
+    featured: false,
+    markets: ["crypto-perps"],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://www.bungee.exchange/funded-perps",
+    referralUrl: "https://www.bungee.exchange/funded-perps",
+    logo: null,
+    perk: "15% off",
+    code: "NADXBT",
+    refCode: null,
+    cta: "visit",
+    verify: false,
+    note: "Code NADXBT is 15% off. Funded perps on Bungee.",
+  },
+  {
+    id: "myfundedperps",
+    name: "MyFundedPerps",
+    priority: 6,
+    featured: false,
+    markets: ["crypto-perps"],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://myfundedperpetuals.com/",
+    referralUrl: "https://myfundedperpetuals.com/",
+    logo: "/logos/myfundedperps.png",
+    perk: "25% off",
+    code: "NADXBT",
+    refCode: null,
+    cta: "visit",
+    verify: false,
+    note: "Code NADXBT is 25% off.",
+  },
+  {
+    id: "propr",
+    name: "Propr",
+    priority: 7,
+    featured: false,
+    markets: ["crypto-perps"],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://www.propr.xyz/",
+    referralUrl: "https://www.propr.xyz/",
+    logo: "/logos/propr.png",
+    perk: "30% off first purchase",
+    code: null,
+    refCode: null,
+    cta: "visit",
+    verify: false,
+    note: "30% off the first purchase via his link. No public code. The button opens the official site until that link is added.",
+  },
+  {
+    id: "breakout",
+    name: "Breakout",
+    priority: 8,
+    featured: false,
+    markets: [],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://www.breakoutprop.com/",
+    referralUrl: "https://www.breakoutprop.com/",
+    logo: "/logos/breakout.png",
+    perk: "5% off",
+    code: null,
+    refCode: null,
+    cta: "visit",
+    verify: false,
+    note: "5% off via his link. No public code. The button opens the official site until that link is added.",
+  },
+  {
+    id: "o2",
+    name: "o2",
+    priority: 9,
+    featured: false,
+    markets: [],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://o2.app/",
+    referralUrl: "https://o2.app/",
+    logo: "/logos/o2.png",
+    perk: "15% off first account · 5% off after",
+    code: "NADXBT",
+    refCode: null,
+    cta: "visit",
+    verify: true,
+    note: "Code NADXBT. 15% off the first account, then 5% off. Marked verify until Nad confirms the offer.",
+  },
+  {
+    id: "iceberg",
+    name: "Iceberg",
+    priority: 10,
+    featured: false,
+    markets: ["crypto-perps"],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://www.iceberg.cash/",
+    referralUrl: "https://www.iceberg.cash/",
+    logo: "/logos/iceberg.png",
+    perk: "5% off",
+    code: "NADXBT",
+    refCode: null,
+    cta: "visit",
+    verify: false,
+    note: "Code NADXBT is 5% off.",
+  },
+  {
+    id: "northbook",
+    name: "Northbook",
+    priority: 11,
+    featured: false,
+    markets: ["crypto-perps"],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://northbook.xyz/",
+    referralUrl: "https://northbook.xyz/",
+    logo: "/logos/northbook.png",
+    perk: "10% off first purchase",
+    code: "NADXBT",
+    refCode: null,
+    cta: "visit",
+    verify: true,
+    note: "Code NADXBT is 10% off the first purchase. Marked verify until Nad confirms the offer.",
   },
 ]
+
+export const partners = firms
+
+/** Largest public percentage in the perk text. Firms with no percent sort last. */
+export function maxPublicDiscount(firm: Firm) {
+  const matches = firm.perk.match(/(\d+)\s*%/g)
+  if (!matches) return null
+  return Math.max(...matches.map((match) => Number.parseInt(match, 10)))
+}
+
+export function sortByDiscount(list: readonly Firm[]) {
+  return [...list].sort((a, b) => {
+    const left = maxPublicDiscount(a)
+    const right = maxPublicDiscount(b)
+    if (left === null && right === null) return a.name.localeCompare(b.name)
+    if (left === null) return 1
+    if (right === null) return -1
+    if (right !== left) return right - left
+    return a.name.localeCompare(b.name)
+  })
+}
 
 export type TierFirm = {
   id: string
@@ -356,7 +554,7 @@ export const faq = [
     id: "code",
     question: "What is the prop firm code?",
     answer:
-      "NADXBT. Partner firms are GOAT, Vanta, and Hypernova. Exact discounts and referral links are not confirmed yet, so those cards say so.",
+      "NADXBT on most firms. A few firms have no public code. The Deals page has the perk for each one.",
   },
 ] as const
 

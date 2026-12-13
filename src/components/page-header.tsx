@@ -1,7 +1,5 @@
 import type { ReactNode } from "react"
 
-import { FadeUp, SplitWords } from "@/components/motion"
-
 export function PageHeader({
   eyebrow,
   title,
@@ -13,20 +11,16 @@ export function PageHeader({
 }) {
   return (
     <header className="flex max-w-3xl flex-col gap-4 pb-10 pt-12 md:pt-16">
-      <FadeUp>
-        <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
-          {eyebrow}
-        </p>
-      </FadeUp>
-      <h1 className="font-serif text-4xl tracking-tight text-balance md:text-6xl">
-        <SplitWords text={title} delay={0.1} stagger={0.05} />
+      <p className="font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
+        {eyebrow}
+      </p>
+      <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-6xl">
+        {title}
       </h1>
       {children ? (
-        <FadeUp delay={0.35}>
-          <div className="max-w-2xl text-base text-muted-foreground text-pretty md:text-lg">
-            {children}
-          </div>
-        </FadeUp>
+        <div className="max-w-2xl text-base text-muted-foreground text-pretty md:text-lg">
+          {children}
+        </div>
       ) : null}
     </header>
   )
@@ -47,7 +41,7 @@ export function SectionHeading({
 
   return (
     <div className="flex max-w-2xl flex-col gap-3">
-      <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
+      <p className="font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
         {eyebrow}
       </p>
       <Title className="font-serif text-3xl tracking-tight text-balance md:text-5xl">

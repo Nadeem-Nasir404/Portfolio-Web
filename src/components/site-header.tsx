@@ -1,17 +1,12 @@
 "use client"
 
-import {
-  motion,
-  useMotionValueEvent,
-  useReducedMotion,
-  useScroll,
-} from "framer-motion"
 import { FlaskConicalIcon, MenuIcon } from "lucide-react"
+import { motion, useReducedMotion } from "framer-motion"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 
-import { Container } from "@/components/container"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { links, nav, site } from "@/content/site"
 import { Button } from "@/components/ui/button"
 import {
@@ -32,159 +27,160 @@ function isCurrent(pathname: string, href: string) {
 export function SiteHeader() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const [hidden, setHidden] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-  const [hovered, setHovered] = useState<string | null>(null)
   const reduce = useReducedMotion()
-  const { scrollY } = useScroll()
-
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    const previous = scrollY.getPrevious() ?? 0
-    setScrolled(latest > 12)
-    setHidden(!open && latest > 240 && latest > previous)
-  })
 
   return (
-    <motion.header
-      animate={{ y: hidden && !reduce ? "-100%" : "0%" }}
-      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={cn(
-        "sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300",
-        scrolled
-          ? "border-border bg-background/70 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.6)] backdrop-blur-xl"
-          : "border-transparent bg-transparent",
-      )}
-    >
-      <Container className="flex h-16 items-center justify-between gap-3">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <motion.span
-            aria-hidden
-            whileHover={{ rotate: -12, scale: 1.08 }}
-            transition={{ type: "spring", stiffness: 400, damping: 12 }}
-            className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+    <>
+      <div className="h-[4.75rem]" aria-hidden />
+      <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-full border bg-background/70 px-2 shadow-lg backdrop-blur-xl sm:px-3">
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <FlaskConicalIcon className="size-4" />
-          </motion.span>
-          <span className="flex flex-col leading-none">
-            <span className="text-sm font-medium tracking-tight">{site.name}</span>
-            <span className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-              {site.brand}
+            <span
+              aria-hidden
+              className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground"
+            >
+              <FlaskConicalIcon className="size-4" />
             </span>
-          </span>
-        </Link>
+            <span className="flex flex-col leading-none">
+              <span className="text-sm font-medium tracking-tight">{site.name}</span>
+              <span className="hidden text-[10px] tracking-[0.16em] text-muted-foreground uppercase sm:block">
+                {site.brand}
+              </span>
+            </span>
+          </Link>
 
-        <nav
-          aria-label="Primary"
-          className="hidden items-center gap-1 rounded-full border bg-card/40 p-1 backdrop-blur md:flex"
-          onPointerLeave={() => setHovered(null)}
-        >
-          {nav.map((item) => {
-            const current = isCurrent(pathname, item.href)
-            const lit = hovered ? hovered === item.href : current
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={current ? "page" : undefined}
-                onPointerEnter={() => setHovered(item.href)}
-                className={cn(
-                  "relative isolate rounded-full px-3 py-1.5 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                  current || lit
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {lit ? (
-                  <motion.span
-                    layoutId="nav-pill"
-                    aria-hidden
-                    className="absolute inset-0 -z-10 rounded-full bg-muted"
-                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                  />
-                ) : null}
-                {item.label}
-                {current ? (
-                  <span
-                    aria-hidden
-                    className="absolute inset-x-3 -bottom-px h-px bg-primary"
-                  />
-                ) : null}
-              </Link>
-            )
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <Button asChild className="hidden sm:inline-flex">
-            <a href={links.discord} target="_blank" rel="noopener noreferrer">
-              Join Discord
-            </a>
-          </Button>
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="md:hidden"
-                aria-label="Open menu"
-              >
-                <MenuIcon />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right">
-              <SheetHeader>
-                <SheetTitle>{site.brand}</SheetTitle>
-                <SheetDescription>{site.name}</SheetDescription>
-              </SheetHeader>
-              <nav aria-label="Mobile" className="flex flex-col gap-1 px-4">
+          <nav aria-label="Primary" className="mx-auto hidden items-center gap-0.5 lg:flex">
+            {nav.map((item) => {
+              const current = isCurrent(pathname, item.href)
+              return (
                 <Link
-                  href="/"
-                  onClick={() => setOpen(false)}
-                  aria-current={pathname === "/" ? "page" : undefined}
-                  className="flex min-h-11 items-center rounded-lg px-2 text-base"
+                  key={item.href}
+                  href={item.href}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "relative rounded-full px-3 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    current ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                  )}
                 >
-                  Home
+                  {current ? (
+                    <motion.span
+                      layoutId={reduce ? undefined : "nav-active"}
+                      className="absolute inset-0 rounded-full bg-primary/15"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    />
+                  ) : null}
+                  <span className="relative">{item.label}</span>
                 </Link>
-                {nav.map((item) => {
-                  const current = isCurrent(pathname, item.href)
-                  return (
-                    <Link
+              )
+            })}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-1.5">
+            <ThemeToggle />
+            <Button asChild className="hidden sm:inline-flex">
+              <a href={links.discord} target="_blank" rel="noopener noreferrer">
+                Join Discord
+              </a>
+            </Button>
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="lg:hidden"
+                  aria-label="Open menu"
+                >
+                  <MenuIcon />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right">
+                <SheetHeader>
+                  <SheetTitle>{site.brand}</SheetTitle>
+                  <SheetDescription>{site.name}</SheetDescription>
+                </SheetHeader>
+                <motion.nav
+                  aria-label="Mobile"
+                  className="flex flex-col gap-1 px-4"
+                  initial={reduce ? false : "hidden"}
+                  animate="show"
+                  variants={{
+                    hidden: {},
+                    show: { transition: { staggerChildren: 0.04 } },
+                  }}
+                >
+                  <MobileLink href="/" current={pathname === "/"} onNavigate={() => setOpen(false)} reduce={Boolean(reduce)}>
+                    Home
+                  </MobileLink>
+                  {nav.map((item) => (
+                    <MobileLink
                       key={item.href}
                       href={item.href}
-                      onClick={() => setOpen(false)}
-                      aria-current={current ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-11 items-center rounded-lg px-2 text-base",
-                        current ? "text-foreground" : "text-muted-foreground",
-                      )}
+                      current={isCurrent(pathname, item.href)}
+                      onNavigate={() => setOpen(false)}
+                      reduce={Boolean(reduce)}
                     >
                       {item.label}
-                    </Link>
-                  )
-                })}
-              </nav>
-              <SheetFooter>
-                <Button asChild>
-                  <a
-                    href={links.discord}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Join Discord
-                  </a>
-                </Button>
-              </SheetFooter>
-            </SheetContent>
-          </Sheet>
+                    </MobileLink>
+                  ))}
+                </motion.nav>
+                <SheetFooter>
+                  <Button asChild>
+                    <a href={links.discord} target="_blank" rel="noopener noreferrer">
+                      Join Discord
+                    </a>
+                  </Button>
+                </SheetFooter>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
-      </Container>
-    </motion.header>
+      </header>
+    </>
+  )
+}
+
+function MobileLink({
+  href,
+  current,
+  onNavigate,
+  reduce,
+  children,
+}: {
+  href: "/" | "/about" | "/deals" | "/tier-list" | "/lab" | "/insights" | "/contact"
+  current: boolean
+  onNavigate: () => void
+  reduce: boolean
+  children: string
+}) {
+  return (
+    <motion.div
+      variants={
+        reduce
+          ? undefined
+          : {
+              hidden: { opacity: 0, x: 12 },
+              show: { opacity: 1, x: 0 },
+            }
+      }
+    >
+      <Link
+        href={href}
+        onClick={onNavigate}
+        aria-current={current ? "page" : undefined}
+        className={cn(
+          "flex min-h-11 items-center rounded-lg px-2 text-base",
+          current ? "bg-primary/15 text-foreground" : "text-muted-foreground",
+        )}
+      >
+        {children}
+      </Link>
+    </motion.div>
   )
 }
 
 export function HeaderFallback() {
-  return <div className="h-16 border-b bg-background" aria-hidden />
+  return <div className="h-[4.75rem]" aria-hidden />
 }
