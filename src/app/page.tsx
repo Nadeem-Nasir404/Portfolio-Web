@@ -65,8 +65,8 @@ export default function HomePage() {
             ].map((step) => (
               <li key={step.n}>
                 <Spotlight>
-                  <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-5 backdrop-blur-md">
-                <p className="font-mono text-xs text-primary">{step.n}</p>
+                  <div className="surface surface-hover flex h-full flex-col gap-2 rounded-2xl p-6">
+                <p className="chip-index w-fit">{step.n}</p>
                 <h2 className="font-serif text-2xl">{step.title}</h2>
                 <p className="text-sm text-muted-foreground">{step.body}</p>
                 {step.external ? (
@@ -119,7 +119,7 @@ export default function HomePage() {
       <section className="pb-16 md:pb-24">
         <Container>
           <Reveal>
-            <div className="relative flex flex-col gap-6 overflow-hidden rounded-3xl border border-primary/25 bg-card px-6 py-10 backdrop-blur-md md:px-12 md:py-14">
+            <div className="relative flex flex-col gap-6 overflow-hidden surface rounded-3xl px-6 py-10 md:px-12 md:py-14">
               <div aria-hidden className="aurora pointer-events-none absolute -top-24 -right-24 size-80 opacity-40" />
               <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
                 Free to join
@@ -170,8 +170,8 @@ export default function HomePage() {
               <li key={item.id}>
                 <Reveal delay={index * 0.08} className="h-full">
                   <Spotlight>
-                  <article className="flex h-full flex-col gap-3 rounded-xl border bg-card p-5 backdrop-blur-md">
-                    <p className="font-mono text-xs text-primary">
+                  <article className="flex h-full flex-col gap-3 surface rounded-2xl p-6">
+                    <p className="chip-index w-fit">
                       {String(index + 1).padStart(2, "0")}
                     </p>
                     <h3 className="font-serif text-2xl">{item.title}</h3>
@@ -188,7 +188,7 @@ export default function HomePage() {
             {markets.map((market) => (
               <li key={market.id}>
                 <Spotlight>
-                  <div className="flex h-full flex-col gap-2 rounded-xl border bg-card px-5 py-4 backdrop-blur-md">
+                  <div className="flex h-full flex-col gap-2 surface surface-hover rounded-2xl px-6 py-5">
                     <p className="font-serif text-3xl">{market.name}</p>
                     <p className="text-sm text-muted-foreground">{market.detail}</p>
                   </div>
@@ -207,7 +207,7 @@ export default function HomePage() {
             </SectionHeading>
             <Link
               href="/tier-list"
-              className="flex flex-col gap-3 rounded-xl border border-l-4 border-l-chart-1 bg-card p-5 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_0_32px_-10px_var(--primary)] md:flex-row md:items-center md:justify-between"
+              className="flex flex-col gap-3 surface surface-hover rounded-2xl p-6 md:flex-row md:items-center md:justify-between"
             >
               <div className="flex flex-col gap-1">
                 <p className="font-mono text-sm text-chart-1">S · {sTier.title}</p>
@@ -227,7 +227,7 @@ export default function HomePage() {
           <SectionHeading eyebrow="On X" title="The header, and the follow.">
             @{site.handle} is blue verified. The bio is one line: {site.bio}
           </SectionHeading>
-          <figure className="overflow-hidden rounded-2xl border bg-card">
+          <figure className="surface overflow-hidden rounded-2xl">
             <Image
               src="/banner.jpg"
               alt="NadXBT X header. Large type reads Trade, Web3, Props, with the code NADXBT, The Alpha Lab, and an onchain focus."

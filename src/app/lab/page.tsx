@@ -30,7 +30,7 @@ export default function LabPage() {
           {labOfferings.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-3 rounded-xl border bg-card p-5"
+              className="flex flex-col gap-3 surface rounded-2xl p-6"
             >
               <h2 className="font-serif text-2xl">{item.title}</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
@@ -40,7 +40,7 @@ export default function LabPage() {
           ))}
         </ul>
 
-        <div className="flex flex-col gap-4 rounded-3xl border bg-card px-6 py-10 md:px-10">
+        <div className="flex flex-col gap-4 surface rounded-3xl px-6 py-10 md:px-10">
           <h2 className="font-serif text-3xl tracking-tight md:text-4xl">
             Join {site.brand}
           </h2>

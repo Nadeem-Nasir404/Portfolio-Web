@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowUpRightIcon } from "lucide-react"
+import { ArrowUpRightIcon, BadgeCheckIcon } from "lucide-react"
 
 import { Spotlight } from "@/components/fx/spotlight"
 import { CopyCode } from "@/components/copy-code"
@@ -8,15 +8,6 @@ import { FirmLogo } from "@/components/firm-logo"
 import { isLiveUrl, links, type Firm } from "@/content/site"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 
 const marketLabel = {
   "crypto-perps": "Crypto perps",
@@ -24,6 +15,17 @@ const marketLabel = {
   cfd: "CFD",
 } as const
 
+/** Pulls a leading figure like "30%" out of a perk so it can be the headline. */
+function splitPerk(perk: string) {
+  const match = perk.match(/^(\d+(?:\.\d+)?%)\s*(.*)$/)
+  if (!match) return { figure: null, rest: perk }
+  return { figure: match[1], rest: match[2] }
+}
+
+/**
+ * A deal laid out like a ticket: who, the perk as the headline, the note,
+ * then a perforated stub with the code and the action.
+ */
 export function PartnerCard({
   firm,
   anchor = true,
@@ -32,87 +34,121 @@ export function PartnerCard({
   anchor?: boolean
 }) {
   const live = isLiveUrl(firm.referralUrl)
+  const { figure, rest } = splitPerk(firm.perk)
 
   return (
-    <Spotlight>
-    <Card id={anchor ? firm.id : undefined} className="h-full scroll-mt-28">
-      <CardHeader>
-        {firm.featured ? (
-          <CardAction>
-            <Badge>Featured</Badge>
-          </CardAction>
-        ) : null}
-        <div className="flex items-center gap-3">
-          <FirmLogo firm={firm} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <CardTitle>
-              <h3 className="text-inherit">{firm.name}</h3>
-            </CardTitle>
+    <Spotlight className="rounded-2xl">
+      <article
+        id={anchor ? firm.id : undefined}
+        className="surface surface-hover flex h-full scroll-mt-28 flex-col rounded-2xl"
+      >
+        <header className="flex items-start gap-3 p-5 pb-4">
+          <FirmLogo
+            firm={firm}
+            className="ring-1 ring-foreground/10 shadow-[0_6px_16px_-8px_oklch(0_0_0/45%)]"
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h3 className="truncate font-heading text-base font-semibold">
+              {firm.name}
+            </h3>
+            <p className="truncate text-xs text-muted-foreground">
+              {firm.xUrl && firm.xHandle ? (
+                <a
+                  href={firm.xUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  @{firm.xHandle}
+                </a>
+              ) : firm.officialUrl ? (
+                <span className="inline-flex items-center gap-1">
+                  <BadgeCheckIcon aria-hidden className="size-3.5 text-primary" />
+                  Official site
+                </span>
+              ) : (
+                "Official site not confirmed"
+              )}
+            </p>
           </div>
-        </div>
-        <CardDescription>
-          {firm.xUrl && firm.xHandle ? (
-            <a
-              href={firm.xUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline-offset-4 hover:underline"
+          {firm.featured ? <Badge>Featured</Badge> : null}
+        </header>
+
+        <div className="flex flex-1 flex-col gap-3 px-5 pb-5">
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {figure ? (
+              <span className="font-heading text-4xl leading-none font-semibold tracking-tight text-primary">
+                {figure}
+              </span>
+            ) : null}
+            <span
+              className={
+                figure
+                  ? "text-sm font-medium text-foreground"
+                  : "font-heading text-xl leading-tight font-semibold text-primary"
+              }
             >
-              @{firm.xHandle}
-            </a>
-          ) : firm.officialUrl ? (
-            "Official site"
-          ) : (
-            "Official site not confirmed"
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-4">
-        <div className="flex flex-wrap gap-2">
-          <Badge>{firm.perk}</Badge>
-          {firm.verify ? <Badge variant="outline">Verify</Badge> : null}
-          {firm.markets.map((market) => (
-            <Badge key={market} variant="secondary">
-              {marketLabel[market]}
-            </Badge>
-          ))}
-        </div>
-        <p className="text-sm leading-relaxed text-muted-foreground">{firm.note}</p>
-      </CardContent>
-      <CardFooter className="flex-col items-stretch gap-3">
-        {firm.code ? <CopyCode code={firm.code} /> : null}
-        {firm.refCode ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs tracking-wide text-muted-foreground uppercase">
-              Ref
+              {rest}
             </span>
-            <CopyCode code={firm.refCode} />
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {firm.markets.map((market) => (
+              <Badge key={market} variant="secondary">
+                {marketLabel[market]}
+              </Badge>
+            ))}
+            {firm.verify ? <Badge variant="outline">Verify</Badge> : null}
           </div>
-        ) : null}
-        {firm.code ? null : (
-          <p className="text-xs text-muted-foreground">No public code on this firm.</p>
-        )}
-        {firm.cta === "dm" ? (
-          <Button asChild>
-            <a href={links.x} target="_blank" rel="noopener noreferrer">
-              DM me for perks
-              <ArrowUpRightIcon data-icon="inline-end" />
-            </a>
-          </Button>
-        ) : live ? (
-          <Button asChild variant="outline">
-            <a href={firm.referralUrl} target="_blank" rel="noopener noreferrer">
-              Visit official site
-              <ArrowUpRightIcon data-icon="inline-end" />
-            </a>
-          </Button>
-        ) : (
-          <Button type="button" variant="outline" disabled>
-            Link not confirmed
-          </Button>
-        )}
-      </CardFooter>
-    </Card>
+          <p className="text-sm leading-relaxed text-muted-foreground">{firm.note}</p>
+        </div>
+
+        {/* Perforation with notches, like a ticket stub. */}
+        <div aria-hidden className="relative h-0">
+          <span className="absolute top-0 -left-px size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background" />
+          <span className="absolute top-0 -right-px size-4 translate-x-1/2 -translate-y-1/2 rounded-full border bg-background" />
+          <span className="absolute inset-x-4 top-0 border-t border-dashed border-foreground/15" />
+        </div>
+
+        <footer className="flex flex-col gap-3 p-5 pt-4">
+          {firm.code ? (
+            <CopyCode code={firm.code} className="w-full justify-between" />
+          ) : (
+            <p className="surface-inset rounded-xl px-3 py-2.5 text-xs text-muted-foreground">
+              No public code on this firm.
+            </p>
+          )}
+          {firm.refCode ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs tracking-wide text-muted-foreground uppercase">
+                Ref
+              </span>
+              <CopyCode code={firm.refCode} />
+            </div>
+          ) : null}
+          {firm.cta === "dm" ? (
+            <Button asChild size="lg" className="min-h-10">
+              <a href={links.x} target="_blank" rel="noopener noreferrer">
+                DM me for perks
+                <ArrowUpRightIcon data-icon="inline-end" />
+              </a>
+            </Button>
+          ) : live ? (
+            <Button asChild size="lg" variant="outline" className="group/cta min-h-10">
+              <a href={firm.referralUrl} target="_blank" rel="noopener noreferrer">
+                Visit official site
+                <ArrowUpRightIcon
+                  data-icon="inline-end"
+                  className="transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5"
+                />
+              </a>
+            </Button>
+          ) : (
+            <Button type="button" size="lg" variant="outline" disabled className="min-h-10">
+              Link not confirmed
+            </Button>
+          )}
+        </footer>
+      </article>
     </Spotlight>
   )
 }

@@ -23,8 +23,6 @@ export function CursorGlow() {
     return () => window.removeEventListener("pointermove", move)
   }, [reduce, x, y, opacity])
 
-  if (reduce) return null
-
   return (
     <motion.div
       aria-hidden

@@ -41,7 +41,7 @@ export function Spotlight({
       ref={ref}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className={cn("spot-card h-full rounded-xl transition-transform duration-200 ease-out", className)}
+      className={cn("spot-card h-full rounded-2xl transition-transform duration-200 ease-out", className)}
     >
       {children}
     </div>

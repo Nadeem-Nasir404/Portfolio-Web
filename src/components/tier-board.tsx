@@ -58,7 +58,7 @@ export function TierBoard() {
           <TierRow key={tier.id} tier={tier} />
         ))}
         {empty.length > 0 ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-dashed bg-card/50 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-2xl border border-dashed bg-(--surface-inset) p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               {empty.map((tier) => (
                 <span
@@ -87,7 +87,7 @@ function TierRow({ tier }: { tier: Tier }) {
   return (
     <section
       aria-labelledby={`tier-${tier.id}`}
-      className={cn("rounded-xl border border-l-4 bg-card p-5 md:p-6", tone)}
+      className={cn("surface rounded-2xl border-l-4 p-5 md:p-6", tone)}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline gap-3">
