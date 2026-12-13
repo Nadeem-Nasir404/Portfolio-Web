@@ -31,18 +31,18 @@ export function PartnerCard({
   anchor?: boolean
 }) {
   const live = isLiveUrl(firm.referralUrl)
-  const order = String(firm.priority).padStart(2, "0")
 
   return (
     <Card id={anchor ? firm.id : undefined} className="h-full scroll-mt-28">
       <CardHeader>
-        <CardAction>
-          {firm.featured ? <Badge>Featured</Badge> : null}
-        </CardAction>
+        {firm.featured ? (
+          <CardAction>
+            <Badge>Featured</Badge>
+          </CardAction>
+        ) : null}
         <div className="flex items-center gap-3">
           <FirmLogo firm={firm} />
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="font-mono text-xs text-muted-foreground">{order}</p>
             <CardTitle>
               <h3 className="text-inherit">{firm.name}</h3>
             </CardTitle>

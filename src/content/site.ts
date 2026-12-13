@@ -178,7 +178,7 @@ export const firms: Firm[] = [
     id: "goat",
     name: "GOAT Funded Perps",
     priority: 1,
-    featured: true,
+    featured: false,
     markets: ["crypto-perps"],
     xHandle: null,
     xUrl: null,
@@ -190,13 +190,13 @@ export const firms: Firm[] = [
     refCode: null,
     cta: "visit",
     verify: false,
-    note: "Top priority. Code NADXBT is 10% off at GOAT Funded Perps.",
+    note: "Code NADXBT is 10% off at GOAT Funded Perps.",
   },
   {
     id: "vanta",
     name: "Vanta Trading",
     priority: 2,
-    featured: true,
+    featured: false,
     markets: [],
     xHandle: "VantaTrading",
     xUrl: links.vanta,
@@ -208,7 +208,7 @@ export const firms: Firm[] = [
     refCode: null,
     cta: "dm",
     verify: false,
-    note: "Featured partner, named in the X bio. No public discount. Perks are by DM.",
+    note: "Named in the X bio. No public discount. Perks are by DM.",
   },
   {
     id: "hypernova",
@@ -447,6 +447,25 @@ export const firms: Firm[] = [
 ]
 
 export const partners = firms
+
+/** Largest public percentage in the perk text. Firms with no percent sort last. */
+export function maxPublicDiscount(firm: Firm) {
+  const matches = firm.perk.match(/(\d+)\s*%/g)
+  if (!matches) return null
+  return Math.max(...matches.map((match) => Number.parseInt(match, 10)))
+}
+
+export function sortByDiscount(list: readonly Firm[]) {
+  return [...list].sort((a, b) => {
+    const left = maxPublicDiscount(a)
+    const right = maxPublicDiscount(b)
+    if (left === null && right === null) return a.name.localeCompare(b.name)
+    if (left === null) return 1
+    if (right === null) return -1
+    if (right !== left) return right - left
+    return a.name.localeCompare(b.name)
+  })
+}
 
 export type TierFirm = {
   id: string

@@ -16,7 +16,13 @@ const phrases = [
   "Fifteen firms. One lab.",
 ]
 
-const floaters = [firms[0], firms[1], firms[2], firms[5], firms[10]].filter(Boolean)
+const floaterSpots = [
+  { top: "6%", left: "0px" },
+  { top: "0px", right: "0px" },
+  { top: "46%", left: "0px" },
+  { bottom: "18%", right: "0px" },
+  { bottom: "8%", left: "18%" },
+]
 
 export function Hero() {
   return (
@@ -150,25 +156,7 @@ function Counter({
 function Portrait() {
   return (
     <div className="relative mx-auto w-full max-w-[420px] px-12 py-4">
-      {floaters.map((firm, index) => {
-        const spot = [
-          { top: "6%", left: "0px" },
-          { top: "0px", right: "0px" },
-          { top: "46%", left: "0px" },
-          { bottom: "18%", right: "0px" },
-          { bottom: "8%", left: "18%" },
-        ][index]
-        return (
-          <span
-            key={firm.id}
-            aria-hidden
-            className="float-y absolute z-10"
-            style={{ ...spot, animationDelay: `${index * 0.45}s` }}
-          >
-            <FirmLogo firm={firm} className="size-11 shadow-lg" />
-          </span>
-        )
-      })}
+      <RotatingLogos />
       <figure className="relative">
         <div className="relative">
           <div aria-hidden className="absolute -inset-6 rounded-full bg-primary/20 blur-3xl" />
@@ -200,6 +188,36 @@ function Portrait() {
       </figure>
     </div>
   )
+}
+
+function RotatingLogos() {
+  const reduce = useReducedMotion()
+  const [offset, setOffset] = useState(0)
+
+  useEffect(() => {
+    if (reduce) return
+    const timeout = window.setInterval(() => {
+      setOffset((value) => (value + 1) % firms.length)
+    }, 2800)
+    return () => window.clearInterval(timeout)
+  }, [reduce])
+
+  if (reduce) return null
+
+  return floaterSpots.map((spot, index) => {
+    const firm = firms[(offset + index * 3) % firms.length]
+    if (!firm) return null
+    return (
+      <span
+        key={spot.top ?? spot.bottom}
+        aria-hidden
+        className="float-y absolute z-10"
+        style={{ ...spot, animationDelay: `${index * 0.45}s` }}
+      >
+        <FirmLogo firm={firm} className="size-11 shadow-lg" />
+      </span>
+    )
+  })
 }
 
 function CandleField() {
