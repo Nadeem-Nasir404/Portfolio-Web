@@ -18,11 +18,12 @@ import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 type Sort = "priority" | "name"
-type Filter = "all" | "featured" | FirmMarket
+type Filter = "all" | "featured" | "code" | FirmMarket
 
 const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "featured", label: "Featured" },
+  { id: "code", label: "Has a code" },
   { id: "crypto-perps", label: "Crypto perps" },
   { id: "futures", label: "Futures" },
   { id: "cfd", label: "CFD" },
@@ -37,7 +38,13 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
     const needle = query.trim().toLowerCase()
     const filtered = list.filter((firm) => {
       if (filter === "featured" && !firm.featured) return false
-      if (filter !== "all" && filter !== "featured" && !firm.markets.includes(filter)) {
+      if (filter === "code" && !firm.code && !firm.refCode) return false
+      if (
+        filter !== "all" &&
+        filter !== "featured" &&
+        filter !== "code" &&
+        !firm.markets.includes(filter)
+      ) {
         return false
       }
       if (!needle) return true
@@ -109,6 +116,10 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
           </div>
         </div>
       </div>
+
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        Showing {visible.length} of {list.length} firms
+      </p>
 
       {visible.length === 0 ? (
         <Empty className="border">

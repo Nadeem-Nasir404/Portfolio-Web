@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google"
 import { Suspense } from "react"
 
 import { JsonLd } from "@/components/json-ld"
+import { MobileCta } from "@/components/mobile-cta"
 import { Providers } from "@/components/providers"
 import { HeaderFallback, SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
+          <MobileCta />
         </Providers>
       </body>
     </html>
