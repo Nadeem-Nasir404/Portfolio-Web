@@ -4,7 +4,7 @@ import { SearchIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { PartnerCard } from "@/components/partner-card"
-import { firms, type Firm, type FirmMarket } from "@/content/site"
+import { firms, sortByDiscount, type Firm, type FirmMarket } from "@/content/site"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -17,12 +17,11 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
-type Sort = "priority" | "name"
-type Filter = "all" | "featured" | "code" | FirmMarket
+type Sort = "discount" | "name"
+type Filter = "all" | "code" | FirmMarket
 
 const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "featured", label: "Featured" },
   { id: "code", label: "Has a code" },
   { id: "crypto-perps", label: "Crypto perps" },
   { id: "futures", label: "Futures" },
@@ -31,20 +30,14 @@ const filters: { id: Filter; label: string }[] = [
 
 export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
   const [query, setQuery] = useState("")
-  const [sort, setSort] = useState<Sort>("priority")
+  const [sort, setSort] = useState<Sort>("discount")
   const [filter, setFilter] = useState<Filter>("all")
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const filtered = list.filter((firm) => {
-      if (filter === "featured" && !firm.featured) return false
       if (filter === "code" && !firm.code && !firm.refCode) return false
-      if (
-        filter !== "all" &&
-        filter !== "featured" &&
-        filter !== "code" &&
-        !firm.markets.includes(filter)
-      ) {
+      if (filter !== "all" && filter !== "code" && !firm.markets.includes(filter)) {
         return false
       }
       if (!needle) return true
@@ -54,10 +47,10 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
       return haystack.includes(needle)
     })
 
-    return [...filtered].sort((a, b) => {
-      if (sort === "name") return a.name.localeCompare(b.name)
-      return a.priority - b.priority
-    })
+    if (sort === "name") {
+      return [...filtered].sort((a, b) => a.name.localeCompare(b.name))
+    }
+    return sortByDiscount(filtered)
   }, [list, query, sort, filter])
 
   return (
@@ -99,13 +92,13 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
               type="single"
               value={sort}
               onValueChange={(value) => {
-                if (value === "priority" || value === "name") setSort(value)
+                if (value === "discount" || value === "name") setSort(value)
               }}
               aria-labelledby="sort-label"
               variant="outline"
               spacing={0}
             >
-              <ToggleGroupItem value="priority">Priority</ToggleGroupItem>
+              <ToggleGroupItem value="discount">Discount</ToggleGroupItem>
               <ToggleGroupItem value="name">Name</ToggleGroupItem>
             </ToggleGroup>
             {query ? (

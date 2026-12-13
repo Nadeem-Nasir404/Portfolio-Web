@@ -9,7 +9,7 @@ import { SectionHeading } from "@/components/page-header"
 import { PartnerCard } from "@/components/partner-card"
 import { Reveal } from "@/components/reveal"
 import { buttonVariants } from "@/components/ui/button"
-import { approach, firms, links, markets, site, tiers } from "@/content/site"
+import { approach, firms, links, markets, site, sortByDiscount, tiers } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
 
 export const metadata = {
@@ -28,7 +28,7 @@ export default function HomePage() {
   const sTier = tiers.find((tier) => tier.id === "S")
   const hypernova = sTier?.firms.find((firm) => !firm.placeholder)
 
-  const featured = firms.filter((firm) => firm.featured)
+  const ordered = sortByDiscount(firms)
 
   return (
     <>
@@ -48,10 +48,10 @@ export default function HomePage() {
               },
               {
                 n: "02",
-                title: "Start with the top picks",
-                body: "Two featured firms, with the perk and the code up front.",
+                title: "Pick a firm",
+                body: "All 11 firms, biggest public discount first.",
                 href: "#featured",
-                cta: "See the picks",
+                cta: "See the firms",
                 external: false,
               },
               {
@@ -96,12 +96,12 @@ export default function HomePage() {
 
       <section id="featured" className="scroll-mt-24 py-16 md:py-24">
         <Container className="flex flex-col gap-8">
-          <SectionHeading eyebrow="Featured" title="GOAT first. Vanta beside it.">
+          <SectionHeading eyebrow="Firms" title="Every partner, same card.">
             Public perks only. {site.referralCode} where a firm publishes that
-            code. The full list of {firms.length} is on Deals.
+            code. Largest published discount first. Filters live on Deals.
           </SectionHeading>
-          <ul className="grid gap-4 md:grid-cols-2">
-            {featured.map((firm) => (
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {ordered.map((firm) => (
               <li key={firm.id} className="min-w-0">
                 <PartnerCard firm={firm} anchor={false} />
               </li>
@@ -111,7 +111,7 @@ export default function HomePage() {
             href="/deals"
             className={buttonVariants({ variant: "outline", className: "w-fit" })}
           >
-            All {firms.length} firms
+            View all deals
           </Link>
         </Container>
       </section>
