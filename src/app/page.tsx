@@ -3,7 +3,6 @@ import Link from "next/link"
 
 import { Container } from "@/components/container"
 import { Hero } from "@/components/hero"
-import { LogoMarquee } from "@/components/logo-marquee"
 import { SectionHeading } from "@/components/page-header"
 import { PartnerCard } from "@/components/partner-card"
 import { Reveal } from "@/components/reveal"
@@ -32,9 +31,66 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <LogoMarquee />
+      <section className="border-y bg-card/40">
+        <Container className="py-8 md:py-10">
+          <ol className="grid gap-3 md:grid-cols-3 md:gap-4">
+            {[
+              {
+                n: "01",
+                title: "Join the Discord",
+                body: "Free. Onchain perps, NQ, and gold, no paid course.",
+                href: links.discord,
+                cta: "Join the Discord",
+                external: true,
+              },
+              {
+                n: "02",
+                title: "Start with the top picks",
+                body: "Two featured firms, with the perk and the code up front.",
+                href: "#featured",
+                cta: "See the picks",
+                external: false,
+              },
+              {
+                n: "03",
+                title: `Use code ${site.referralCode}`,
+                body: "Where a firm publishes a code. The rest is on Deals.",
+                href: "/deals",
+                cta: "Open Deals",
+                external: false,
+              },
+            ].map((step) => (
+              <li
+                key={step.n}
+                className="flex flex-col gap-2 rounded-xl border bg-background p-5"
+              >
+                <p className="font-mono text-xs text-primary">{step.n}</p>
+                <h2 className="font-serif text-2xl">{step.title}</h2>
+                <p className="text-sm text-muted-foreground">{step.body}</p>
+                {step.external ? (
+                  <a
+                    href={step.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {step.cta} →
+                  </a>
+                ) : (
+                  <Link
+                    href={step.href}
+                    className="mt-1 w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {step.cta} →
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </Container>
+      </section>
 
-      <section className="py-16 md:py-24">
+      <section id="featured" className="scroll-mt-24 py-16 md:py-24">
         <Container className="flex flex-col gap-8">
           <SectionHeading eyebrow="Featured" title="GOAT first. Vanta beside it.">
             Public perks only. {site.referralCode} where a firm publishes that

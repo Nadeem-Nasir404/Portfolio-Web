@@ -13,10 +13,10 @@ import { firms, links, site } from "@/content/site"
 const phrases = [
   "Prop firm deals, listed in the open.",
   "Copy NADXBT where a firm publishes it.",
-  "Fifteen firms. One lab.",
+  "A free Discord. No paid course.",
 ]
 
-const floaters = [firms[0], firms[1], firms[2], firms[5], firms[10]].filter(Boolean)
+const floaters = [firms[0], firms[1], firms[2]].filter(Boolean)
 
 export function Hero() {
   return (
@@ -43,7 +43,7 @@ export function Hero() {
           <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty md:text-lg">
             I&apos;m {site.legalName}. I&apos;ve been trading for {site.yearsTradingPhrase}:
             crypto, NQ, and gold. Founder of {site.brand}, {site.communityLabel}{" "}
-            traders, and the public perks for {firms.length} prop firms.
+            traders, and the public prop firm perks I list in the open.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <CopyCode />
@@ -104,7 +104,7 @@ function Counters() {
     <dl className="grid max-w-lg grid-cols-3 gap-3">
       <Counter value={3} label="Years trading" />
       <Counter value={700} suffix="+" label="Alpha Lab traders" />
-      <Counter value={firms.length} label="Partner firms" />
+      <Counter value={0} label="Paid courses" />
     </dl>
   )
 }
@@ -154,9 +154,7 @@ function Portrait() {
         const spot = [
           { top: "6%", left: "0px" },
           { top: "0px", right: "0px" },
-          { top: "46%", left: "0px" },
-          { bottom: "18%", right: "0px" },
-          { bottom: "8%", left: "18%" },
+          { bottom: "14%", right: "0px" },
         ][index]
         return (
           <span
