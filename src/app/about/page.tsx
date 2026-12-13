@@ -1,7 +1,9 @@
 import type { Metadata } from "next"
 
 import { Container } from "@/components/container"
+import { ScrollLine } from "@/components/motion"
 import { PageHeader } from "@/components/page-header"
+import { Reveal } from "@/components/reveal"
 import { approach, markets, site, timeline } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
 import {
@@ -117,16 +119,14 @@ export default function AboutPage() {
         <h2 className="font-serif text-3xl tracking-tight md:text-5xl">
           Experience
         </h2>
-        <ol className="flex max-w-2xl flex-col">
+        <ol className="relative flex max-w-2xl flex-col">
+          <ScrollLine className="top-2 bottom-10 left-[0.625rem]" />
           {timeline.map((item, index) => (
-            <li key={item.id} className="grid grid-cols-[1.25rem_1fr] gap-4">
+            <li key={item.id} className="relative grid grid-cols-[1.25rem_1fr] gap-4">
               <div className="flex flex-col items-center" aria-hidden>
-                <span className="mt-1.5 size-2.5 rounded-full bg-primary" />
-                {index < timeline.length - 1 ? (
-                  <span className="w-px flex-1 bg-border" />
-                ) : null}
+                <span className="relative mt-1.5 size-2.5 rounded-full bg-primary ring-4 ring-background" />
               </div>
-              <div className="flex flex-col gap-1 pb-8">
+              <Reveal delay={index * 0.05} className="flex flex-col gap-1 pb-8">
                 <p className="text-xs font-medium tracking-[0.16em] text-primary uppercase">
                   {item.when}
                 </p>
@@ -134,7 +134,7 @@ export default function AboutPage() {
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {item.detail}
                 </p>
-              </div>
+              </Reveal>
             </li>
           ))}
         </ol>

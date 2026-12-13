@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 
+import { FadeUp, SplitWords } from "@/components/motion"
+
 export function PageHeader({
   eyebrow,
   title,
@@ -11,16 +13,20 @@ export function PageHeader({
 }) {
   return (
     <header className="flex max-w-3xl flex-col gap-4 pb-10 pt-12 md:pt-16">
-      <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
-        {eyebrow}
-      </p>
+      <FadeUp>
+        <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
+          {eyebrow}
+        </p>
+      </FadeUp>
       <h1 className="font-serif text-4xl tracking-tight text-balance md:text-6xl">
-        {title}
+        <SplitWords text={title} delay={0.1} stagger={0.05} />
       </h1>
       {children ? (
-        <div className="max-w-2xl text-base text-muted-foreground text-pretty md:text-lg">
-          {children}
-        </div>
+        <FadeUp delay={0.35}>
+          <div className="max-w-2xl text-base text-muted-foreground text-pretty md:text-lg">
+            {children}
+          </div>
+        </FadeUp>
       ) : null}
     </header>
   )

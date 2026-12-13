@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google"
 import { Suspense } from "react"
 
 import { JsonLd } from "@/components/json-ld"
+import { CursorGlow, ScrollProgress } from "@/components/motion"
 import { Providers } from "@/components/providers"
 import { HeaderFallback, SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
@@ -86,6 +87,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
           <JsonLd />
+          <ScrollProgress />
+          <CursorGlow />
+          <div
+            aria-hidden
+            className="grain pointer-events-none fixed inset-0 z-40"
+          />
           <Suspense fallback={<HeaderFallback />}>
             <SiteHeader />
           </Suspense>

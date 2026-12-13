@@ -1,8 +1,10 @@
 "use client"
 
+import { AnimatePresence, motion } from "framer-motion"
 import { SearchIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
+import { Spotlight } from "@/components/motion"
 import { PartnerCard } from "@/components/partner-card"
 import { partners, type Partner } from "@/content/site"
 import {
@@ -97,11 +99,23 @@ export function DealsExplorer({ firms = partners }: { firms?: Partner[] }) {
         </Empty>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((firm) => (
-            <li key={firm.id} className="min-w-0">
-              <PartnerCard partner={firm} />
-            </li>
-          ))}
+          <AnimatePresence mode="popLayout" initial={false}>
+            {visible.map((firm) => (
+              <motion.li
+                key={firm.id}
+                layout
+                initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                className="min-w-0"
+              >
+                <Spotlight>
+                  <PartnerCard partner={firm} />
+                </Spotlight>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
       )}
     </div>
