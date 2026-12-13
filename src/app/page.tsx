@@ -2,8 +2,9 @@ import Image from "next/image"
 import Link from "next/link"
 
 import { Container } from "@/components/container"
+import { Spotlight } from "@/components/fx/spotlight"
+import { Ticker } from "@/components/fx/ticker"
 import { Hero } from "@/components/hero"
-import { LogoMarquee } from "@/components/logo-marquee"
 import { SectionHeading } from "@/components/page-header"
 import { PartnerCard } from "@/components/partner-card"
 import { Reveal } from "@/components/reveal"
@@ -15,7 +16,7 @@ export const metadata = {
   ...createMetadata({
     title: "NadXBT — Onchain perps and prop firms",
     description:
-      "NadXBT lists public perks for 15 prop firms. Code NADXBT. Founder of The Alpha Lab, 700+ traders.",
+      "NadXBT lists public perks for 11 prop firms. Code NADXBT. Founder of The Alpha Lab, 700+ traders.",
     path: "/",
   }),
   title: {
@@ -32,9 +33,68 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <LogoMarquee />
+      <Ticker />
+      <section>
+        <Container className="py-8 md:py-10">
+          <ol className="grid gap-3 md:grid-cols-3 md:gap-4">
+            {[
+              {
+                n: "01",
+                title: "Join the Discord",
+                body: "Free. Onchain perps, NQ, and gold, no paid course.",
+                href: links.discord,
+                cta: "Join the Discord",
+                external: true,
+              },
+              {
+                n: "02",
+                title: "Pick a firm",
+                body: "All 11 firms, biggest public discount first.",
+                href: "#featured",
+                cta: "See the firms",
+                external: false,
+              },
+              {
+                n: "03",
+                title: `Use code ${site.referralCode}`,
+                body: "Where a firm publishes a code. The rest is on Deals.",
+                href: "/deals",
+                cta: "Open Deals",
+                external: false,
+              },
+            ].map((step) => (
+              <li key={step.n}>
+                <Spotlight>
+                  <div className="flex h-full flex-col gap-2 rounded-xl border bg-card p-5 backdrop-blur-md">
+                <p className="font-mono text-xs text-primary">{step.n}</p>
+                <h2 className="font-serif text-2xl">{step.title}</h2>
+                <p className="text-sm text-muted-foreground">{step.body}</p>
+                {step.external ? (
+                  <a
+                    href={step.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {step.cta} →
+                  </a>
+                ) : (
+                  <Link
+                    href={step.href}
+                    className="mt-1 w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {step.cta} →
+                  </Link>
+                )}
+                  </div>
+                </Spotlight>
+              </li>
+            ))}
+          </ol>
+        </Container>
+      </section>
 
-      <section className="py-16 md:py-24">
+      <section id="featured" className="scroll-mt-24 py-16 md:py-24">
         <Container className="flex flex-col gap-8">
           <SectionHeading eyebrow="Firms" title="Every partner, same card.">
             Public perks only. {site.referralCode} where a firm publishes that
@@ -59,11 +119,12 @@ export default function HomePage() {
       <section className="pb-16 md:pb-24">
         <Container>
           <Reveal>
-            <div className="flex flex-col gap-6 rounded-3xl border bg-card px-6 py-10 md:px-12 md:py-14">
+            <div className="relative flex flex-col gap-6 overflow-hidden rounded-3xl border border-primary/25 bg-card px-6 py-10 backdrop-blur-md md:px-12 md:py-14">
+              <div aria-hidden className="aurora pointer-events-none absolute -top-24 -right-24 size-80 opacity-40" />
               <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
                 Free to join
               </p>
-              <h2 className="max-w-xl font-serif text-4xl tracking-tight text-balance md:text-5xl">
+              <h2 className="text-gradient relative max-w-xl font-serif text-4xl tracking-tight text-balance md:text-5xl">
                 {site.brand} is {site.communityLabel} traders on Discord.
               </h2>
               <p className="max-w-2xl text-muted-foreground text-pretty">
@@ -107,8 +168,9 @@ export default function HomePage() {
           <ul className="grid gap-4 md:grid-cols-3">
             {approach.map((item, index) => (
               <li key={item.id}>
-                <Reveal delay={index * 0.05} className="h-full">
-                  <article className="flex h-full flex-col gap-3 rounded-xl border bg-card p-5">
+                <Reveal delay={index * 0.08} className="h-full">
+                  <Spotlight>
+                  <article className="flex h-full flex-col gap-3 rounded-xl border bg-card p-5 backdrop-blur-md">
                     <p className="font-mono text-xs text-primary">
                       {String(index + 1).padStart(2, "0")}
                     </p>
@@ -117,18 +179,20 @@ export default function HomePage() {
                       {item.detail}
                     </p>
                   </article>
+                  </Spotlight>
                 </Reveal>
               </li>
             ))}
           </ul>
           <ul className="grid gap-4 md:grid-cols-3">
             {markets.map((market) => (
-              <li
-                key={market.id}
-                className="flex flex-col gap-2 rounded-xl border px-5 py-4"
-              >
-                <p className="font-serif text-3xl">{market.name}</p>
-                <p className="text-sm text-muted-foreground">{market.detail}</p>
+              <li key={market.id}>
+                <Spotlight>
+                  <div className="flex h-full flex-col gap-2 rounded-xl border bg-card px-5 py-4 backdrop-blur-md">
+                    <p className="font-serif text-3xl">{market.name}</p>
+                    <p className="text-sm text-muted-foreground">{market.detail}</p>
+                  </div>
+                </Spotlight>
               </li>
             ))}
           </ul>
@@ -143,7 +207,7 @@ export default function HomePage() {
             </SectionHeading>
             <Link
               href="/tier-list"
-              className="flex flex-col gap-3 rounded-xl border border-l-4 border-l-chart-1 bg-card p-5 transition-colors hover:bg-muted/40 md:flex-row md:items-center md:justify-between"
+              className="flex flex-col gap-3 rounded-xl border border-l-4 border-l-chart-1 bg-card p-5 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_0_32px_-10px_var(--primary)] md:flex-row md:items-center md:justify-between"
             >
               <div className="flex flex-col gap-1">
                 <p className="font-mono text-sm text-chart-1">S · {sTier.title}</p>

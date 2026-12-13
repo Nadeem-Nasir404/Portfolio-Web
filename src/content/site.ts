@@ -7,9 +7,8 @@
  * - Community: 700+ traders in The Alpha Lab
  * - X followers: ~1.6K, blue verified, @NadTrades_
  * - Location: Multan, Pakistan
- * - Code: NADXBT on most firms. Blue Guardian uses ALPHALAB.
- *   SizeProp lists ref ALPHALAB alongside NADXBT.
- * - Partner firms: 15. Public buyer perks only.
+ * - Code: NADXBT on most firms.
+ * - Partner firms: 11. Public buyer perks only.
  * - Affiliate work: late September 2026
  * - Vanta and GOAT partnerships: December 2026
  *
@@ -67,7 +66,7 @@ export const stats = [
   { id: "years", value: site.yearsTrading, label: "Years trading" },
   { id: "community", value: site.communityLabel, label: "Traders in the Lab" },
   { id: "followers", value: site.followersLabel, label: "Followers on X" },
-  { id: "firms", value: "15", label: "Partner firms" },
+  { id: "firms", value: "11", label: "Partner firms" },
 ] as const
 
 export const approach = [
@@ -355,45 +354,9 @@ export const firms: Firm[] = [
     note: "Code NADXBT is 5% off.",
   },
   {
-    id: "sizeprop",
-    name: "SizeProp",
-    priority: 11,
-    featured: false,
-    markets: ["crypto-perps"],
-    xHandle: null,
-    xUrl: null,
-    officialUrl: "https://www.sizeprop.com/",
-    referralUrl: "https://www.sizeprop.com/",
-    logo: "/logos/sizeprop.png",
-    perk: "10% off",
-    code: "NADXBT",
-    refCode: "ALPHALAB",
-    cta: "visit",
-    verify: false,
-    note: "Code NADXBT is 10% off. Ref ALPHALAB.",
-  },
-  {
-    id: "verticalprop",
-    name: "VerticalProp",
-    priority: 12,
-    featured: false,
-    markets: ["crypto-perps"],
-    xHandle: null,
-    xUrl: null,
-    officialUrl: "https://verticalprop.com/",
-    referralUrl: "https://verticalprop.com/",
-    logo: "/logos/vertical.png",
-    perk: "10% off",
-    code: "NADXBT",
-    refCode: null,
-    cta: "visit",
-    verify: false,
-    note: "Code NADXBT is 10% off.",
-  },
-  {
     id: "northbook",
     name: "Northbook",
-    priority: 13,
+    priority: 11,
     featured: false,
     markets: ["crypto-perps"],
     xHandle: null,
@@ -407,42 +370,6 @@ export const firms: Firm[] = [
     cta: "visit",
     verify: true,
     note: "Code NADXBT is 10% off the first purchase. Marked verify until Nad confirms the offer.",
-  },
-  {
-    id: "blue-guardian",
-    name: "Blue Guardian",
-    priority: 14,
-    featured: false,
-    markets: ["cfd", "futures"],
-    xHandle: null,
-    xUrl: null,
-    officialUrl: "https://blueguardian.com/",
-    referralUrl: "https://blueguardian.com/",
-    logo: "/logos/blue-guardian.png",
-    perk: "Code ALPHALAB · CFD and futures",
-    code: "ALPHALAB",
-    refCode: null,
-    cta: "visit",
-    verify: false,
-    note: "Code ALPHALAB for CFD and futures. No separate percentage is listed.",
-  },
-  {
-    id: "runtiler",
-    name: "Runtiler",
-    priority: 15,
-    featured: false,
-    markets: ["crypto-perps"],
-    xHandle: null,
-    xUrl: null,
-    officialUrl: "https://runtiler.com/",
-    referralUrl: "https://runtiler.com/",
-    logo: "/logos/runtiler.png",
-    perk: "ELITE 25K by NadXBT",
-    code: null,
-    refCode: null,
-    cta: "visit",
-    verify: false,
-    note: "His challenge on Runtiler: ELITE 25K by NadXBT.",
   },
 ]
 
@@ -627,7 +554,7 @@ export const faq = [
     id: "code",
     question: "What is the prop firm code?",
     answer:
-      "NADXBT on most firms. Blue Guardian uses ALPHALAB, and SizeProp also lists ref ALPHALAB. A few firms have no public code. The Deals page has the perk for each one.",
+      "NADXBT on most firms. A few firms have no public code. The Deals page has the perk for each one.",
   },
 ] as const
 

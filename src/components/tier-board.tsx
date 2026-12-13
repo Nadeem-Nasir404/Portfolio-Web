@@ -16,6 +16,8 @@ export function TierBoard() {
   const reduce = useReducedMotion()
   const visible =
     active === "all" ? tiers : tiers.filter((tier) => tier.id === active)
+  const filled = visible.filter((tier) => tier.firms.some((firm) => !firm.placeholder))
+  const empty = visible.filter((tier) => tier.firms.every((firm) => firm.placeholder))
   const ranked = tiers.reduce(
     (count, tier) => count + tier.firms.filter((firm) => !firm.placeholder).length,
     0,
@@ -52,9 +54,28 @@ export function TierBoard() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
       >
-        {visible.map((tier) => (
+        {filled.map((tier) => (
           <TierRow key={tier.id} tier={tier} />
         ))}
+        {empty.length > 0 ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-dashed bg-card/50 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              {empty.map((tier) => (
+                <span
+                  key={tier.id}
+                  className="flex size-10 items-center justify-center rounded-lg border bg-background font-mono text-lg text-muted-foreground"
+                >
+                  {tier.id}
+                </span>
+              ))}
+            </div>
+            <p className="max-w-md text-sm text-muted-foreground sm:text-right">
+              {empty.map((tier) => tier.id).join(", ")} tier
+              {empty.length > 1 ? "s are" : " is"} not published yet. Firms go
+              in once they are ranked.
+            </p>
+          </div>
+        ) : null}
       </motion.div>
     </div>
   )

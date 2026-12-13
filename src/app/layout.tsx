@@ -1,32 +1,18 @@
 import type { Metadata, Viewport } from "next"
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google"
 import { Suspense } from "react"
 
 import { JsonLd } from "@/components/json-ld"
+import { MobileCta } from "@/components/mobile-cta"
 import { Providers } from "@/components/providers"
 import { HeaderFallback, SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
 import { site } from "@/content/site"
 import { getSiteUrl } from "@/lib/site-url"
 
+import "@fontsource-variable/inter"
+import "@fontsource-variable/space-grotesk"
+import "@fontsource-variable/jetbrains-mono"
 import "./globals.css"
-
-const geistSans = Geist({
-  variable: "--font-sans",
-  subsets: ["latin"],
-})
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-})
-
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-})
 
 const description =
   "Nad (Nadeem Nasir) trades onchain perps, NQ, and gold. Founder of The Alpha Lab, a free community of 700+ traders. Prop firm code NADXBT."
@@ -77,7 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className="dark h-full antialiased"
       suppressHydrationWarning
     >
       <body className="min-h-full">
@@ -96,6 +82,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
+          <MobileCta />
         </Providers>
       </body>
     </html>

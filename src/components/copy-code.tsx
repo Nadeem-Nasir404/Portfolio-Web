@@ -36,14 +36,14 @@ export function CopyCode({
   return (
     <div
       className={cn(
-        "inline-flex max-w-full flex-wrap items-center gap-3 rounded-xl bg-foreground py-1.5 pr-1.5 pl-3 text-background",
+        "inline-flex max-w-full flex-wrap items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 py-1.5 pr-1.5 pl-3 text-primary shadow-[0_0_22px_-8px_var(--primary)]",
         className,
       )}
     >
       <span className="text-[10px] font-medium tracking-[0.2em] uppercase">
         Use code
       </span>
-      <span className="border-l border-dashed border-background/40 pl-3 font-mono text-sm font-semibold tracking-[0.16em] select-all">
+      <span className="border-l border-dashed border-primary/40 pl-3 font-mono text-sm font-semibold tracking-[0.16em] select-all">
         {code}
       </span>
       <Button

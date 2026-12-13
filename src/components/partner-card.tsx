@@ -2,6 +2,7 @@
 
 import { ArrowUpRightIcon } from "lucide-react"
 
+import { Spotlight } from "@/components/fx/spotlight"
 import { CopyCode } from "@/components/copy-code"
 import { FirmLogo } from "@/components/firm-logo"
 import { isLiveUrl, links, type Firm } from "@/content/site"
@@ -33,6 +34,7 @@ export function PartnerCard({
   const live = isLiveUrl(firm.referralUrl)
 
   return (
+    <Spotlight>
     <Card id={anchor ? firm.id : undefined} className="h-full scroll-mt-28">
       <CardHeader>
         {firm.featured ? (
@@ -111,5 +113,6 @@ export function PartnerCard({
         )}
       </CardFooter>
     </Card>
+    </Spotlight>
   )
 }
