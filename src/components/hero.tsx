@@ -135,7 +135,7 @@ function TypedLine() {
   const shown = phrase.slice(0, count)
 
   return (
-    <p className="max-w-xl min-h-16 font-mono text-lg text-primary text-balance md:text-xl" aria-live="polite">
+    <p className="max-w-xl min-h-14 font-mono text-lg text-primary text-balance md:text-xl" aria-live="polite">
       {/* Reduced motion is only known in the browser, so the text can differ from the server. */}
       <span suppressHydrationWarning>{shown}</span>
       <span aria-hidden className="ml-1 inline-block h-5 w-2 translate-y-1 animate-pulse bg-primary">
@@ -204,7 +204,7 @@ function Portrait() {
   const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-12, 12]), { stiffness: 120, damping: 14 })
   const radius = "clamp(150px, 21vw, 205px)"
   return (
-    <figure className="mx-auto flex w-full max-w-[440px] flex-col gap-3">
+    <figure className="mx-auto flex w-full max-w-[340px] flex-col gap-3 max-md:order-first md:max-w-[440px]">
       <motion.div
         className="relative aspect-square w-full"
         style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }}
@@ -224,7 +224,7 @@ function Portrait() {
         <div aria-hidden className="absolute inset-[8%] rounded-full bg-primary/25 blur-3xl" />
         <div aria-hidden className="absolute inset-[10%] rounded-full border border-primary/20" />
         <div aria-hidden className="absolute inset-[3%] rounded-full border border-dashed border-chart-2/25" />
-        <div aria-hidden className="orbit absolute inset-0">
+        <div aria-hidden className="orbit pointer-events-none absolute inset-0 z-10">
           {floaters.map((chip, index) => {
             const angle = (360 / floaters.length) * index - 60
             return (

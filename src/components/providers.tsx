@@ -17,6 +17,7 @@ export function Providers({ children }: { children: ReactNode }) {
       attribute="class"
       defaultTheme="dark"
       enableSystem={false}
+      storageKey="nadxbt-theme-v2"
       disableTransitionOnChange
     >
       <TooltipProvider>
