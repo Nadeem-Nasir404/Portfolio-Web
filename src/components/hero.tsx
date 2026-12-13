@@ -3,10 +3,9 @@
 import { BadgeCheckIcon } from "lucide-react"
 import Image from "next/image"
 import { useEffect, useState } from "react"
-import { motion, useReducedMotion } from "framer-motion"
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion"
 
 import { CopyCode } from "@/components/copy-code"
-import { FirmLogo } from "@/components/firm-logo"
 import { ScrambleText } from "@/components/fx/scramble-text"
 import { buttonVariants } from "@/components/ui/button"
 import { firms, links, site } from "@/content/site"
@@ -17,7 +16,11 @@ const phrases = [
   "A free Discord. No paid course.",
 ]
 
-const floaters = [firms[0], firms[1], firms[2]].filter(Boolean)
+const floaters = [
+  { label: "Code", value: site.referralCode },
+  { label: "Firms", value: String(firms.length) },
+  { label: "Discord", value: "Free" },
+]
 
 export function Hero() {
   return (
@@ -195,11 +198,25 @@ function Counter({
 
 function Portrait() {
   const reduce = useReducedMotion()
+  const mx = useMotionValue(0)
+  const my = useMotionValue(0)
+  const rx = useSpring(useTransform(my, [-0.5, 0.5], [10, -10]), { stiffness: 120, damping: 14 })
+  const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-12, 12]), { stiffness: 120, damping: 14 })
   const radius = "clamp(150px, 21vw, 205px)"
   return (
     <figure className="mx-auto flex w-full max-w-[440px] flex-col gap-3">
       <motion.div
         className="relative aspect-square w-full"
+        style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          mx.set((e.clientX - r.left) / r.width - 0.5)
+          my.set((e.clientY - r.top) / r.height - 0.5)
+        }}
+        onPointerLeave={() => {
+          mx.set(0)
+          my.set(0)
+        }}
         initial={reduce ? false : { opacity: 0, scale: 0.9, rotate: -3 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
         transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
@@ -208,16 +225,19 @@ function Portrait() {
         <div aria-hidden className="absolute inset-[10%] rounded-full border border-primary/20" />
         <div aria-hidden className="absolute inset-[3%] rounded-full border border-dashed border-chart-2/25" />
         <div aria-hidden className="orbit absolute inset-0">
-          {floaters.map((firm, index) => {
+          {floaters.map((chip, index) => {
             const angle = (360 / floaters.length) * index - 60
             return (
               <span
-                key={firm.id}
-                className="absolute top-1/2 left-1/2 -mt-6 -ml-6"
-                style={{ transform: `rotate(${angle}deg) translateX(${radius}) rotate(${-angle}deg)` }}
+                key={chip.label}
+                className="absolute top-1/2 left-1/2"
+                style={{ transform: `rotate(${angle}deg) translateX(${radius}) rotate(${-angle}deg) translate(-50%, -50%)` }}
               >
                 <span className="orbit-counter block">
-                  <FirmLogo firm={firm} className="size-12 shadow-[0_0_24px_-4px_var(--primary)] ring-1 ring-primary/40" />
+                  <span className="flex flex-col items-center rounded-2xl border border-primary/40 bg-background/60 px-3.5 py-2 shadow-[0_0_28px_-6px_var(--primary)] backdrop-blur-md">
+                    <span className="font-mono text-[9px] tracking-[0.25em] text-muted-foreground uppercase">{chip.label}</span>
+                    <span className="font-mono text-sm font-semibold tracking-wider text-primary">{chip.value}</span>
+                  </span>
                 </span>
               </span>
             )
@@ -259,25 +279,36 @@ function Portrait() {
 }
 
 function CandleField() {
-  const heights = [28, 46, 34, 62, 40, 70, 48, 36, 58, 44]
+  const line =
+    "M0 150 L60 138 L120 146 L180 110 L240 122 L300 84 L360 96 L420 58 L480 72 L540 34 L600 48 L660 18 L720 30 L800 8"
   return (
     <svg
       aria-hidden
-      viewBox="0 0 360 120"
-      className="pointer-events-none absolute right-0 bottom-0 hidden w-[420px] opacity-25 md:block"
+      viewBox="0 0 800 170"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full opacity-60"
     >
-      {heights.map((height, index) => (
-        <rect
-          key={height + index}
-          className="candle fill-primary"
-          x={16 + index * 34}
-          y={100 - height}
-          width="10"
-          height={height}
-          rx="2"
-          style={{ animationDelay: `${index * 0.15}s` }}
-        />
-      ))}
+      <defs>
+        <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="hero-line" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="var(--chart-2)" />
+          <stop offset="100%" stopColor="var(--primary)" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L800 170 L0 170 Z`} fill="url(#hero-area)" />
+      <motion.path
+        d={line}
+        fill="none"
+        stroke="url(#hero-line)"
+        strokeWidth="2.5"
+        vectorEffect="non-scaling-stroke"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 2.4, ease: "easeOut", delay: 0.5 }}
+      />
     </svg>
   )
 }
