@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { Container } from "@/components/container"
 import { PageHeader } from "@/components/page-header"
-import { approach, markets, site, timeline } from "@/content/site"
+import { approach, firms, markets, site, timeline } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
 import {
   Card,
@@ -57,10 +57,11 @@ export default function AboutPage() {
           </p>
           <p>
             Since late September 2026 I&apos;ve been a prop firm affiliate. The
-            code is {site.referralCode}. In December 2026 that included
-            partnerships with Vanta and GOAT. GOAT is the priority partner on
-            this site. Hypernova is a partner too, and it sits in S tier on my
-            public tier list — a ranking I publish as an opinion, not as an ad.
+            usual code is {site.referralCode}. In December 2026 that included
+            partnerships with Vanta and GOAT. GOAT is the priority partner.
+            Hypernova sits in S tier on my public tier list, which is an
+            opinion, not an ad. Public perks for all {firms.length} firms are on
+            Deals.
           </p>
         </div>
 

@@ -4,7 +4,8 @@ import { SearchIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { PartnerCard } from "@/components/partner-card"
-import { partners, type Partner } from "@/content/site"
+import { firms, type Firm, type FirmMarket } from "@/content/site"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyDescription,
@@ -15,70 +16,97 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { Button } from "@/components/ui/button"
 
 type Sort = "priority" | "name"
+type Filter = "all" | "featured" | FirmMarket
 
-export function DealsExplorer({ firms = partners }: { firms?: Partner[] }) {
+const filters: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "featured", label: "Featured" },
+  { id: "crypto-perps", label: "Crypto perps" },
+  { id: "futures", label: "Futures" },
+  { id: "cfd", label: "CFD" },
+]
+
+export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<Sort>("priority")
+  const [filter, setFilter] = useState<Filter>("all")
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const filtered = firms.filter((firm) => {
+    const filtered = list.filter((firm) => {
+      if (filter === "featured" && !firm.featured) return false
+      if (filter !== "all" && filter !== "featured" && !firm.markets.includes(filter)) {
+        return false
+      }
       if (!needle) return true
-      const handle = firm.xHandle?.toLowerCase() ?? ""
-      return (
-        firm.name.toLowerCase().includes(needle) || handle.includes(needle)
-      )
+      const haystack = [firm.name, firm.xHandle ?? "", firm.code ?? "", firm.perk]
+        .join(" ")
+        .toLowerCase()
+      return haystack.includes(needle)
     })
 
     return [...filtered].sort((a, b) => {
       if (sort === "name") return a.name.localeCompare(b.name)
       return a.priority - b.priority
     })
-  }, [firms, query, sort])
+  }, [list, query, sort, filter])
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-4">
         <Field className="max-w-sm">
-          <FieldLabel htmlFor="firm-filter">Filter firms</FieldLabel>
+          <FieldLabel htmlFor="firm-filter">Search firms</FieldLabel>
           <Input
             id="firm-filter"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by name or handle"
+            placeholder="Name, code, or handle"
             autoComplete="off"
           />
         </Field>
-        <div className="flex flex-wrap items-center gap-3">
-          <span id="sort-label" className="text-sm font-medium">
-            Sort
-          </span>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <ToggleGroup
             type="single"
-            value={sort}
+            value={filter}
             onValueChange={(value) => {
-              if (value === "priority" || value === "name") setSort(value)
+              if (filters.some((item) => item.id === value)) setFilter(value as Filter)
             }}
-            aria-labelledby="sort-label"
+            aria-label="Filter firms"
             variant="outline"
             spacing={0}
+            className="flex-wrap"
           >
-            <ToggleGroupItem value="priority">Priority</ToggleGroupItem>
-            <ToggleGroupItem value="name">Name</ToggleGroupItem>
+            {filters.map((item) => (
+              <ToggleGroupItem key={item.id} value={item.id}>
+                {item.label}
+              </ToggleGroupItem>
+            ))}
           </ToggleGroup>
-          {query ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setQuery("")}
+          <div className="flex flex-wrap items-center gap-3">
+            <span id="sort-label" className="text-sm font-medium">
+              Sort
+            </span>
+            <ToggleGroup
+              type="single"
+              value={sort}
+              onValueChange={(value) => {
+                if (value === "priority" || value === "name") setSort(value)
+              }}
+              aria-labelledby="sort-label"
+              variant="outline"
+              spacing={0}
             >
-              Clear
-            </Button>
-          ) : null}
+              <ToggleGroupItem value="priority">Priority</ToggleGroupItem>
+              <ToggleGroupItem value="name">Name</ToggleGroupItem>
+            </ToggleGroup>
+            {query ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setQuery("")}>
+                Clear
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -90,8 +118,7 @@ export function DealsExplorer({ firms = partners }: { firms?: Partner[] }) {
             </EmptyMedia>
             <EmptyTitle>No firms match</EmptyTitle>
             <EmptyDescription>
-              Try another name, or clear the filter. GOAT, Vanta, and Hypernova
-              are the firms listed today.
+              Try another name, or switch the filter back to All.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -99,7 +126,7 @@ export function DealsExplorer({ firms = partners }: { firms?: Partner[] }) {
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((firm) => (
             <li key={firm.id} className="min-w-0">
-              <PartnerCard partner={firm} />
+              <PartnerCard firm={firm} />
             </li>
           ))}
         </ul>

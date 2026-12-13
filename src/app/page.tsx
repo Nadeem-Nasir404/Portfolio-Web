@@ -1,29 +1,21 @@
-import { BadgeCheckIcon } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 
 import { Container } from "@/components/container"
-import { CopyCode } from "@/components/copy-code"
-import { PartnerCard } from "@/components/partner-card"
+import { Hero } from "@/components/hero"
+import { LogoMarquee } from "@/components/logo-marquee"
 import { SectionHeading } from "@/components/page-header"
-import { FloatIn, Reveal } from "@/components/reveal"
+import { PartnerCard } from "@/components/partner-card"
+import { Reveal } from "@/components/reveal"
 import { buttonVariants } from "@/components/ui/button"
-import {
-  approach,
-  links,
-  markets,
-  partners,
-  site,
-  stats,
-  tiers,
-} from "@/content/site"
+import { approach, firms, links, markets, site, tiers } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
 
 export const metadata = {
   ...createMetadata({
     title: "NadXBT — Onchain perps and prop firms",
     description:
-      "Nad (Nadeem Nasir) trades onchain perps, NQ, and gold. Founder of The Alpha Lab, a free community of 700+ traders. Prop firm code NADXBT.",
+      "NadXBT lists public perks for 15 prop firms. Code NADXBT. Founder of The Alpha Lab, 700+ traders.",
     path: "/",
   }),
   title: {
@@ -35,126 +27,23 @@ export default function HomePage() {
   const sTier = tiers.find((tier) => tier.id === "S")
   const hypernova = sTier?.firms.find((firm) => !firm.placeholder)
 
+  const featured = firms.filter((firm) => firm.featured)
+
   return (
     <>
-      <section className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="lab-grid pointer-events-none absolute inset-0 opacity-50 mask-[radial-gradient(ellipse_at_center,black_20%,transparent_75%)]"
-        />
-        <Container className="relative grid items-center gap-12 py-14 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] md:py-20">
-          <div className="flex flex-col gap-6">
-            <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
-              {site.brand} · {site.location}
-            </p>
-            <h1 className="font-serif text-[clamp(3.4rem,8vw,6.25rem)] leading-[0.9] tracking-tight">
-              <span className="block text-muted-foreground italic">Hey, I&apos;m</span>
-              <span className="block">
-                <span className="sr-only"> </span>
-                {site.shortName}.
-              </span>
-            </h1>
-            <p className="max-w-xl font-serif text-2xl text-balance italic md:text-3xl">
-              {site.tagline}
-            </p>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty md:text-lg">
-              I&apos;m {site.legalName}. I&apos;ve been trading for{" "}
-              {site.yearsTradingPhrase}, using order flow, auction market theory,
-              and VWAP / value area. The markets are crypto, NQ, and gold. I
-              founded {site.brand}, a free community of {site.communityLabel}{" "}
-              traders.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/deals"
-                className={buttonVariants({
-                  size: "lg",
-                  className: "min-h-11 px-4",
-                })}
-              >
-                See partner deals
-              </Link>
-              <Link
-                href="/lab"
-                className={buttonVariants({
-                  size: "lg",
-                  variant: "outline",
-                  className: "min-h-11 px-4",
-                })}
-              >
-                Join the Lab
-              </Link>
-            </div>
-            <CopyCode />
-          </div>
-
-          <FloatIn>
-            <figure className="mx-auto w-full max-w-[320px]">
-              <div className="relative">
-                <div
-                  aria-hidden
-                  className="absolute -inset-6 rounded-full bg-primary/20 blur-3xl"
-                />
-                <div className="relative overflow-hidden rounded-3xl border bg-card shadow-2xl">
-                  <Image
-                    src="/avatar.jpg"
-                    alt="Portrait of Nad from his X profile: illustrated, black hair, blue eyes, light shirt, sword hilt over the shoulder."
-                    width={400}
-                    height={400}
-                    priority
-                    className="aspect-square w-full object-cover"
-                    sizes="320px"
-                  />
-                </div>
-              </div>
-              <figcaption className="mt-4 flex items-center justify-between gap-3 text-sm">
-                <a
-                  href={links.x}
-                  rel="me noopener noreferrer"
-                  target="_blank"
-                  className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
-                >
-                  <BadgeCheckIcon
-                    aria-hidden
-                    className="size-4 text-primary"
-                  />
-                  <span>@{site.handle}</span>
-                  <span className="sr-only">, blue verified on X</span>
-                </a>
-                <span className="text-muted-foreground">
-                  {site.followersLabel} on X
-                </span>
-              </figcaption>
-            </figure>
-          </FloatIn>
-        </Container>
-      </section>
-
-      <section aria-label="Snapshot" className="border-y">
-        <Container>
-          <dl className="grid grid-cols-2 gap-px bg-border md:grid-cols-4">
-            {stats.map((stat) => (
-              <div key={stat.id} className="flex flex-col gap-1 bg-background px-4 py-6">
-                <dd className="font-mono text-3xl tracking-tight whitespace-nowrap">{stat.value}</dd>
-                <dt className="text-xs tracking-wide text-muted-foreground uppercase">
-                  {stat.label}
-                </dt>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      </section>
+      <Hero />
+      <LogoMarquee />
 
       <section className="py-16 md:py-24">
         <Container className="flex flex-col gap-8">
-          <SectionHeading eyebrow="Partners" title="Deals, with the code ready.">
-            GOAT is first. The code is {site.referralCode}. Discount percentages
-            and referral links are not confirmed yet, so each card says so.
+          <SectionHeading eyebrow="Featured" title="GOAT first. Vanta beside it.">
+            Public perks only. {site.referralCode} where a firm publishes that
+            code. The full list of {firms.length} is on Deals.
           </SectionHeading>
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {partners.map((partner) => (
-              <li key={partner.id} className="min-w-0">
-                <PartnerCard partner={partner} />
+          <ul className="grid gap-4 md:grid-cols-2">
+            {featured.map((firm) => (
+              <li key={firm.id} className="min-w-0">
+                <PartnerCard firm={firm} anchor={false} />
               </li>
             ))}
           </ul>
@@ -162,7 +51,7 @@ export default function HomePage() {
             href="/deals"
             className={buttonVariants({ variant: "outline", className: "w-fit" })}
           >
-            Filter the firms
+            All {firms.length} firms
           </Link>
         </Container>
       </section>

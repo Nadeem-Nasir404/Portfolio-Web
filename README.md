@@ -10,7 +10,7 @@ All partners, links, the referral code, stats, timeline, tier list, FAQ, and dra
 
 `src/content/site.ts`
 
-Referral links are placeholders (`href: "#"`) until a real `http(s)` URL is pasted in. Discount labels stay `TBD` until a percentage is confirmed. A, B, and C on the tier list are open slots on purpose.
+Each firm has an official site, a public perk, and an optional code. `referralUrl` currently matches the official site. Replace it with Nad's personal link when that URL exists. A, B, and C on the tier list are open slots on purpose. o2 and Northbook are flagged `verify`.
 
 Profile images:
 
