@@ -11,7 +11,7 @@ import { createMetadata } from "@/lib/metadata"
 export const metadata = createMetadata({
   title: "Prop firm deals",
   description:
-    "Public prop-firm perks from NadXBT. GOAT Funded Perps and the rest of the 15 firms, with codes and official sites.",
+    "Public prop-firm perks from NadXBT. GOAT Funded Perps and the rest of the 11 firms, with codes and official sites.",
   path: "/deals",
 })
 
@@ -29,9 +29,8 @@ export default function DealsPage() {
           <InfoIcon />
           <AlertTitle>Official sites for now</AlertTitle>
           <AlertDescription>
-            Copy {site.referralCode} where a card shows it. Blue Guardian uses
-            ALPHALAB. Buttons open each firm&apos;s official website until
-            Nad&apos;s own referral URL is added.
+            Copy {site.referralCode} where a card shows it. Buttons open each
+            firm&apos;s official website until Nad&apos;s own referral URL is added.
           </AlertDescription>
         </Alert>
         <section aria-labelledby="featured-firms" className="flex flex-col gap-4">

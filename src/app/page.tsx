@@ -14,7 +14,7 @@ export const metadata = {
   ...createMetadata({
     title: "NadXBT — Onchain perps and prop firms",
     description:
-      "NadXBT lists public perks for 15 prop firms. Code NADXBT. Founder of The Alpha Lab, 700+ traders.",
+      "NadXBT lists public perks for 11 prop firms. Code NADXBT. Founder of The Alpha Lab, 700+ traders.",
     path: "/",
   }),
   title: {
