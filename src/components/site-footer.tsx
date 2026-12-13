@@ -1,0 +1,71 @@
+import Link from "next/link"
+
+import { Container } from "@/components/container"
+import { disclaimer, links, nav, site } from "@/content/site"
+import { Separator } from "@/components/ui/separator"
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t">
+      <Container className="flex flex-col gap-8 py-12">
+        <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <p className="font-medium">
+              {site.name}
+              {site.emoji}
+            </p>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              {site.legalName} · {site.brand} · {site.location}
+            </p>
+            <p className="text-sm text-muted-foreground">{site.tagline}</p>
+          </div>
+          <nav aria-label="Footer" className="flex flex-col gap-2">
+            <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+              Explore
+            </p>
+            {nav.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-sm text-foreground underline-offset-4 hover:underline"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+              Community
+            </p>
+            <a
+              href={links.x}
+              rel="me noopener noreferrer"
+              target="_blank"
+              className="text-sm underline-offset-4 hover:underline"
+            >
+              @{site.handle} on X
+            </a>
+            <a
+              href={links.discord}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm underline-offset-4 hover:underline"
+            >
+              Discord
+            </a>
+            <p className="font-mono text-sm tracking-[0.14em]">
+              {site.referralCode}
+            </p>
+          </div>
+        </div>
+        <Separator />
+        <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          {disclaimer}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          © {site.year} {site.legalName}
+        </p>
+      </Container>
+    </footer>
+  )
+}
