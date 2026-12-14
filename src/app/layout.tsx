@@ -9,8 +9,8 @@ import { SiteFooter } from "@/components/site-footer"
 import { site } from "@/content/site"
 import { getSiteUrl } from "@/lib/site-url"
 
-import "@fontsource-variable/inter"
-import "@fontsource-variable/space-grotesk"
+import "@fontsource-variable/bricolage-grotesque"
+import "@fontsource-variable/big-shoulders-display"
 import "@fontsource-variable/jetbrains-mono"
 import "./globals.css"
 

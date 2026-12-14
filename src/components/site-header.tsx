@@ -62,7 +62,7 @@ export function SiteHeader() {
                   aria-current={current ? "page" : undefined}
                   className={cn(
                     "relative rounded-full px-3 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                    current ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                    current ? "text-foreground" : "text-muted-foreground transition-colors hover:bg-foreground hover:text-background",
                   )}
                 >
                   {current ? (

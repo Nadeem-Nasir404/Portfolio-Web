@@ -1,3 +1,6 @@
+import { FirmLogo } from "@/components/firm-logo"
+import { firms } from "@/content/site"
+
 const words = [
   "Onchain perps",
   "NQ",
@@ -9,21 +12,28 @@ const words = [
   "Code NADXBT",
 ]
 
-/** Slow scrolling keyword tape. Purely decorative. */
+/** Two crossing tilted tapes: firms in front, keywords behind. Decorative; hover pauses them. */
 export function Ticker() {
-  const row = [...words, ...words]
   return (
-    <div
-      aria-hidden
-      className="relative overflow-hidden border-y border-primary/20 bg-primary/5 py-3 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
-    >
-      <div className="marquee-track flex w-max items-center gap-10 font-mono text-xs text-primary/80">
-        {[...row, ...row].map((word, index) => (
-          <span key={`${word}-${index}`} className="flex items-center gap-10">
-            {word}
-            <span className="size-1.5 rotate-45 bg-chart-2" />
-          </span>
-        ))}
+    <div aria-hidden className="bands relative overflow-hidden py-10 md:py-14">
+      <div className="absolute -inset-x-8 top-1/2 -translate-y-1/2 rotate-3 bg-secondary py-3">
+        <div className="marquee-track marquee-reverse flex w-max items-center font-serif text-2xl font-black text-muted-foreground uppercase md:text-4xl">
+          {[...words, ...words, ...words, ...words].map((word, index) => (
+            <span key={index} className="mr-12 whitespace-nowrap">
+              {word}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="relative -mx-8 -rotate-2 bg-primary py-3 text-primary-foreground">
+        <div className="marquee-track flex w-max items-center">
+          {[...firms, ...firms].map((firm, index) => (
+            <span key={index} className="mr-14 flex items-center gap-3 font-serif text-2xl font-black whitespace-nowrap uppercase md:text-4xl">
+              <FirmLogo firm={firm} className="size-10 md:size-12" />
+              {firm.name}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   )
