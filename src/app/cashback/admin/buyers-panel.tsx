@@ -19,6 +19,9 @@ type AdminBuyer = {
   approvedCents: number
   dueCents: number
   paidCents: number
+  payoutNetwork: string | null
+  payoutAddress: string | null
+  payoutUpdatedAt: string | null
 }
 
 const statusStyle = {
@@ -91,6 +94,15 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
                   {formatUsd(b.approvedCents)} approved · {formatUsd(b.dueCents)} earned ·{" "}
                   {formatUsd(b.dueCents - b.paidCents)} owed
                 </p>
+                {b.payoutAddress ? (
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">USDT {b.payoutNetwork}</span>{" "}
+                    <CopyText text={b.payoutAddress} label={b.payoutAddress} />
+                    {b.payoutUpdatedAt ? ` · changed ${new Date(b.payoutUpdatedAt).toLocaleDateString()}` : ""}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">No wallet yet</p>
+                )}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <form action={updateBuyerAction} className="contents">
                     <input type="hidden" name="id" value={b.id} />
@@ -171,7 +183,7 @@ function CopyText({ text, label, absolute }: { text: string; label: string; abso
           window.prompt("Copy this link", value)
         }
       }}
-      className="inline-flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"
+      className="inline-flex max-w-full items-center gap-1 text-left font-mono text-xs break-all text-primary underline-offset-4 hover:underline"
     >
       {copied ? <CheckIcon className="size-3.5" aria-hidden /> : <CopyIcon className="size-3.5" aria-hidden />}
       {copied ? "Copied" : label}

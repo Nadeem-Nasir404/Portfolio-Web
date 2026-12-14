@@ -13,6 +13,7 @@ import { CountUp, FadeIn } from "./_components/motion"
 import { ProgressMeter } from "./_components/progress-meter"
 import { PurchasesList } from "./purchases-list"
 import { AddPurchase } from "./add-purchase"
+import { PayoutForm } from "./payout-form"
 import type { Favorite } from "./manual-form"
 
 export default function BuyerPage() {
@@ -45,7 +46,7 @@ async function BuyerView() {
             </p>
             <SignOut />
           </div>
-          <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">Hey {firstName}</h1>
+          <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">Hey {firstName}</h1>
           <p className="max-w-xl text-muted-foreground text-pretty">
             Add each purchase made with code NADXBT. It counts once Nad approves it.
           </p>
@@ -97,6 +98,22 @@ async function BuyerView() {
         </section>
       </FadeIn>
 
+      <FadeIn delay={0.09}>
+        <section aria-labelledby="payout-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="payout-heading" className="font-serif text-xl">
+              Payout wallet
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {buyer.payoutAddress
+                ? "Your cashback is sent here in USDT."
+                : "Add where to send your USDT, so approved cashback can be paid."}
+            </p>
+          </div>
+          <PayoutForm network={buyer.payoutNetwork} address={buyer.payoutAddress} />
+        </section>
+      </FadeIn>
+
       <FadeIn delay={0.12}>
         <section aria-labelledby="submit-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
           <div className="flex flex-col gap-1">
@@ -136,8 +153,8 @@ async function BuyerView() {
 
       <p className="text-xs text-muted-foreground text-pretty">
         Cashback is paid on approved purchases only. A purchase that is refunded, charged back or can&apos;t be matched
-        to code NADXBT is rejected. Rates can change; the rate shown for each purchase is based on your approved
-        purchases dated before it.
+        to code NADXBT is rejected. Rates can change until a purchase is paid; the rate shown is based on your
+        approved purchases dated before it.
       </p>
     </div>
   )
@@ -212,7 +229,7 @@ function AwaitingApproval({ name }: { name: string }) {
         </p>
         <SignOut />
       </div>
-      <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">
+      <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">
         You&apos;re almost in
       </h1>
       <div className="surface flex flex-col gap-5 rounded-3xl p-5 sm:p-6">

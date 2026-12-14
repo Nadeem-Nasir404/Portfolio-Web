@@ -78,7 +78,9 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
             spacing={0}
             className="flex-wrap"
           >
-            {filters.map((item) => (
+            {filters
+              .filter(({ id }) => id === "all" || id === "code" || list.some((f) => f.markets.includes(id)))
+              .map((item) => (
               <ToggleGroupItem key={item.id} value={item.id}>
                 {item.label}
               </ToggleGroupItem>

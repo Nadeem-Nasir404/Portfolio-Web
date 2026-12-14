@@ -50,7 +50,7 @@
 }
 
 :root {
-  /* Light theme uses the same hues as dark (cyan primary, violet, mint),
+  /* Light theme uses the same hues as dark (cyan primary, blue, mint),
      darkened for contrast on white, so both themes read as one brand. */
   --background: oklch(0.985 0.005 255);
   --foreground: oklch(0.2 0.035 265);
@@ -64,14 +64,14 @@
   --secondary-foreground: oklch(0.24 0.035 265);
   --muted: oklch(0.955 0.01 265);
   --muted-foreground: oklch(0.45 0.03 260);
-  --accent: oklch(0.94 0.025 275);
+  --accent: oklch(0.94 0.025 245);
   --accent-foreground: oklch(0.24 0.035 265);
   --destructive: oklch(0.55 0.2 25);
   --border: oklch(0.3 0.04 265 / 12%);
   --input: oklch(0.3 0.04 265 / 16%);
   --ring: oklch(0.5 0.14 232);
   --chart-1: oklch(0.5 0.14 232);
-  --chart-2: oklch(0.5 0.2 292);
+  --chart-2: oklch(0.48 0.13 250);
   --chart-3: oklch(0.52 0.12 165);
   --chart-4: oklch(0.45 0.03 260);
   --chart-5: oklch(0.6 0.03 260);
@@ -115,14 +115,14 @@
   --secondary-foreground: oklch(0.96 0.012 240);
   --muted: oklch(0.22 0.035 265 / 0.7);
   --muted-foreground: oklch(0.74 0.035 250);
-  --accent: oklch(0.28 0.06 275 / 0.7);
+  --accent: oklch(0.28 0.05 245 / 0.7);
   --accent-foreground: oklch(0.96 0.012 240);
   --destructive: oklch(0.7 0.17 22);
   --border: oklch(0.85 0.05 230 / 14%);
   --input: oklch(0.85 0.05 230 / 18%);
   --ring: oklch(0.82 0.13 218);
   --chart-1: oklch(0.82 0.13 218);
-  --chart-2: oklch(0.7 0.19 292);
+  --chart-2: oklch(0.7 0.11 245);
   --chart-3: oklch(0.84 0.14 165);
   --chart-4: oklch(0.74 0.03 255);
   --chart-5: oklch(0.62 0.03 255);
@@ -165,9 +165,9 @@
   }
   .dark body {
     background-image:
-      radial-gradient(ellipse 80% 50% at 85% -10%, color-mix(in oklch, var(--chart-2) 22%, transparent), transparent 60%),
-      radial-gradient(ellipse 70% 45% at 5% 0%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 55%),
-      radial-gradient(ellipse 60% 40% at 50% 110%, color-mix(in oklch, var(--chart-2) 12%, transparent), transparent 60%);
+      radial-gradient(ellipse 80% 50% at 85% -10%, color-mix(in oklch, var(--chart-2) 12%, transparent), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 5% 0%, color-mix(in oklch, var(--primary) 10%, transparent), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 50% 110%, color-mix(in oklch, var(--chart-2) 7%, transparent), transparent 60%);
   }
   h1, h2, h3 {
     font-weight: 600;
@@ -177,8 +177,8 @@
     cursor: pointer;
   }
   html {
+    /* Smooth scrolling is Lenis's job; CSS smooth scroll on top of it fights it. */
     @apply font-sans;
-    scroll-behavior: smooth;
   }
 }
 
@@ -263,10 +263,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   .aurora,
   .marquee-track,
   .float-y,
@@ -276,19 +272,6 @@
 }
 
 /* ---------- futuristic layer ---------- */
-.text-gradient {
-  background: linear-gradient(110deg, var(--foreground) 15%, var(--primary) 50%, var(--chart-2) 90%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: gradient-pan 8s ease-in-out infinite alternate;
-}
-
-@keyframes gradient-pan {
-  to { background-position: 100% center; }
-}
-
 @keyframes spin-around {
   to { transform: rotate(360deg); }
 }
@@ -351,12 +334,7 @@
   animation: spin-around 9s linear infinite;
 }
 
-.glow-text {
-  text-shadow: 0 0 24px color-mix(in oklch, var(--primary) 55%, transparent);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .text-gradient,
   .orbit,
   .orbit-counter,
   .ring-conic {

@@ -8,6 +8,7 @@ import { useActionState, useEffect, useId, useState, startTransition } from "rea
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { readReceiptAction, submitEntry, type SubmitState } from "@/lib/cashback/buyer-actions"
+import { EARLIEST_PURCHASE_DATE } from "@/lib/cashback/config"
 import { cn } from "@/lib/utils"
 
 import { FirmMark } from "./_components/firm-mark"
@@ -227,6 +228,7 @@ export function ManualForm({
               type="date"
               required
               defaultValue={today()}
+              min={EARLIEST_PURCHASE_DATE}
               max={today()}
               className="h-11 w-full min-w-0"
             />

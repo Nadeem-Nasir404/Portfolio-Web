@@ -1,6 +1,6 @@
 /**
  * Everything editable on the NadXBT site lives in this file:
- * partners, links, the referral code, stats, timeline, tier list, and posts.
+ * partners, links, the referral code, stats, timeline, and tier list.
  *
  * Canonical figures. If you change one, search this file for the old wording:
  * - Trading: about 3 years, started around 2023
@@ -35,13 +35,12 @@ export const site = {
   yearsTradingPhrase: "about three years",
   communityLabel: "700+",
   referralCode: "NADXBT",
-  contentUpdated: "2026-12-13",
+  contentUpdated: "2026-12-14",
   year: "2026",
   tagline: "Exploring the new era of onchain perps.",
   bio: "Exploring New Era of Onchain Perps. Partner: @VantaTrading",
   pinnedPostUrl: "https://x.com/NadTrades_/status/2108702889304797334",
   tierListTitle: "Next-gen prop firms tier list",
-  tierDisclaimer: "Not partnerships. Just my honest take.",
   tierCriteriaLine: "Ranked by rules, payouts & transparency.",
 } as const
 
@@ -58,7 +57,6 @@ export const nav = [
   { href: "/deals", label: "Deals" },
   { href: "/tier-list", label: "Tier list" },
   { href: "/lab", label: "The Lab" },
-  { href: "/insights", label: "Insights" },
   { href: "/contact", label: "Contact" },
   { href: "/cashback", label: "Cashback" },
 ] as const
@@ -95,7 +93,7 @@ export const markets = [
   {
     id: "crypto",
     name: "Crypto",
-    detail: "Onchain perps are the focus of the public bio.",
+    detail: "Onchain perps are my main focus.",
   },
   {
     id: "nq",
@@ -105,7 +103,7 @@ export const markets = [
   {
     id: "gold",
     name: "Gold",
-    detail: "The third market, with crypto and NQ.",
+    detail: "Read the same way as crypto and NQ.",
   },
 ] as const
 
@@ -122,7 +120,7 @@ export const timeline = [
     when: "Founded",
     title: "The Alpha Lab",
     detail:
-      "A trading community that has grown to 700+ traders. The Discord is free. A specific founding date is not listed here.",
+      "A trading community that has grown to 700+ traders. The Discord is free.",
   },
   {
     id: "affiliate",
@@ -136,7 +134,7 @@ export const timeline = [
     when: "December 2026",
     title: "Vanta and GOAT",
     detail:
-      "Partnerships with Vanta (@VantaTrading) and GOAT. Hypernova is also a partner firm; a start date for that partnership is not listed here.",
+      "Partnerships with Vanta (@VantaTrading) and GOAT. Hypernova is also a partner firm.",
   },
 ] as const
 
@@ -168,8 +166,6 @@ export type Firm = {
   /** Extra public ref, copied separately. */
   refCode: string | null
   cta: "visit" | "dm"
-  /** Owner asked to flag the perk as still needing a check. */
-  verify: boolean
   note: string
 }
 
@@ -189,8 +185,7 @@ export const firms: Firm[] = [
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    verify: false,
-    note: "Code NADXBT is 10% off at GOAT Funded Perps.",
+    note: "Use code NADXBT for 10% off.",
   },
   {
     id: "vanta",
@@ -207,8 +202,7 @@ export const firms: Firm[] = [
     code: null,
     refCode: null,
     cta: "dm",
-    verify: false,
-    note: "Named in the X bio. No public discount. Perks are by DM.",
+    note: "No public discount. DM me for the perks.",
   },
   {
     id: "hypernova",
@@ -225,8 +219,7 @@ export const firms: Firm[] = [
     code: null,
     refCode: null,
     cta: "dm",
-    verify: false,
-    note: "S tier on the public list. The Gold Standard: real money behind every payout, reserve, zero denied payouts. No public code.",
+    note: "S tier on my list: real money behind every payout, reserve, zero denied payouts. No public code.",
   },
   {
     id: "vest",
@@ -243,7 +236,6 @@ export const firms: Firm[] = [
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    verify: false,
     note: "Code NADXBT is 10% off evaluations and 5% off Instant accounts.",
   },
   {
@@ -261,7 +253,6 @@ export const firms: Firm[] = [
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    verify: false,
     note: "Code NADXBT is 15% off. Funded perps on Bungee.",
   },
   {
@@ -279,7 +270,6 @@ export const firms: Firm[] = [
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    verify: false,
     note: "Code NADXBT is 25% off.",
   },
   {
@@ -296,9 +286,8 @@ export const firms: Firm[] = [
     perk: "30% off first purchase",
     code: null,
     refCode: null,
-    cta: "visit",
-    verify: false,
-    note: "30% off the first purchase via his link. No public code. The button opens the official site until that link is added.",
+    cta: "dm",
+    note: "30% off your first purchase through my link. DM me and I'll send it.",
   },
   {
     id: "breakout",
@@ -314,9 +303,8 @@ export const firms: Firm[] = [
     perk: "5% off",
     code: null,
     refCode: null,
-    cta: "visit",
-    verify: false,
-    note: "5% off via his link. No public code. The button opens the official site until that link is added.",
+    cta: "dm",
+    note: "5% off through my link. DM me and I'll send it.",
   },
   {
     id: "o2",
@@ -333,8 +321,7 @@ export const firms: Firm[] = [
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    verify: true,
-    note: "Code NADXBT. 15% off the first account, then 5% off. Marked verify until Nad confirms the offer.",
+    note: "Code NADXBT is 15% off your first account, then 5% off.",
   },
   {
     id: "iceberg",
@@ -351,7 +338,6 @@ export const firms: Firm[] = [
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    verify: false,
     note: "Code NADXBT is 5% off.",
   },
   {
@@ -369,8 +355,7 @@ export const firms: Firm[] = [
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    verify: true,
-    note: "Code NADXBT is 10% off the first purchase. Marked verify until Nad confirms the offer.",
+    note: "Code NADXBT is 10% off your first purchase.",
   },
 ]
 
@@ -400,7 +385,8 @@ export type TierFirm = {
   name: string
   handle: string | null
   url: string | null
-  placeholder: boolean
+  /** True when I also earn from this firm. Shown as a "Partner" tag. */
+  partner: boolean
   note: string
 }
 
@@ -411,70 +397,20 @@ export type Tier = {
   firms: TierFirm[]
 }
 
-/**
- * S tier is Hypernova, from the pinned post.
- * TODO: A, B, and C are open on purpose. Other tiers were not specified.
- * Replace each placeholder firm; do not invent names.
- */
+/** Only tiers with ranked firms are listed. Add A, B or C here when there are firms for them. */
 export const tiers: Tier[] = [
   {
     id: "S",
     title: "The Gold Standard",
-    summary:
-      "Real money behind every payout, reserve, zero denied payouts.",
+    summary: "Real money behind every payout, reserve, zero denied payouts.",
     firms: [
       {
         id: "hypernova",
         name: "Hypernova",
         handle: "HypernovaX",
         url: links.hypernova,
-        placeholder: false,
+        partner: true,
         note: "The Gold Standard: real money behind every payout, reserve, zero denied payouts.",
-      },
-    ],
-  },
-  {
-    id: "A",
-    title: "A tier",
-    summary: "Open slot. Firms for this tier have not been added yet.",
-    firms: [
-      {
-        id: "a-placeholder",
-        name: "Open slot",
-        handle: null,
-        url: null,
-        placeholder: true,
-        note: "Placeholder. Firms in A tier have not been published here yet.",
-      },
-    ],
-  },
-  {
-    id: "B",
-    title: "B tier",
-    summary: "Open slot. Firms for this tier have not been added yet.",
-    firms: [
-      {
-        id: "b-placeholder",
-        name: "Open slot",
-        handle: null,
-        url: null,
-        placeholder: true,
-        note: "Placeholder. Firms in B tier have not been published here yet.",
-      },
-    ],
-  },
-  {
-    id: "C",
-    title: "C tier",
-    summary: "Open slot. Firms for this tier have not been added yet.",
-    firms: [
-      {
-        id: "c-placeholder",
-        name: "Open slot",
-        handle: null,
-        url: null,
-        placeholder: true,
-        note: "Placeholder. Firms in C tier have not been published here yet.",
       },
     ],
   },
@@ -515,7 +451,7 @@ export const labOfferings = [
   },
   {
     id: "markets",
-    title: "The markets Nad trades",
+    title: "The markets I trade",
     detail:
       "Onchain perps, plus NQ and gold. The same toolkit as the trading: order flow, auction market theory, and VWAP / value area.",
   },
@@ -538,13 +474,13 @@ export const faq = [
     id: "who",
     question: "Who runs it?",
     answer:
-      "Nadeem Nasir — Nad, or NadXBT. He is based in Multan, Pakistan, and you can reach him on X at @NadTrades_.",
+      "I do. I'm Nadeem Nasir (Nad, or NadXBT), based in Multan, Pakistan. Reach me on X at @NadTrades_.",
   },
   {
     id: "about",
     question: "What is the community about?",
     answer:
-      "Onchain perps, and the way Nad trades: order flow, auction market theory, and VWAP / value area. The markets are crypto, NQ, and gold.",
+      "Onchain perps, and the way I trade: order flow, auction market theory, and VWAP / value area. The markets are crypto, NQ, and gold.",
   },
   {
     id: "size",
@@ -559,55 +495,11 @@ export const faq = [
   },
 ] as const
 
-export type Post = {
-  slug: string
-  title: string
-  excerpt: string
-  draft: boolean
-  paragraphs: string[]
-}
-
-/**
- * Both notes are drafts. They are placeholders, not finished essays,
- * and they are marked noindex.
- * TODO: replace the body copy with Nad's own writing, then set draft to false.
- */
-export const posts: Post[] = [
-  {
-    slug: "how-i-look-at-a-prop-firm",
-    title: "How I look at a prop firm",
-    excerpt:
-      "Draft outline. The public ranking uses three checks: rules, payouts, and transparency.",
-    draft: true,
-    paragraphs: [
-      "This is a draft placeholder, not a finished note.",
-      "The pinned tier list is ranked by rules, payouts, and transparency. The line on that post is the whole stance: not partnerships, just an honest take.",
-      "TODO: replace this page with Nad's own write-up. Do not add payout figures, pass rates, or firm names that are not already in this file.",
-    ],
-  },
-  {
-    slug: "notes-on-onchain-perps",
-    title: "Notes on onchain perps",
-    excerpt:
-      "Draft placeholder for a plain-language note on the markets Nad trades.",
-    draft: true,
-    paragraphs: [
-      "This is a draft placeholder, not a published note.",
-      "The public focus is the new era of onchain perps, with NQ and gold in the same book, read through order flow, auction market theory, and VWAP / value area.",
-      "TODO: replace this page with Nad's own writing before treating it as anything else.",
-    ],
-  },
-]
-
 export const disclaimer =
   "Nothing on this site is financial advice. Trading crypto, futures (including NQ), and gold can lead to losing money. Signups with code NADXBT may be affiliate relationships. Read each firm's rules, fees, and payout terms before you join. Comments about a firm are opinions, not a guarantee of payouts or profits."
 
 export function isLiveUrl(href: string) {
   return href.startsWith("https://") || href.startsWith("http://")
-}
-
-export function getPost(slug: string) {
-  return posts.find((post) => post.slug === slug)
 }
 
 export const tierTone = {

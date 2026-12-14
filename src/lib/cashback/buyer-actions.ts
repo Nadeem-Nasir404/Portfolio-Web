@@ -1,6 +1,6 @@
 "use server"
 
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { refresh } from "next/cache"
 import { redirect } from "next/navigation"
 
@@ -13,17 +13,19 @@ import {
   findBuyerForLogin,
   insertEntry,
   orderExists,
+  receiptExists,
   resetPassword,
+  setPayout,
   saveStagedRead,
   takeStagedRead,
   takeStaleReads,
   type BuyerEdits,
   type EditableField,
 } from "./data"
-import { recordHit, underLimit } from "./db"
+import { takeHit } from "./db"
 import { cleanReceipt, extensionFor, ReceiptError } from "./image"
 import { readReceipt, type ReceiptRead } from "./receipt-reader"
-import { firstErrors, loginFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
+import { firstErrors, loginFields, payoutFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
 import { deleteFile, readFileBytes, saveFile, storageMode } from "./storage"
 
 export type AuthState =
@@ -47,11 +49,9 @@ export async function signupAction(_prev: AuthState, formData: FormData): Promis
   })
   if (!parsed.success) return authFail("Check the highlighted fields.", firstErrors(parsed.error))
 
-  const key = await ipKey("signup")
-  if (!(await underLimit(key, buyerRules.maxSignupsPerIpPerDay, 24 * 60))) {
+  if (!(await takeHit(await ipKey("signup"), buyerRules.maxSignupsPerIpPerDay, 24 * 60)).ok) {
     return authFail("Too many sign-ups from this network today. Try again tomorrow.")
   }
-  await recordHit(key)
 
   const id = await createBuyer(parsed.data.name, parsed.data.email, await hashPassword(parsed.data.password))
   if (!id) {
@@ -71,22 +71,17 @@ export async function buyerLoginAction(_prev: AuthState, formData: FormData): Pr
   if (!parsed.success) return authFail("Check the highlighted fields.", firstErrors(parsed.error))
 
   const windowMin = buyerRules.failureWindowMinutes
-  const ipFail = await ipKey("buyer-fail")
-  const emailFail = `buyer-fail:${sha256(parsed.data.email)}`
-  if (
-    !(await underLimit(ipFail, buyerRules.maxFailures, windowMin)) ||
-    !(await underLimit(emailFail, buyerRules.maxFailures, windowMin))
-  ) {
-    return authFail(`Too many attempts. Try again in ${windowMin} minutes.`)
-  }
+  const tooMany = `Too many attempts. Try again in ${windowMin} minutes.`
+  const byIp = await takeHit(await ipKey("buyer-fail"), buyerRules.maxFailures, windowMin)
+  if (!byIp.ok) return authFail(tooMany)
+  const byEmail = await takeHit(`buyer-fail:${sha256(parsed.data.email)}`, buyerRules.maxFailures, windowMin)
+  if (!byEmail.ok) return authFail(tooMany)
 
   const found = await findBuyerForLogin(parsed.data.email)
   const ok = await verifyOrDummy(parsed.data.password, found?.passwordHash ?? null)
-  if (!found || !ok) {
-    await recordHit(ipFail)
-    await recordHit(emailFail)
-    return authFail("Email or password is wrong.")
-  }
+  if (!found || !ok) return authFail("Email or password is wrong.")
+  await byIp.release()
+  await byEmail.release()
   if (found.buyer.status === "disabled") return authFail("This account is turned off. Contact Nad.")
   await startBuyerSession(found.buyer.id)
   redirect("/cashback")
@@ -135,14 +130,12 @@ export async function readReceiptAction(formData: FormData): Promise<ReadState> 
       message: "Your account is waiting for approval.",
     }
 
-  const key = `read:${buyer.id}`
-  if (!(await underLimit(key, uploadRules.maxReadsPerDay, 24 * 60))) {
+  if (!(await takeHit(`read:${buyer.id}`, uploadRules.maxReadsPerDay, 24 * 60)).ok) {
     return {
       status: "error",
       message: "That's a lot of receipts for one day. Try again tomorrow.",
     }
   }
-  await recordHit(key)
 
   for (const stale of await takeStaleReads(buyer.id)) await deleteFile(stale)
 
@@ -177,6 +170,9 @@ export async function readReceiptAction(formData: FormData): Promise<ReadState> 
   }
   if (incomingPath) await deleteFile(incomingPath)
 
+  const receiptHash = createHash("sha256").update(clean.bytes).digest("hex")
+  if (await receiptExists(receiptHash)) return { status: "error", message: "That receipt was already submitted." }
+
   const id = randomUUID()
   const receiptPath = `receipts/${buyer.id}/${id}.${extensionFor[clean.type]}`
   await saveFile(receiptPath, clean.bytes, clean.type)
@@ -186,6 +182,7 @@ export async function readReceiptAction(formData: FormData): Promise<ReadState> 
     buyerId: buyer.id,
     receiptPath,
     receiptType: clean.type,
+    receiptHash,
     aiRead: read,
   })
   return { status: "read", readId: id, read }
@@ -260,11 +257,16 @@ export async function submitEntry(_prev: SubmitState, formData: FormData): Promi
       buyerId: buyer.id,
       receiptPath: staged.receiptPath,
       receiptType: staged.receiptType,
+      receiptHash: staged.receiptHash,
       ...final,
       aiRead: ai,
       buyerEdits: Object.keys(edits).length ? edits : null,
     })
   } catch (error) {
+    if (String(error).includes("cb_entries_receipt_key")) {
+      await deleteFile(staged.receiptPath)
+      return fail("That receipt was already submitted.", { receipt: "Already submitted" })
+    }
     if (String(error).includes("cb_entries_order_key")) {
       await restage()
       return fail("That order was already submitted.", {
@@ -280,4 +282,24 @@ export async function submitEntry(_prev: SubmitState, formData: FormData): Promi
     message: "Sent for review. It shows as pending until Nad approves it.",
     at: Date.now(),
   }
+}
+
+export type PayoutState =
+  | { status: "idle" }
+  | { status: "error"; message: string; fields: Partial<Record<string, string>> }
+  | { status: "success"; message: string }
+
+export async function savePayoutAction(_prev: PayoutState, formData: FormData): Promise<PayoutState> {
+  const buyer = await currentBuyer()
+  if (!buyer) return { status: "error", message: "Your session ended. Sign in again.", fields: {} }
+  const parsed = payoutFields.safeParse({
+    network: formData.get("network") ?? "",
+    address: formData.get("address") ?? "",
+  })
+  if (!parsed.success) {
+    return { status: "error", message: "Check the highlighted fields.", fields: firstErrors(parsed.error) }
+  }
+  await setPayout(buyer.id, parsed.data.network, parsed.data.address)
+  refresh()
+  return { status: "success", message: "Wallet saved." }
 }

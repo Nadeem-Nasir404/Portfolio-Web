@@ -99,3 +99,12 @@ describe("rateEntries", () => {
     })
   })
 })
+
+describe("paid entries", () => {
+  it("keep the paid rate and amount after the rates change", () => {
+    const paid = { ...entry("2026-09-02", 1_000), paidRateBp: 1000, paidCashbackCents: 100_00 }
+    const [rated] = rateEntries([paid], { ...settings, baseRateBp: 2000 })
+    assert.equal(rated.rateBp, 1000)
+    assert.equal(rated.cashbackCents, 100_00)
+  })
+})

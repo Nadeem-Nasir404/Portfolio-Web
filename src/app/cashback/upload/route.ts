@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server"
 
 import { uploadRules } from "@/lib/cashback/config"
 import { currentBuyer } from "@/lib/cashback/data"
-import { recordHit, underLimit } from "@/lib/cashback/db"
+import { takeHit } from "@/lib/cashback/db"
 import { storageMode } from "@/lib/cashback/storage"
 
 /** Issues a short-lived token so the buyer's browser can upload straight to private Blob storage. */
@@ -29,11 +29,9 @@ export async function POST(request: NextRequest) {
         if (!pathname.startsWith(`incoming/${buyer.id}/`) || pathname.includes("..")) {
           throw new Error("Bad path")
         }
-        const key = `upload-token:${buyer.id}`
-        if (!(await underLimit(key, uploadRules.maxUploadTokensPerDay, 24 * 60))) {
+        if (!(await takeHit(`upload-token:${buyer.id}`, uploadRules.maxUploadTokensPerDay, 24 * 60)).ok) {
           throw new Error("Daily upload limit reached")
         }
-        await recordHit(key)
         return {
           allowedContentTypes: [...uploadRules.allowedTypes],
           maximumSizeInBytes: uploadRules.maxBytes,

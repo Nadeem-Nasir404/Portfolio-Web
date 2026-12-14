@@ -19,6 +19,7 @@ import { useActionState, useCallback, useEffect, useId, useRef, useState, startT
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { readReceiptAction, submitEntry, type SubmitState } from "@/lib/cashback/buyer-actions"
+import { EARLIEST_PURCHASE_DATE } from "@/lib/cashback/config"
 import { formatUsd } from "@/lib/cashback/format"
 import type { ReceiptRead } from "@/lib/cashback/receipt-reader"
 import { cn } from "@/lib/utils"
@@ -177,7 +178,7 @@ export function SubmitForm({ buyerId, mode }: { buyerId: string; mode: "blob" | 
           </span>
           {items.length ? null : (
             <span className="text-sm text-muted-foreground">
-              Screenshots of your order confirmations. Pick several at once, we read each one for you.
+              Screenshots of your order confirmations. Pick several at once, we try to read each one.
             </span>
           )}
           <span className="text-xs text-muted-foreground">PNG, JPG or WebP, up to 5 MB each</span>
@@ -396,6 +397,7 @@ function ReviewForm({
             type="date"
             required
             defaultValue={read.purchaseDate ?? today()}
+            min={EARLIEST_PURCHASE_DATE}
             max={today()}
             className="h-11 w-full min-w-0"
           />

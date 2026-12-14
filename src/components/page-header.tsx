@@ -14,7 +14,7 @@ export function PageHeader({
       <p className="font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
         {eyebrow}
       </p>
-      <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-6xl">
+      <h1 className="font-serif text-4xl tracking-tight text-balance md:text-6xl">
         {title}
       </h1>
       {children ? (

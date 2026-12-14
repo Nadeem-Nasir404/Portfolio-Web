@@ -2,6 +2,7 @@
 
 import { BadgeCheckIcon } from "lucide-react"
 import Image from "next/image"
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion"
 
@@ -42,31 +43,33 @@ export function Hero() {
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}
         >
           <Item>
-            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-[11px] tracking-[0.25em] text-primary uppercase">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
-                <span className="relative inline-flex size-2 rounded-full bg-primary" />
-              </span>
-              {site.brand} · {site.location}
-            </p>
+            <div className="flex items-center gap-3">
+              <Image src="/avatar.jpg" alt="" width={56} height={56} className="size-14 rounded-full border md:hidden" />
+              <p className="inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 font-mono text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
+                <span className="relative flex size-2 shrink-0">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70 motion-reduce:hidden" />
+                  <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                </span>
+                {site.brand} · {site.location}
+              </p>
+            </div>
           </Item>
           <Item>
-            <h1 className="font-serif text-[clamp(3.6rem,9vw,7rem)] leading-[0.92] tracking-tight">
+            <h1 className="font-serif text-[clamp(3rem,9vw,7rem)] leading-[0.92] tracking-tight">
               <span className="block text-muted-foreground">Hey, I&apos;m</span>
-              <span className="text-gradient glow-text block">
+              <span className="block">
                 <span className="sr-only"> </span>
                 <ScrambleText text={`${site.shortName}.`} />
               </span>
             </h1>
           </Item>
           <Item>
-            <TypedLine />
-          </Item>
-          <Item>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty md:text-lg">
-              I&apos;m {site.legalName}. I&apos;ve been trading for {site.yearsTradingPhrase}:
-              crypto, NQ, and gold. Founder of {site.brand}, {site.communityLabel}{" "}
-              traders, and the public prop firm perks I list in the open.
+            <p className="max-w-xl text-lg font-medium text-balance md:text-2xl">
+              Prop firm discounts and{" "}
+              <Link href="/cashback" className="underline decoration-primary underline-offset-4">
+                cashback
+              </Link>{" "}
+              with code {site.referralCode}.
             </p>
           </Item>
           <Item>
@@ -85,6 +88,16 @@ export function Hero() {
                 Join Discord
               </a>
             </div>
+          </Item>
+          <Item>
+            <TypedLine />
+          </Item>
+          <Item>
+            <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty md:text-lg">
+              I&apos;m {site.legalName}. I&apos;ve been trading for {site.yearsTradingPhrase}:
+              crypto, NQ, and gold. Founder of {site.brand}, {site.communityLabel}{" "}
+              traders, and the public prop firm perks I list in the open.
+            </p>
           </Item>
           <Item>
             <Counters />
@@ -204,7 +217,7 @@ function Portrait() {
   const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-12, 12]), { stiffness: 120, damping: 14 })
   const radius = "clamp(150px, 21vw, 205px)"
   return (
-    <figure className="mx-auto flex w-full max-w-[340px] flex-col gap-3 max-md:order-first md:max-w-[440px]">
+    <figure className="mx-auto flex w-full max-w-[440px] flex-col gap-3 max-md:hidden">
       <motion.div
         className="relative aspect-square w-full"
         style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }}

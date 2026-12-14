@@ -45,7 +45,7 @@ export default function LabPage() {
             Join {site.brand}
           </h2>
           <p className="max-w-xl text-muted-foreground">
-            The invite is public. If you would rather talk to Nad directly, X
+            The invite is public. If you would rather talk to me directly, my X
             messages are open too.
           </p>
           <div className="flex flex-wrap gap-3">

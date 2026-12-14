@@ -7,7 +7,7 @@ import { createMetadata } from "@/lib/metadata"
 export const metadata = createMetadata({
   title: "Prop firm tier list",
   description:
-    "Nad's next-gen prop firm tier list, ranked by rules, payouts, and transparency. S tier: Hypernova. Not partnerships — an honest take.",
+    "My next-gen prop firm tier list, ranked by rules, payouts, and transparency. S tier: Hypernova.",
   path: "/tier-list",
 })
 
@@ -15,7 +15,7 @@ export default function TierListPage() {
   return (
     <Container className="pb-20">
       <PageHeader eyebrow="Tier list" title={site.tierListTitle}>
-        {site.tierCriteriaLine} {site.tierDisclaimer}
+        {site.tierCriteriaLine}
       </PageHeader>
 
       <div className="flex flex-col gap-10">
@@ -34,9 +34,8 @@ export default function TierListPage() {
         </ul>
 
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          S tier is Hypernova, from the pinned post. The other tiers are open
-          slots until they are filled in. Partner offers live on the Deals page.
-          This ranking is the opinion, not the ad.
+          This is my own opinion. A Partner tag means I also earn from that firm,
+          so weigh my ranking with that in mind.
         </p>
 
         <TierBoard />

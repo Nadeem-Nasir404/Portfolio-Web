@@ -77,6 +77,18 @@ create table if not exists cb_receipt_reads (
   created_at timestamptz not null default now()
 );
 
+alter table cb_entries add column if not exists paid_rate_bp int;
+alter table cb_entries add column if not exists paid_cashback_cents bigint;
+-- The same screenshot can only be in one live entry.
+alter table cb_entries add column if not exists receipt_hash text;
+alter table cb_receipt_reads add column if not exists receipt_hash text;
+create unique index if not exists cb_entries_receipt_key on cb_entries (receipt_hash)
+  where receipt_hash is not null and status <> 'rejected';
+
+alter table cb_buyers add column if not exists payout_network text;
+alter table cb_buyers add column if not exists payout_address text;
+alter table cb_buyers add column if not exists payout_updated_at timestamptz;
+
 create table if not exists cb_settings (
   id int primary key default 1 check (id = 1),
   base_rate_bp int not null,
@@ -118,19 +130,24 @@ export async function db(): Promise<Sql> {
   return sql
 }
 
-/** Records a hit and reports whether the key is still under the limit. */
-export async function underLimit(key: string, max: number, windowMinutes: number) {
+/**
+ * Records an attempt first, then counts, so parallel requests can't all slip under
+ * the limit. A refused attempt is removed again, so it doesn't extend a lockout.
+ * Call release() to take back an attempt that shouldn't count (a successful login).
+ */
+export async function takeHit(key: string, max: number, windowMinutes: number) {
   const sql = await db()
+  const [{ at }] = await sql<{ at: string }[]>`insert into cb_hits (key) values (${key}) returning at::text as at`
+  const release = async () => {
+    await sql`delete from cb_hits where key = ${key} and at = ${at}::timestamptz`
+  }
   const [{ count }] = await sql<{ count: number }[]>`
     select count(*)::int as count from cb_hits
     where key = ${key} and at > now() - make_interval(mins => ${windowMinutes})
   `
-  return count < max
-}
-
-export async function recordHit(key: string) {
-  const sql = await db()
-  await sql`insert into cb_hits (key) values (${key})`
+  const ok = count <= max
+  if (!ok) await release()
   // Keep the table small.
   if (Math.random() < 0.05) await sql`delete from cb_hits where at < now() - interval '2 days'`
+  return { ok, release }
 }

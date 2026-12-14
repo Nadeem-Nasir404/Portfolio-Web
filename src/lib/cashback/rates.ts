@@ -12,6 +12,9 @@ export type RateInput = {
   createdAt: string | Date
   amountPaidCents: number
   status: EntryStatus
+  /** Set when the cashback is marked paid. A paid entry keeps these whatever changes later. */
+  paidRateBp?: number | null
+  paidCashbackCents?: number | null
 }
 
 export type RatedEntry<T extends RateInput> = T & {
@@ -61,13 +64,14 @@ export function rateEntries<T extends RateInput>(
   let approvedBefore = 0
   return sorted.map((entry) => {
     const rateBp =
-      approvedBefore < settings.thresholdCents ? settings.baseRateBp : settings.upgradedRateBp
+      entry.paidRateBp ??
+      (approvedBefore < settings.thresholdCents ? settings.baseRateBp : settings.upgradedRateBp)
     const approved = entry.status === "approved"
     const rated = {
       ...entry,
       approvedBeforeCents: approvedBefore,
       rateBp,
-      cashbackCents: approved ? cashbackFor(entry.amountPaidCents, rateBp) : 0,
+      cashbackCents: approved ? (entry.paidCashbackCents ?? cashbackFor(entry.amountPaidCents, rateBp)) : 0,
     }
     if (approved) approvedBefore += entry.amountPaidCents
     return rated

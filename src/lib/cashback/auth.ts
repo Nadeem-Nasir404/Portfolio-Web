@@ -5,7 +5,7 @@ import { promisify } from "node:util"
 import { cookies, headers } from "next/headers"
 
 import { adminRules, buyerRules } from "./config"
-import { db, recordHit, underLimit } from "./db"
+import { db, takeHit } from "./db"
 
 const scryptAsync = promisify(scrypt) as (
   password: string,
@@ -136,17 +136,15 @@ export async function adminLogin(password: string): Promise<LoginResult> {
   if (!expected || expected.length < adminRules.minPasswordLength) {
     return { ok: false, error: "Admin password is not set (or shorter than 6 characters) on the server." }
   }
-  const key = await ipKey("admin-fail")
   const windowMin = adminRules.failureWindowMinutes
-  const allowed =
-    (await underLimit(key, adminRules.maxFailuresPerIp, windowMin)) &&
-    (await underLimit("admin-fail:all", adminRules.maxFailuresGlobal, windowMin))
-  if (!allowed) return { ok: false, error: `Too many attempts. Try again in ${windowMin} minutes.` }
-  if (!adminPasswordMatches(password)) {
-    await recordHit(key)
-    await recordHit("admin-fail:all")
-    return { ok: false, error: "Wrong password." }
-  }
+  const tooMany: LoginResult = { ok: false, error: `Too many attempts. Try again in ${windowMin} minutes.` }
+  const mine = await takeHit(await ipKey("admin-fail"), adminRules.maxFailuresPerIp, windowMin)
+  if (!mine.ok) return tooMany
+  const all = await takeHit("admin-fail:all", adminRules.maxFailuresGlobal, windowMin)
+  if (!all.ok) return tooMany
+  if (!adminPasswordMatches(password)) return { ok: false, error: "Wrong password." }
+  await mine.release()
+  await all.release()
   await startSession("admin", null, adminRules.sessionDays)
   return { ok: true }
 }
