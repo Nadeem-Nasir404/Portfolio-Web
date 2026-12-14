@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { Container } from "@/components/container"
+import { DiscordIcon } from "@/components/discord-icon"
 import { disclaimer, links, nav, site } from "@/content/site"
 import { Separator } from "@/components/ui/separator"
 
@@ -15,7 +16,7 @@ export function SiteFooter() {
               {site.emoji}
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              {site.legalName} · {site.brand} · {site.location}
+              {site.legalName} · {site.brand}
             </p>
             <p className="text-sm text-muted-foreground">{site.tagline}</p>
           </div>
@@ -49,8 +50,9 @@ export function SiteFooter() {
               href={links.discord}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-8 items-center text-sm underline-offset-4 hover:underline"
+              className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
             >
+              <DiscordIcon className="size-4 text-[#5865F2]" />
               Discord
             </a>
             <p className="font-mono text-sm tracking-[0.14em]">

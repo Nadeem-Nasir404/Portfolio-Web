@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation"
 import { useState } from "react"
 
 import { ThemeToggle } from "@/components/theme-toggle"
+import { DiscordIcon, discordButton } from "@/components/discord-icon"
 import { links, nav, site } from "@/content/site"
 import { Button } from "@/components/ui/button"
 import {
@@ -85,8 +86,9 @@ export function SiteHeader() {
                 Follow on X
               </a>
             </Button>
-            <Button asChild className="hidden sm:inline-flex">
+            <Button asChild className={`hidden gap-2 px-4 sm:inline-flex ${discordButton}`}>
               <a href={links.discord} target="_blank" rel="noopener noreferrer">
+                <DiscordIcon className="size-4" />
                 Join Discord
               </a>
             </Button>
@@ -137,8 +139,9 @@ export function SiteHeader() {
                       Follow on X
                     </a>
                   </Button>
-                  <Button asChild>
+                  <Button asChild className={`gap-2 ${discordButton}`}>
                     <a href={links.discord} target="_blank" rel="noopener noreferrer">
+                      <DiscordIcon className="size-4" />
                       Join Discord
                     </a>
                   </Button>

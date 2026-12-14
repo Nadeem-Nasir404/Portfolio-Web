@@ -6,6 +6,8 @@ import { useEffect, useState } from "react"
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion"
 
 import { CopyCode } from "@/components/copy-code"
+import { DiscordIcon, discordButton } from "@/components/discord-icon"
+import { cn } from "@/lib/utils"
 import { ScrambleText } from "@/components/fx/scramble-text"
 import { buttonVariants } from "@/components/ui/button"
 import { firms, links, site } from "@/content/site"
@@ -16,10 +18,11 @@ const phrases = [
   "A free Discord. No paid course.",
 ]
 
+/** Fixed spots around the portrait, so nothing overlaps or drifts out of line. */
 const floaters = [
-  { label: "Code", value: site.referralCode },
-  { label: "Firms", value: String(firms.length) },
-  { label: "Discord", value: "Free" },
+  { label: "Trading", value: "4+ years", spot: "top-0 left-1/2 -translate-x-1/2" },
+  { label: "Discord", value: `${site.communityLabel} members`, spot: "bottom-[6%] left-0" },
+  { label: "Firms", value: `${firms.length} compared`, spot: "bottom-[6%] right-0" },
 ]
 
 export function Hero() {
@@ -30,9 +33,9 @@ export function Hero() {
         className="lab-grid pointer-events-none absolute inset-0 opacity-30 mask-[radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
       />
       <CandleField />
-      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-12 sm:px-8 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] md:py-20">
+      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-8 sm:px-8 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] md:py-10">
         <motion.div
-          className="flex flex-col gap-6"
+          className="flex flex-col gap-4"
           initial="hidden"
           animate="show"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}
@@ -45,12 +48,12 @@ export function Hero() {
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70 motion-reduce:hidden" />
                   <span className="relative inline-flex size-2 rounded-full bg-primary" />
                 </span>
-                {site.brand} · {site.location}
+                {site.brand}
               </p>
             </div>
           </Item>
           <Item>
-            <h1 className="font-serif text-[clamp(4.5rem,13vw,9rem)] leading-[0.98] tracking-tight">
+            <h1 className="font-serif text-[clamp(4rem,min(13vw,13.5vh),8rem)] leading-[0.98] tracking-tight">
               <span className="block text-muted-foreground">Hey, I&apos;m</span>
               <span className="block">
                 <span className="sr-only"> </span>
@@ -70,12 +73,13 @@ export function Hero() {
                 href={links.discord}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={buttonVariants({
-                  size: "lg",
-                  variant: "outline",
-                  className: "min-h-11 px-4",
-                })}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "min-h-12 gap-2 px-6 text-base",
+                  discordButton,
+                )}
               >
+                <DiscordIcon className="size-5" />
                 Join Discord
               </a>
             </div>
@@ -84,7 +88,7 @@ export function Hero() {
             <TypedLine />
           </Item>
           <Item>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty md:text-lg">
+            <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty">
               I&apos;m {site.legalName}. I&apos;ve been trading for {site.yearsTradingPhrase}:
               crypto, NQ, and gold. Founder of {site.brand}, {site.communityLabel}{" "}
               traders, and the public prop firm perks I list in the open.
@@ -139,7 +143,7 @@ function TypedLine() {
   const shown = phrase.slice(0, count)
 
   return (
-    <p className="max-w-xl min-h-14 font-mono text-lg text-primary text-balance md:text-xl" aria-live="polite">
+    <p className="max-w-xl min-h-14 md:min-h-7 font-mono text-lg text-primary text-balance md:text-xl" aria-live="polite">
       {/* Reduced motion is only known in the browser, so the text can differ from the server. */}
       <span suppressHydrationWarning>{shown}</span>
       <span aria-hidden className="ml-1 inline-block h-5 w-2 translate-y-1 animate-pulse bg-primary">
@@ -149,12 +153,13 @@ function TypedLine() {
   )
 }
 
+/** Phones only: wider screens show the same three facts around the portrait. */
 function Counters() {
   return (
-    <dl className="grid max-w-lg grid-cols-3 gap-3">
-      <Counter value={3} label="Years trading" />
-      <Counter value={700} suffix="+" label="Alpha Lab traders" />
-      <Counter value={0} label="Paid courses" />
+    <dl className="grid max-w-lg grid-cols-3 gap-3 md:hidden">
+      <Counter value={4} suffix="+" label="Years trading" />
+      <Counter value={1000} suffix="+" label="Discord members" />
+      <Counter value={firms.length} label="Firms compared" />
     </dl>
   )
 }
@@ -206,7 +211,6 @@ function Portrait() {
   const my = useMotionValue(0)
   const rx = useSpring(useTransform(my, [-0.5, 0.5], [10, -10]), { stiffness: 120, damping: 14 })
   const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-12, 12]), { stiffness: 120, damping: 14 })
-  const radius = "clamp(150px, 21vw, 205px)"
   return (
     <figure className="mx-auto flex w-full max-w-[440px] flex-col gap-3 max-md:hidden">
       <motion.div
@@ -228,25 +232,14 @@ function Portrait() {
         <div aria-hidden className="absolute inset-[8%] rounded-full bg-primary/25 blur-3xl" />
         <div aria-hidden className="absolute inset-[10%] rounded-full border border-primary/20" />
         <div aria-hidden className="absolute inset-[3%] rounded-full border border-dashed border-chart-2/25" />
-        <div aria-hidden className="orbit pointer-events-none absolute inset-0 z-10">
-          {floaters.map((chip, index) => {
-            const angle = (360 / floaters.length) * index - 60
-            return (
-              <span
-                key={chip.label}
-                className="absolute top-1/2 left-1/2"
-                style={{ transform: `rotate(${angle}deg) translateX(${radius}) rotate(${-angle}deg) translate(-50%, -50%)` }}
-              >
-                <span className="orbit-counter block">
-                  <span className="flex flex-col items-center rounded-2xl border border-primary/40 bg-background/60 px-3.5 py-2 shadow-[0_0_28px_-6px_var(--primary)] backdrop-blur-md">
-                    <span className="font-mono text-[9px] text-muted-foreground">{chip.label}</span>
-                    <span className="font-mono text-sm font-semibold tracking-wider text-primary">{chip.value}</span>
-                  </span>
-                </span>
-              </span>
-            )
-          })}
-        </div>
+        {floaters.map((chip) => (
+          <span key={chip.label} className={`pointer-events-none absolute z-10 ${chip.spot}`}>
+            <span className="float-y flex flex-col items-center rounded-2xl border border-primary/40 bg-background/80 px-3.5 py-2 whitespace-nowrap backdrop-blur-md">
+              <span className="font-mono text-[10px] text-muted-foreground">{chip.label}</span>
+              <span className="font-mono text-sm font-semibold text-primary">{chip.value}</span>
+            </span>
+          </span>
+        ))}
         <div className="absolute inset-[17%]">
           <div className="relative h-full overflow-hidden rounded-[2rem] p-[3px]">
             <div aria-hidden className="ring-conic absolute -inset-1/2" />
@@ -265,7 +258,7 @@ function Portrait() {
           </div>
         </div>
       </motion.div>
-      <figcaption className="flex items-center justify-between gap-3 px-2 text-sm">
+      <figcaption className="flex items-center justify-center gap-6 px-2 text-sm">
         <a
           href={links.x}
           rel="me noopener noreferrer"
@@ -290,7 +283,7 @@ function CandleField() {
       aria-hidden
       viewBox="0 0 800 170"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full opacity-60"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-60"
     >
       <defs>
         <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1">

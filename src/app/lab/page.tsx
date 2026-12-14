@@ -1,5 +1,7 @@
 import { Container } from "@/components/container"
 import { PageHeader } from "@/components/page-header"
+import { DiscordIcon, discordButton } from "@/components/discord-icon"
+import { cn } from "@/lib/utils"
 import {
   Accordion,
   AccordionContent,
@@ -13,7 +15,7 @@ import { createMetadata } from "@/lib/metadata"
 export const metadata = createMetadata({
   title: "The Alpha Lab",
   description:
-    "The Alpha Lab is Nad's free Discord for 700+ traders. No paid course. Join from here.",
+    "The Alpha Lab is Nad's free Discord for 1000+ traders. No paid course. Join from here.",
   path: "/lab",
 })
 
@@ -53,11 +55,13 @@ export default function LabPage() {
               href={links.discord}
               target="_blank"
               rel="noopener noreferrer"
-              className={buttonVariants({
-                size: "lg",
-                className: "min-h-11 px-4",
-              })}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "min-h-12 gap-2 px-6 text-base",
+                discordButton,
+              )}
             >
+              <DiscordIcon className="size-5" />
               Join the Discord
             </a>
             <a

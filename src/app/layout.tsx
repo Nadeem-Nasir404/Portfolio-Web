@@ -15,7 +15,7 @@ import "@fontsource-variable/jetbrains-mono"
 import "./globals.css"
 
 const description =
-  "Nad (Nadeem Nasir) trades onchain perps, NQ, and gold. Founder of The Alpha Lab, a free community of 700+ traders. Prop firm code NADXBT."
+  "Nad (Nadeem Nasir) trades onchain perps, NQ, and gold. Founder of The Alpha Lab, a free community of 1000+ traders. Prop firm code NADXBT."
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
