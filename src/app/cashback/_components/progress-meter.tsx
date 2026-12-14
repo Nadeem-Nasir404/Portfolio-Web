@@ -29,7 +29,7 @@ export function ProgressMeter({ summary, settings }: { summary: CashbackSummary;
       >
         <Fill
           pct={shown}
-          className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-primary/70 via-primary to-primary shadow-[0_0_20px_-2px_var(--primary)] after:absolute after:inset-0 after:animate-[cb-shimmer_2.4s_ease-in-out_infinite] after:bg-gradient-to-r after:from-transparent after:via-white/35 after:to-transparent motion-reduce:after:hidden"
+          className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-primary/70 via-primary to-primary after:absolute after:inset-0 after:animate-[cb-shimmer_2.4s_ease-in-out_infinite] after:bg-gradient-to-r after:from-transparent after:via-white/35 after:to-transparent motion-reduce:after:hidden"
         />
       </div>
       <div className="flex items-center justify-between text-[11px] text-muted-foreground">

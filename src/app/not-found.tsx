@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button"
 export default function NotFound() {
   return (
     <Container className="flex flex-col gap-4 py-24">
-      <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
+      <p className="text-xs font-medium text-primary">
         404
       </p>
       <h1 className="font-serif text-4xl tracking-tight md:text-6xl">

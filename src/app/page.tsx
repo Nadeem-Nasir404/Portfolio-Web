@@ -119,8 +119,7 @@ export default function HomePage() {
         <Container>
           <Reveal>
             <div className="relative flex flex-col gap-6 overflow-hidden surface rounded-3xl px-6 py-10 md:px-12 md:py-14">
-              <div aria-hidden className="aurora pointer-events-none absolute -top-24 -right-24 size-80 opacity-40" />
-              <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
+              <p className="text-xs font-medium text-primary">
                 Free to join
               </p>
               <h2 className="relative max-w-xl font-serif text-4xl tracking-tight text-balance md:text-5xl">

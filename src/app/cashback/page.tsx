@@ -41,7 +41,7 @@ async function BuyerView() {
       <FadeIn>
         <header className="flex flex-col gap-3 pt-10 md:pt-14">
           <div className="flex items-center justify-between gap-3">
-            <p className="truncate font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
+            <p className="truncate font-mono text-xs font-medium text-primary">
               Private cashback
             </p>
             <SignOut />
@@ -59,10 +59,6 @@ async function BuyerView() {
           className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/35 via-primary/10 to-transparent p-px shadow-[0_30px_80px_-45px] shadow-primary/60"
         >
           <div className="relative flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-5 backdrop-blur-xl sm:p-6">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-primary/20 blur-3xl"
-            />
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
                 <p className="text-sm text-muted-foreground">Cashback earned</p>
@@ -224,7 +220,7 @@ function AwaitingApproval({ name }: { name: string }) {
   return (
     <FadeIn className="flex flex-col gap-6 pt-10 md:pt-14">
       <div className="flex items-center justify-between gap-3">
-        <p className="truncate font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
+        <p className="truncate font-mono text-xs font-medium text-primary">
           Private · {name}
         </p>
         <SignOut />

@@ -63,7 +63,7 @@ async function Dashboard() {
       <div className="flex flex-col gap-8 pt-10 md:pt-14">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-2">
-            <p className="font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">Private</p>
+            <p className="font-mono text-xs font-medium text-primary">Private</p>
             <h1 className="font-serif text-4xl tracking-tight md:text-5xl">Cashback admin</h1>
           </div>
           <div className="flex items-center gap-2">
@@ -167,7 +167,7 @@ function Stat({
       className={cn(
         "surface relative flex min-w-0 flex-col gap-2 overflow-hidden rounded-2xl p-4",
         wide && "col-span-2 md:col-span-1",
-        accent && "border-primary/40 shadow-[0_0_30px_-12px] shadow-primary/60",
+        accent && "border-primary/40",
       )}
     >
       <dt className="flex items-center gap-2 text-xs text-muted-foreground">

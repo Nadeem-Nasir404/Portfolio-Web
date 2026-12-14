@@ -30,10 +30,6 @@ export function Hero() {
         aria-hidden
         className="lab-grid pointer-events-none absolute inset-0 opacity-30 mask-[radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
       />
-      <div
-        aria-hidden
-        className="aurora pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 opacity-40"
-      />
       <CandleField />
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-12 sm:px-8 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] md:py-20">
         <motion.div
@@ -45,7 +41,7 @@ export function Hero() {
           <Item>
             <div className="flex items-center gap-3">
               <Image src="/avatar.jpg" alt="" width={56} height={56} className="size-14 rounded-full border md:hidden" />
-              <p className="inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 font-mono text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <span className="relative flex size-2 shrink-0">
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70 motion-reduce:hidden" />
                   <span className="relative inline-flex size-2 rounded-full bg-primary" />
@@ -204,7 +200,7 @@ function Counter({
         {current}
         {suffix}
       </dd>
-      <dt className="text-[11px] tracking-wide text-muted-foreground uppercase">{label}</dt>
+      <dt className="text-[11px] text-muted-foreground">{label}</dt>
     </div>
   )
 }
@@ -248,7 +244,7 @@ function Portrait() {
               >
                 <span className="orbit-counter block">
                   <span className="flex flex-col items-center rounded-2xl border border-primary/40 bg-background/60 px-3.5 py-2 shadow-[0_0_28px_-6px_var(--primary)] backdrop-blur-md">
-                    <span className="font-mono text-[9px] tracking-[0.25em] text-muted-foreground uppercase">{chip.label}</span>
+                    <span className="font-mono text-[9px] text-muted-foreground">{chip.label}</span>
                     <span className="font-mono text-sm font-semibold tracking-wider text-primary">{chip.value}</span>
                   </span>
                 </span>

@@ -20,7 +20,7 @@ export function SiteFooter() {
             <p className="text-sm text-muted-foreground">{site.tagline}</p>
           </div>
           <nav aria-label="Footer" className="flex flex-col items-start">
-            <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+            <p className="text-xs font-medium text-muted-foreground">
               Explore
             </p>
             {nav.map((item) => (
@@ -34,7 +34,7 @@ export function SiteFooter() {
             ))}
           </nav>
           <div className="flex flex-col items-start">
-            <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+            <p className="text-xs font-medium text-muted-foreground">
               Community
             </p>
             <a

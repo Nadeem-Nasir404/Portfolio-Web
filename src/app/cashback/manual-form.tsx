@@ -168,7 +168,7 @@ export function ManualForm({
                   className={cn(
                     "flex shrink-0 items-center gap-2 rounded-xl border py-1.5 pr-3 pl-1.5 text-sm transition-all",
                     active
-                      ? "border-primary/60 bg-primary/12 shadow-[0_0_18px_-6px] shadow-primary/70"
+                      ? "border-primary/60 bg-primary/12"
                       : "hover:border-primary/40",
                   )}
                 >

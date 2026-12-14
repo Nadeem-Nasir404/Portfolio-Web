@@ -156,7 +156,7 @@ export function SubmitForm({ buyerId, mode }: { buyerId: string; mode: "blob" | 
         className={cn(
           "group relative flex cursor-pointer items-center gap-4 overflow-hidden rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-4 transition-all hover:border-primary/70 hover:bg-primary/10 focus-within:ring-3 focus-within:ring-ring/50",
           items.length ? "min-h-20" : "min-h-48 flex-col justify-center p-6 text-center",
-          dragging && "scale-[1.01] border-primary bg-primary/15 shadow-[0_0_40px_-8px] shadow-primary/60",
+          dragging && "scale-[1.01] border-primary bg-primary/15",
         )}
       >
         <span

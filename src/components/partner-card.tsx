@@ -118,7 +118,7 @@ export function PartnerCard({
           )}
           {firm.refCode ? (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs tracking-wide text-muted-foreground uppercase">
+              <span className="text-xs text-muted-foreground">
                 Ref
               </span>
               <CopyCode code={firm.refCode} />

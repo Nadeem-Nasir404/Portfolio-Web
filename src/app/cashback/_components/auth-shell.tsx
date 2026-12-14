@@ -45,7 +45,7 @@ export function AuthShell({
       >
         <FadeIn className="flex flex-col gap-6">
           <header className="flex flex-col gap-3">
-            <p className="font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">{eyebrow}</p>
+            <p className="font-mono text-xs font-medium text-primary">{eyebrow}</p>
             <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">{title}</h1>
             {intro ? <p className="max-w-md text-muted-foreground text-pretty">{intro}</p> : null}
           </header>

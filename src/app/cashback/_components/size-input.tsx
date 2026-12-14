@@ -41,7 +41,7 @@ export function SizeInput({ id = "accountSize", defaultValue = "" }: { id?: stri
               className={cn(
                 "rounded-full border px-2.5 py-1 font-mono text-xs transition-all",
                 active
-                  ? "border-primary bg-primary/15 text-primary shadow-[0_0_12px_-2px] shadow-primary/60"
+                  ? "border-primary bg-primary/15 text-primary"
                   : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
               )}
             >
