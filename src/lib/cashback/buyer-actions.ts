@@ -17,6 +17,7 @@ import {
   receiptExists,
   resetPassword,
   setPayout,
+  setProfile,
   saveStagedRead,
   takeStagedRead,
   takeStaleReads,
@@ -27,7 +28,7 @@ import { takeHit } from "./db"
 import { formatUsd } from "./format"
 import { cleanReceipt, extensionFor, ReceiptError } from "./image"
 import { readReceipt, type ReceiptRead } from "./receipt-reader"
-import { firstErrors, loginFields, payoutFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
+import { firstErrors, loginFields, payoutFields, profileFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
 import { pingNewPurchase } from "./discord"
 import { deleteFile, readFileBytes, saveFile, storageMode } from "./storage"
 
@@ -306,4 +307,21 @@ export async function savePayoutAction(_prev: PayoutState, formData: FormData): 
   await setPayout(buyer.id, parsed.data.network, parsed.data.address)
   refresh()
   return { status: "success", message: "Wallet saved." }
+}
+
+export async function saveProfileAction(_prev: PayoutState, formData: FormData): Promise<PayoutState> {
+  const buyer = await currentBuyer()
+  if (!buyer) return { status: "error", message: "Your session ended. Sign in again.", fields: {} }
+  const parsed = profileFields.safeParse({
+    username: formData.get("username") ?? "",
+    xHandle: formData.get("xHandle") ?? "",
+  })
+  if (!parsed.success) {
+    return { status: "error", message: "Check the highlighted fields.", fields: firstErrors(parsed.error) }
+  }
+  if (!(await setProfile(buyer.id, parsed.data.username, parsed.data.xHandle))) {
+    return { status: "error", message: "That username is taken.", fields: { username: "Already taken" } }
+  }
+  refresh()
+  return { status: "success", message: "Profile saved." }
 }

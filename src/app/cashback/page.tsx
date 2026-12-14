@@ -3,17 +3,20 @@ import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
 import { Container } from "@/components/container"
+import { FirmLogo } from "@/components/firm-logo"
+import { firms, liveOffer } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
 import { buyerLedger, currentBuyer } from "@/lib/cashback/data"
-import { formatRate } from "@/lib/cashback/format"
+import { formatDate, formatRate } from "@/lib/cashback/format"
+import { firmKey, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
 import { cn } from "@/lib/utils"
 
 import { CountUp, FadeIn } from "./_components/motion"
-import { ProgressMeter } from "./_components/progress-meter"
 import { PurchasesList } from "./purchases-list"
 import { AddPurchase } from "./add-purchase"
 import { PayoutForm } from "./payout-form"
+import { EditProfile } from "./edit-profile"
 import type { Favorite } from "./manual-form"
 
 export default function BuyerPage() {
@@ -33,24 +36,21 @@ async function BuyerView() {
 
   const { entries, summary, paidCents, settings } = await buyerLedger(buyer.id)
   const owed = summary.cashbackDueCents - paidCents
-  const rate = summary.upgraded ? settings.upgradedRateBp : settings.baseRateBp
   const inReview = entries.filter((e) => e.status === "pending")
   const inReviewCents = inReview.reduce((sum, e) => sum + e.amountPaidCents, 0)
-  const firstName = buyer.name.split(/\s+/)[0]
+  const firstName = buyer.username ?? buyer.name.split(/\s+/)[0]
 
   return (
     <div className="flex flex-col gap-6">
       <FadeIn>
         <header className="flex flex-col gap-3 pt-10 md:pt-14">
           <div className="flex items-center justify-between gap-3">
-            <p className="truncate font-mono text-xs font-medium text-primary">
-              Private cashback
-            </p>
+            <EditProfile name={buyer.name} email={buyer.email} username={buyer.username} xHandle={buyer.xHandle} />
             <SignOut />
           </div>
           <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">Hey {firstName}</h1>
           <p className="max-w-xl text-muted-foreground text-pretty">
-            Add each purchase made with code NADXBT. It counts once Nad approves it.
+            Add each purchase made with code NADXBT or through my link. It counts once Nad approves it.
           </p>
         </header>
       </FadeIn>
@@ -69,20 +69,6 @@ async function BuyerView() {
                   className="font-serif text-5xl tracking-tight text-primary drop-shadow-[0_0_24px_var(--primary)] md:text-6xl"
                 />
               </div>
-              <span
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium",
-                  summary.upgraded
-                    ? "border-primary/50 bg-primary/15 text-primary"
-                    : "border-border bg-background/40 text-foreground",
-                )}
-              >
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/60 motion-reduce:hidden" />
-                  <span className="relative inline-flex size-2 rounded-full bg-primary" />
-                </span>
-                Earning {formatRate(rate)}
-              </span>
             </div>
             <dl className="relative grid grid-cols-3 gap-2 sm:gap-3">
               <MiniStat icon={<ClockIcon />} label="Pending" cents={inReviewCents} />
@@ -100,11 +86,12 @@ async function BuyerView() {
                 Add your payout wallet
               </a>
             ) : null}
-            <div className="relative">
-              <ProgressMeter summary={summary} settings={settings} />
-            </div>
           </div>
         </section>
+      </FadeIn>
+
+      <FadeIn delay={0.1}>
+        <FirmRates settings={settings} />
       </FadeIn>
 
       <FadeIn delay={0.12}>
@@ -162,10 +149,49 @@ async function BuyerView() {
 
       <p className="text-xs text-muted-foreground text-pretty">
         Cashback is paid on approved purchases only. A purchase that is refunded, charged back or can&apos;t be matched
-        to code NADXBT is rejected. Rates can change until a purchase is paid; the rate shown is based on your
-        approved purchases dated before it.
+        to code NADXBT or my link is rejected. Rates can change until a purchase is paid.
       </p>
     </div>
+  )
+}
+
+function FirmRates({ settings }: { settings: RateSettings }) {
+  const list = [...firms]
+    .sort((a, b) => a.priority - b.priority)
+    .flatMap((firm) => {
+      const rate = settings.firms[firmKey(firm.name)]
+      return rate && (rate.firstBp || rate.repeatBp) ? [{ firm, rate, offer: liveOffer(firm) }] : []
+    })
+  return (
+    <section aria-labelledby="rates-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
+      <h2 id="rates-heading" className="font-serif text-xl">
+        Your cashback by firm
+      </h2>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {list.map(({ firm, rate, offer }) => (
+          <li key={firm.id} className="surface-inset flex items-center gap-3 rounded-2xl p-3">
+            <FirmLogo firm={firm} className="size-10 rounded-lg" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm leading-tight font-medium">{firm.name}</span>
+              <span className="block text-xs text-muted-foreground">
+                {rate.firstBp === rate.repeatBp
+                  ? "Every purchase"
+                  : rate.repeatBp
+                    ? `First buy, then ${formatRate(rate.repeatBp)}`
+                    : "First purchase only"}
+              </span>
+              {offer ? (
+                <span className="mt-0.5 block text-xs text-primary">
+                  Buy through my link with {offer.code}: {offer.percent}% off until {formatDate(offer.until)}
+                  {offer.condition ? `, ${offer.condition}` : ""}
+                </span>
+              ) : null}
+            </span>
+            <span className="font-serif text-2xl text-primary">{formatRate(rate.firstBp)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -191,7 +217,7 @@ function favoritesFrom(
 
 function HowItWorks() {
   const steps = [
-    { icon: <ReceiptTextIcon />, title: "Buy with NADXBT", text: "Use the code at checkout." },
+    { icon: <ReceiptTextIcon />, title: "Buy with NADXBT", text: "Or through my link." },
     { icon: <ScanTextIcon />, title: "Add it here", text: "Firm, amount and the receipt." },
     { icon: <WalletIcon />, title: "Get cashback", text: "Once Nad approves it." },
   ]

@@ -10,6 +10,8 @@ import { resetLinkAction, updateBuyerAction, type FormState } from "@/lib/cashba
 import { formatUsd } from "@/lib/cashback/format"
 import { cn } from "@/lib/utils"
 
+import { XAvatar } from "../_components/x-avatar"
+
 export type AdminBuyer = {
   id: string
   name: string
@@ -22,6 +24,8 @@ export type AdminBuyer = {
   payoutNetwork: string | null
   payoutAddress: string | null
   payoutUpdatedAt: string | null
+  username: string | null
+  xHandle: string | null
 }
 
 const statusStyle = {
@@ -38,7 +42,7 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
   const [showAll, setShowAll] = useState(false)
   const q = query.trim().toLowerCase()
   const sorted = [...buyers].sort((a, b) => order[a.status] - order[b.status] || (a.createdAt < b.createdAt ? 1 : -1))
-  const matches = q ? sorted.filter((b) => `${b.name} ${b.email}`.toLowerCase().includes(q)) : sorted
+  const matches = q ? sorted.filter((b) => `${b.name} ${b.email} ${b.username ?? ""} ${b.xHandle ?? ""}`.toLowerCase().includes(q)) : sorted
   const visible = showAll || q ? matches : matches.slice(0, PAGE)
 
   if (buyers.length === 0) {
@@ -75,15 +79,20 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
               <CardContent className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      aria-hidden
-                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 font-mono text-xs text-primary ring-1 ring-primary/25"
-                    >
-                      {initials(b.name)}
-                    </span>
+                    <XAvatar handle={b.xHandle} name={b.name} className="size-9" />
                     <div className="min-w-0">
                       <p className="truncate font-medium">{b.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{b.email}</p>
+                      {b.xHandle ? (
+                        <a
+                          href={`https://x.com/${b.xHandle}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block truncate text-xs text-primary underline-offset-4 hover:underline"
+                        >
+                          @{b.xHandle}
+                        </a>
+                      ) : null}
                     </div>
                   </div>
                   <Badge variant="outline" className={cn("capitalize", statusStyle[b.status])}>
@@ -136,11 +145,6 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
       {q && matches.length === 0 ? <p className="text-sm text-muted-foreground">No buyer matches that.</p> : null}
     </div>
   )
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/)
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?"
 }
 
 function SignupLink() {

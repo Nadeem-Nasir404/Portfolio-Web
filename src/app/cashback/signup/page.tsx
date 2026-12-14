@@ -4,7 +4,7 @@ import { Suspense } from "react"
 
 import { signupAction } from "@/lib/cashback/buyer-actions"
 import { currentBuyer, getSettings } from "@/lib/cashback/data"
-import { formatRate, formatUsd } from "@/lib/cashback/format"
+import { formatRate } from "@/lib/cashback/format"
 
 import { AuthForm } from "../_components/auth-form"
 import { AuthShell, AuthSkeleton } from "../_components/auth-shell"
@@ -19,12 +19,12 @@ export default function SignupPage() {
 
 async function Signup() {
   if (await currentBuyer()) redirect("/cashback")
-  const { baseRateBp, upgradedRateBp, thresholdCents } = await getSettings()
+  const rates = Object.values((await getSettings()).firms).map((r) => r.firstBp).filter(Boolean)
   return (
     <AuthShell
       eyebrow="Private"
       title="Create your account"
-      intro={`Get ${formatRate(baseRateBp)} cashback on purchases made with code NADXBT, and ${formatRate(upgradedRateBp)} after ${formatUsd(thresholdCents)} in approved purchases. Nad approves each account by hand.`}
+      intro={`Get up to ${formatRate(Math.max(0, ...rates))} cashback on purchases made with code NADXBT or through my link. The rate depends on the firm. Nad approves each account by hand.`}
       footer={
         <>
           Already have an account?{" "}

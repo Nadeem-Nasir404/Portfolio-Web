@@ -162,6 +162,12 @@ export type Firm = {
   refCode: string | null
   cta: "visit" | "dm"
   note: string
+  /** A time-limited code. Hidden after `until` (that day included, UTC). */
+  offer?: { code: string; percent: number; until: string; condition?: string }
+}
+
+export function liveOffer(firm: Pick<Firm, "offer">, now = new Date()) {
+  return firm.offer && now.toISOString().slice(0, 10) <= firm.offer.until ? firm.offer : null
 }
 
 export const firms: Firm[] = [
@@ -198,6 +204,7 @@ export const firms: Firm[] = [
     refCode: null,
     cta: "visit",
     note: "No public discount. DM me for the perks.",
+    offer: { code: "VANTA35", percent: 35, until: "2026-12-24", condition: "Classic plans paid in crypto" },
   },
   {
     id: "hypernova",

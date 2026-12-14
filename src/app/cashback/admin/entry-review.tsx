@@ -35,7 +35,10 @@ export function ReadFlags({
   aiRead,
   buyerEdits,
   missing,
+  offerCode,
 }: {
+  /** A time-limited code that also counts for this entry's firm. */
+  offerCode?: string
   aiRead: ReceiptRead | null
   buyerEdits: BuyerEdits | null
   missing: string[]
@@ -56,7 +59,13 @@ export function ReadFlags({
   else chips.push({ tone: "muted", icon: null, text: "AI reading off" })
 
   if (aiRead?.status === "read") {
-    if (aiRead.codeSeen)
+    if (offerCode && aiRead.codeOnReceipt?.toUpperCase() === offerCode)
+      chips.push({
+        tone: "good",
+        icon: <CheckCircle2Icon />,
+        text: `${offerCode} on receipt, check my partner panel`,
+      })
+    else if (aiRead.codeSeen)
       chips.push({
         tone: "good",
         icon: <CheckCircle2Icon />,

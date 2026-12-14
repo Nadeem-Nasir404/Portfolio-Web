@@ -1,15 +1,18 @@
 export type EntryStatus = "pending" | "approved" | "rejected"
 
-export type RateSettings = {
-  baseRateBp: number
-  upgradedRateBp: number
-  thresholdCents: number
-}
+export type FirmRate = { firstBp: number; repeatBp: number }
+
+/** Keyed by firmKey(name). A firm that isn't listed earns nothing. */
+export type RateSettings = { firms: Record<string, FirmRate> }
+
+/** Entries store the firm's name as typed or read, so match on letters and digits only. */
+export const firmKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "")
 
 export type RateInput = {
   id: string
   purchaseDate: string // YYYY-MM-DD
   createdAt: string | Date
+  firm: string
   amountPaidCents: number
   status: EntryStatus
   /** Set when the cashback is marked paid. A paid entry keeps these whatever changes later. */
@@ -18,8 +21,8 @@ export type RateInput = {
 }
 
 export type RatedEntry<T extends RateInput> = T & {
-  /** Approved purchases (cents) ordered before this entry. */
-  approvedBeforeCents: number
+  /** True when this is the buyer's first approved purchase at this firm. */
+  first: boolean
   /** Rate this entry earns, or would earn if approved. */
   rateBp: number
   /** Cashback owed for this entry. Zero unless approved. */
@@ -29,9 +32,6 @@ export type RatedEntry<T extends RateInput> = T & {
 export type CashbackSummary = {
   approvedTotalCents: number
   cashbackDueCents: number
-  thresholdCents: number
-  progress: number // 0..1
-  upgraded: boolean
 }
 
 function time(value: string | Date) {
@@ -51,9 +51,9 @@ export function cashbackFor(amountCents: number, rateBp: number) {
 }
 
 /**
- * Rates one buyer's entries. An entry gets the base rate while the approved
- * purchases ordered before it are below the threshold, and the upgraded rate
- * after that, so the purchase that crosses the threshold stays at base.
+ * Rates one buyer's entries. Each firm has a rate for the first approved purchase there
+ * and one for later ones. A paid entry anywhere in the history uses up "first" for its
+ * firm, so a back-dated purchase can't earn the first-purchase rate a second time.
  * Returned in purchase order.
  */
 export function rateEntries<T extends RateInput>(
@@ -61,27 +61,24 @@ export function rateEntries<T extends RateInput>(
   settings: RateSettings,
 ): RatedEntry<T>[] {
   const sorted = [...entries].sort(compareEntries)
-  let approvedBefore = 0
+  const used = new Set(sorted.filter((e) => e.paidRateBp != null).map((e) => firmKey(e.firm)))
   return sorted.map((entry) => {
-    const rateBp =
-      entry.paidRateBp ??
-      (approvedBefore < settings.thresholdCents ? settings.baseRateBp : settings.upgradedRateBp)
+    const key = firmKey(entry.firm)
+    const first = !used.has(key)
+    const rate = settings.firms[key]
+    const rateBp = entry.paidRateBp ?? (rate ? (first ? rate.firstBp : rate.repeatBp) : 0)
     const approved = entry.status === "approved"
-    const rated = {
+    if (approved) used.add(key)
+    return {
       ...entry,
-      approvedBeforeCents: approvedBefore,
+      first,
       rateBp,
       cashbackCents: approved ? (entry.paidCashbackCents ?? cashbackFor(entry.amountPaidCents, rateBp)) : 0,
     }
-    if (approved) approvedBefore += entry.amountPaidCents
-    return rated
   })
 }
 
-export function summarize(
-  rated: readonly RatedEntry<RateInput>[],
-  settings: RateSettings,
-): CashbackSummary {
+export function summarize(rated: readonly RatedEntry<RateInput>[]): CashbackSummary {
   let approvedTotalCents = 0
   let cashbackDueCents = 0
   for (const e of rated) {
@@ -89,13 +86,5 @@ export function summarize(
     approvedTotalCents += e.amountPaidCents
     cashbackDueCents += e.cashbackCents
   }
-  const progress =
-    settings.thresholdCents > 0 ? Math.min(1, approvedTotalCents / settings.thresholdCents) : 1
-  return {
-    approvedTotalCents,
-    cashbackDueCents,
-    thresholdCents: settings.thresholdCents,
-    progress,
-    upgraded: approvedTotalCents >= settings.thresholdCents,
-  }
+  return { approvedTotalCents, cashbackDueCents }
 }
