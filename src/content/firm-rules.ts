@@ -213,7 +213,7 @@ export const firmRules: FirmRules[] = [
       "on sale",
     ),
     cells: {
-      code: c("NADXBT: 22% off ($5K: $64.44 to $50.26). Public code GFP20: 20%", goat.checkout, undefined, {
+      code: c("NADXBT: 22% off ($5K: $64.44 to $50.26)", goat.checkout, undefined, {
         tag: "tested",
       }),
       refund: c("No refunds. One reset at 2% under your price, within 14 days of failing", goat.refund),
@@ -320,17 +320,16 @@ export const firmRules: FirmRules[] = [
     price: prices(
       vanta.pricing,
       [
-        [67, 50],
-        [127, 95],
-        [303, 227],
-        [577, 432],
-        [1099, 824],
+        67,
+        127,
+        303,
+        577,
+        1099,
         null,
       ],
-      "with VANTA25",
     ),
     cells: {
-      code: c("Public codes: VANTA25 25% off, VANTA35 35% off Classic paid in crypto. NADXBT not verified", vanta.pricing),
+      code: c("No NADXBT discount code. DM me for perks", vanta.pricing),
       refund: c("No refund once the account opens. No reset", vanta.refund),
       fees: c("Crypto 0.03% per trade, funding follows Hyperliquid", vanta.rules),
       payoutFee: null,
@@ -365,7 +364,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(bungee.home, [null, 90, 240, 450, 900, null]),
     cells: {
-      code: c("A referral code gives a discount. NADXBT not verified", bungee.faq),
+      code: c("NADXBT: 15% off. Not verified", bungee.faq),
       refund: c("No reset. Refund not stated", bungee.rules),
       fees: c("0.015% maker and taker, hourly funding (charged only)", bungee.rules),
       payoutFee: null,
@@ -402,17 +401,16 @@ export const firmRules: FirmRules[] = [
     price: prices(
       mfp.pricing,
       [
-        [54, 40],
-        [105, 78],
-        [274, 205],
-        [545, 408],
+        54,
+        105,
+        274,
+        545,
         null,
         null,
       ],
-      "with ELITE",
     ),
     cells: {
-      code: c("Public code ELITE: 25% off the first two buys, then 20%. NADXBT not verified", mfp.pricing),
+      code: c("NADXBT: 25% off. Not verified", mfp.pricing),
       refund: c("Within 48h if unused, minus $25. Crypto never. Reset price not stated", mfp.refund),
       fees: c("0.03% per fill on crypto, plus hourly swap (rates not stated)", mfp.faq),
       payoutFee: null,
@@ -444,7 +442,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(propr.rules, [60, 110, 275, 495, 999, 1998]),
     cells: {
-      code: c("Public code MAX4 works on the Max plan only. NADXBT not verified", propr.home),
+      code: c("No NADXBT code. 30% off first purchase through my link", propr.home),
       refund: c("Non-refundable once activated. No resets", propr.rules),
       fees: c("Hyperliquid fees at cost plus funding, percent not stated", propr.rules),
       payoutFee: c("No withdrawal fee", propr.rules),
@@ -522,7 +520,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(ice.plans, [47, 92, 237, 427, 857, null]),
     cells: {
-      code: c("5% off first buy with a referral. NADXBT not verified", ice.referrals),
+      code: c("NADXBT: 5% off. Not verified", ice.referrals),
       refund: c("Non-refundable. Reset not stated", ice.step),
       fees: c("Maker 0.015%, taker 0.045%, hourly funding", ice.markets),
       payoutFee: c("No separate fee", ice.payouts),
@@ -559,17 +557,16 @@ export const firmRules: FirmRules[] = [
     price: prices(
       north.home,
       [
-        [60, 54],
-        [105, 94.5],
-        [265, 238.5],
-        [495, 445.5],
-        [990, 891],
+        60,
+        105,
+        265,
+        495,
+        990,
         null,
       ],
-      "with BETA10",
     ),
     cells: {
-      code: c("Public code BETA10 is 10% off. NADXBT not verified", north.home),
+      code: c("NADXBT: 10% off first purchase. Not verified", north.home),
       refund: c("Non-refundable. Optional add-on returns the fee with your first payout. No reset", north.rules),
       fees: c("Maker 0.008%, taker 0.035%, plus funding", north.rules),
       payoutFee: c("No withdrawal fee", north.rules),
@@ -604,7 +601,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(o2.pricing, [30, 60, null, null, null, null]),
     cells: {
-      code: c("Invited traders get 10% off the first account. NADXBT not verified", o2.affiliates),
+      code: c("NADXBT: 15% off first account. Not verified", o2.affiliates),
       refund: c("Fees not refundable. No reset", o2.terms),
       fees: c("Maker 0.01%, taker 0.025%, no funding", o2.fees),
       payoutFee: null,

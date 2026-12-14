@@ -1,7 +1,8 @@
 "use client"
 
 import { FlaskConicalIcon, MenuIcon } from "lucide-react"
-import { motion, useReducedMotion } from "framer-motion"
+import { motion } from "framer-motion"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"

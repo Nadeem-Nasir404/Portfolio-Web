@@ -116,6 +116,8 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
         Showing {visible.length} of {list.length} firms
       </p>
 
+      <h2 className="sr-only">Firms</h2>
+
       {visible.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>

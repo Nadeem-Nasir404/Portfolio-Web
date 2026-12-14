@@ -32,6 +32,8 @@ export async function saveFile(pathname: string, bytes: Buffer, contentType: str
       contentType,
       addRandomSuffix: false,
       allowOverwrite: false,
+      // Without a limit a stalled transfer holds the function until it is killed.
+      abortSignal: AbortSignal.timeout(20_000),
     })
     return
   }
@@ -42,7 +44,11 @@ export async function saveFile(pathname: string, bytes: Buffer, contentType: str
 
 export async function readFileBytes(pathname: string): Promise<Buffer | null> {
   if (storageMode() === "blob") {
-    const result = await get(pathname, { access: "private", useCache: false })
+    const result = await get(pathname, {
+      access: "private",
+      useCache: false,
+      abortSignal: AbortSignal.timeout(20_000),
+    })
     if (!result || result.statusCode !== 200) return null
     return Buffer.from(await new Response(result.stream).arrayBuffer())
   }

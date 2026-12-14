@@ -120,7 +120,14 @@ export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; 
                       onClick={toggle}
                       className={cn("cursor-pointer [&>td]:px-3 [&>td]:py-2.5", open ? "bg-muted/50" : "hover:bg-muted/30")}
                     >
-                      <td className="w-full max-w-0">
+                      <td
+                        className={cn(
+                          "w-full max-w-0 border-l-4",
+                          e.status === "pending" && "border-l-amber-500",
+                          e.status === "approved" && "border-l-emerald-500",
+                          e.status === "rejected" && "border-l-destructive",
+                        )}
+                      >
                         <span className="flex items-center gap-3">
                           {e.firm ? <FirmMark name={e.firm} /> : <span className="size-9 shrink-0 rounded-lg bg-muted" />}
                           <span className="min-w-0">
@@ -207,7 +214,7 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
         aria-label={`Open receipt from ${e.buyerName}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
-        <img src={receipt} alt="" loading="lazy" className="size-full object-cover object-top" />
+        <img src={receipt} alt="" loading="lazy" className="size-full object-contain" />
       </a>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">

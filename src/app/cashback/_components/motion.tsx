@@ -1,6 +1,7 @@
 "use client"
 
-import { animate, motion, useInView, useReducedMotion } from "framer-motion"
+import { animate, motion, useInView } from "framer-motion"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { formatUsd } from "@/lib/cashback/format"
@@ -33,12 +34,12 @@ export function CountUp({ cents, className }: { cents: number; className?: strin
   const reduce = useReducedMotion()
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true })
-  const [shown, setShown] = useState(reduce ? cents : 0)
+  const [shown, setShown] = useState(0)
 
   useEffect(() => {
-    if (reduce || !inView) return
+    if (!inView) return
     const controls = animate(0, cents, {
-      duration: Math.min(1.4, 0.5 + cents / 2_000_000),
+      duration: reduce ? 0 : Math.min(1.4, 0.5 + cents / 2_000_000),
       ease: [0.22, 1, 0.36, 1],
       onUpdate: (v) => setShown(v >= cents ? cents : Math.round(v / 100) * 100),
     })
