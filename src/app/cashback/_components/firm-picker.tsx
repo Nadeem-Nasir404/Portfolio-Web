@@ -18,13 +18,25 @@ const choices = [...firms]
  * Pick a partner firm from logo tiles, or choose Other and type the name.
  * Submits the firm name in a hidden input called `firm`.
  */
-export function FirmPicker({ error, defaultValue }: { error?: string; defaultValue?: string | null }) {
+export function FirmPicker({
+  error,
+  defaultValue,
+  collapseOnPick = false,
+  onChange,
+}: {
+  error?: string
+  defaultValue?: string | null
+  /** After a known firm is picked, fold the grid down to that firm with a "Change" button. */
+  collapseOnPick?: boolean
+  onChange?: (name: string) => void
+}) {
   const initial = defaultValue
     ? (choices.find((f) => f.name.toLowerCase() === defaultValue.toLowerCase())?.id ?? OTHER)
     : null
   const [selected, setSelected] = useState<string | null>(initial)
   const [other, setOther] = useState(initial === OTHER ? (defaultValue ?? "") : "")
   const [query, setQuery] = useState("")
+  const [open, setOpen] = useState(!(collapseOnPick && initial && initial !== OTHER))
   const otherRef = useRef<HTMLInputElement>(null)
   const reduce = useReducedMotion()
   const labelId = useId()
@@ -36,6 +48,32 @@ export function FirmPicker({ error, defaultValue }: { error?: string; defaultVal
   function choose(id: string) {
     setSelected(id)
     if (id === OTHER) window.setTimeout(() => otherRef.current?.focus(), 50)
+    else {
+      onChange?.(choices.find((f) => f.id === id)?.name ?? "")
+      if (collapseOnPick) setOpen(false)
+    }
+  }
+
+  const picked = choices.find((f) => f.id === selected)
+  if (!open && picked) {
+    return (
+      <div className="flex flex-col gap-1.5" data-invalid={error ? "true" : undefined}>
+        <span className="text-sm font-medium">Firm</span>
+        <input type="hidden" name="firm" value={picked.name} />
+        <div className="flex items-center gap-3 rounded-xl border border-primary/50 bg-primary/10 p-2.5 shadow-[0_0_24px_-10px] shadow-primary/70">
+          <FirmLogo firm={picked} className="size-10 rounded-lg ring-1 ring-white/10" />
+          <span className="min-w-0 flex-1 truncate font-medium">{picked.name}</span>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="min-h-9 rounded-lg px-3 text-sm text-primary transition-colors hover:bg-primary/10"
+          >
+            Change
+          </button>
+        </div>
+        {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      </div>
+    )
   }
 
   return (
@@ -130,7 +168,10 @@ export function FirmPicker({ error, defaultValue }: { error?: string; defaultVal
               <input
                 ref={otherRef}
                 value={other}
-                onChange={(e) => setOther(e.target.value)}
+                onChange={(e) => {
+                  setOther(e.target.value)
+                  onChange?.(e.target.value.trim())
+                }}
                 maxLength={80}
                 autoComplete="off"
                 placeholder="Type the firm's name"
