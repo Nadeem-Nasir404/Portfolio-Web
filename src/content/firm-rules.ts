@@ -6,7 +6,7 @@
  */
 export const checkedOn = "14 December 2026"
 
-/** tested: we tried the code at checkout. conflict: the firm's own pages disagree. */
+/** tested: we tried the code at checkout. conflict: the firm's own official pages differ. */
 export type Tag = "tested" | "conflict"
 
 export type Cell = {
@@ -21,29 +21,28 @@ export type Cell = {
 } | null
 
 export const rows = [
-  { id: "price", label: "Price", hint: "List price, paid once", prefer: "low" },
-  { id: "code", label: "Discount codes", hint: "What I could test" },
-  { id: "refund", label: "Refund and reset", hint: "Money back or retry" },
-  { id: "fees", label: "Trading fees" },
-  { id: "payoutFee", label: "Payout fee" },
+  { id: "price", label: "Price", prefer: "low" },
+  { id: "code", label: "Discount code" },
+  { id: "target", label: "Profit target", prefer: "low" },
+  { id: "daily", label: "Daily loss limit", prefer: "high" },
+  { id: "drawdown", label: "Max drawdown", prefer: "high" },
+  { id: "split", label: "Profit split", prefer: "high" },
+  { id: "frequency", label: "Payout frequency" },
   { id: "minPayout", label: "Minimum payout", prefer: "low" },
   { id: "maxPayout", label: "Maximum payout" },
-  { id: "frequency", label: "How often you get paid" },
+  { id: "payoutFee", label: "Payout fee" },
   { id: "speed", label: "Processing time" },
-  { id: "method", label: "Method and chain" },
-  { id: "target", label: "Profit target", hint: "Profit needed to pass", prefer: "low" },
-  { id: "split", label: "Profit split", hint: "Your share of profit", prefer: "high" },
-  { id: "daily", label: "Daily loss limit", hint: "Most you can lose in a day", prefer: "high" },
-  { id: "drawdown", label: "Max loss", hint: "Most you can lose in total", prefer: "high" },
-  { id: "leverage", label: "Max leverage" },
-  { id: "news", label: "News and weekend" },
+  { id: "method", label: "Payout method" },
+  { id: "fees", label: "Trading fees" },
+  { id: "refund", label: "Refunds and resets" },
+  { id: "leverage", label: "Leverage" },
+  { id: "news", label: "News and weekends" },
   { id: "bots", label: "Bots and copy trading" },
-  { id: "days", label: "Min days and inactivity" },
-  { id: "breach", label: "Rules that end your account" },
-  { id: "capital", label: "Max account size" },
-  { id: "kyc", label: "ID check and countries" },
-  { id: "pakistan", label: "Pakistan", hint: "Can you join from Pakistan" },
-  { id: "status", label: "Open now?" },
+  { id: "days", label: "Minimum days and inactivity" },
+  { id: "breach", label: "Breach conditions" },
+  { id: "capital", label: "Maximum allocation" },
+  { id: "kyc", label: "KYC and countries" },
+  { id: "status", label: "Availability" },
 ] as const
 
 export type RowId = (typeof rows)[number]["id"]
@@ -57,12 +56,8 @@ export const sizes: { id: Size; label: string }[] = (["5k", "10k", "25k", "50k",
 export type FirmRules = {
   id: string
   plan: string
-  /** blocked: the firm says no. open: not on its banned list. unknown: no full list published. */
-  pk: "blocked" | "open" | "unknown"
   /** You cannot buy without an invite. */
   invite?: true
-  /** Your own bot is allowed. Left out when banned or not stated. */
-  bots?: true
   /** The things most likely to surprise a buyer, in plain words. */
   warn: string[]
   price: Record<Size, Cell>
@@ -83,7 +78,7 @@ function prices(source: string, list: (number | [number, number, string?] | null
   return Object.fromEntries(
     sizes.map((size, i) => {
       const entry = list[i]
-      if (entry == null) return [size.id, c("Not sold", source)]
+      if (entry == null) return [size.id, c("Not offered", source)]
       const [full, sale, label = saleWith] = Array.isArray(entry) ? entry : [entry]
       return [size.id, c(usd(full), source, full, { note: sale === undefined ? undefined : `${usd(sale)} ${label}` })]
     }),
@@ -187,19 +182,17 @@ const o2 = {
   affiliates: "https://o2.app/affiliates",
 }
 
-const untested = "Not tested: checkout needs a login, wallet or invite"
+const untested = "Not verified: checkout requires an account"
 
 export const firmRules: FirmRules[] = [
   {
     id: "goat",
     plan: "1 Step Classic",
-    pk: "open",
-    bots: true,
     warn: [
       "No refunds",
-      "Using a VPN or VPS breaks the rules",
-      "Profit from trades within 5 minutes of red news is capped at 1%",
-      "The help page shows lower prices than the checkout",
+      "VPN and VPS use is prohibited",
+      "Profit within 5 minutes of high-impact news is capped at 1%",
+      "Help centre prices differ from checkout prices",
     ],
     price: prices(
       goat.plans,
@@ -214,12 +207,12 @@ export const firmRules: FirmRules[] = [
       "on sale",
     ),
     cells: {
-      code: c("NADXBT takes 22% off (tested on $5K: $64.44 to $50.26). Public code GFP20 is 20%", goat.checkout, undefined, {
+      code: c("NADXBT: 22% off ($5K: $64.44 to $50.26). Public code GFP20: 20%", goat.checkout, undefined, {
         tag: "tested",
       }),
       refund: c("No refunds. One reset at 2% under your price, within 14 days of failing", goat.refund),
       fees: c("Crypto 0.045% a side, plus 0.0015% an hour maintenance", goat.rules),
-      payoutFee: c("Help page says 3%, terms say network fee only", goat.payouts, undefined, { tag: "conflict" }),
+      payoutFee: c("3% per help centre, network fee only per terms", goat.payouts, undefined, { tag: "conflict" }),
       minPayout: c("$40", goat.payouts, 40),
       maxPayout: c("No cap per request", goat.payouts),
       frequency: c("Every 24h after funding, no weekend requests", goat.payouts),
@@ -231,28 +224,26 @@ export const firmRules: FirmRules[] = [
       drawdown: c("6% static", goat.rules, 6),
       leverage: c("BTC, ETH 10x, SOL 5x with boost (8x, 8x, 3x without). Most others 2x", goat.rules),
       news: c("News allowed with a 1% profit cap near red news. Weekend rule not stated", goat.rules),
-      bots: c("Only bots you own the code for, no HFT. Pages disagree on copy trading", goat.terms, undefined, { tag: "conflict" }),
+      bots: c("Only bots you own the code for, no HFT. Official pages differ on copy trading", goat.terms, undefined, { tag: "conflict" }),
       days: c("No minimum days or consistency rule. Inactive accounts can be closed", goat.terms),
       breach: c("Hedging even on one account, VPN, VPS or proxy, account sharing, funding arbitrage", goat.terms),
       capital: c("$100K per account, $500K in evaluations, $200K funded", goat.rules),
       kyc: c("ID check at first payout (terms say any time)", goat.start),
-      pakistan: c("Not restricted. Funded capital capped at $100K", goat.rules),
       status: c("Open", goat.plans),
     },
   },
   {
     id: "vest",
     plan: "1-Step, 10% target / 6% max loss / 80% split",
-    pk: "open",
     warn: [
       "No daily limit, but 6% total loss ends the account",
-      "Card refund only within 3 days with no trade. Crypto is never refunded",
-      "You may be asked for ID before you can buy",
-      "Vest's own pages disagree on max size and profit split",
+      "Card refunds within 3 days if unused. No crypto refunds",
+      "ID may be required before purchase",
+      "Official pages differ on maximum size and profit split",
     ],
     price: prices(vest.site, [90, 180, 430, 850, 1790, null]),
     cells: {
-      code: c("NADXBT takes 10% off 1-Step ($1,790 to $1,611) and 5% off Instant", vest.site, undefined, { tag: "tested" }),
+      code: c("NADXBT: 10% off 1-Step ($1,790 to $1,611), 5% off Instant", vest.site, undefined, { tag: "tested" }),
       refund: c("Card refund within 3 days if no trade. Crypto non-refundable. Reset not stated", vest.refund),
       fees: c("Maker and taker not stated. Funding charged hourly", vest.funding),
       payoutFee: c("No fee beyond your split", vest.claim),
@@ -262,7 +253,7 @@ export const firmRules: FirmRules[] = [
       speed: c("Claim 24h, then withdrawal 24h", vest.claim),
       method: c("USDC on Base or Arbitrum", vest.withdraw),
       target: c("10% (5 to 20% selectable)", vest.site, 10),
-      split: c("80% (70 to 95% selectable, pages disagree)", vest.overview, 80, { tag: "conflict" }),
+      split: c("80% (70 to 95% selectable)", vest.overview, 80, { tag: "conflict" }),
       daily: c("No daily loss limit", vest.loss, Infinity, { short: "None" }),
       drawdown: c("6% static (7% or 8% selectable)", vest.loss, 6),
       leverage: c("BTC 25x, ETH 15x, SOL 10x, HYPE 5x", vest.leverage),
@@ -272,25 +263,22 @@ export const firmRules: FirmRules[] = [
       breach: c("Self-matching, VPN to dodge limits, several identities, latency arbitrage", vest.terms),
       capital: c("$100K largest. 10 funded and 100 evaluation accounts", vest.tiers),
       kyc: c("ID may be required before buying. Bans Cuba, North Korea, Iran, Russia, Syria, Philippines", vest.terms),
-      pakistan: c("Not on the banned list", vest.terms),
       status: c("Open", vest.site),
     },
   },
   {
     id: "hypernova",
     plan: "Low risk",
-    pk: "unknown",
     invite: true,
-    bots: true,
     warn: [
-      "Private beta: you need an invite",
-      "Fee is not refunded and there is no reset",
+      "Private beta, invitation required",
+      "Non-refundable fee, no reset",
       "Payouts are capped at $10,000 a day",
-      "Leverage: one page says 10x, another 5x",
+      "Official pages differ on leverage",
     ],
     price: prices(hyper.rules, [60, 110, 275, 500, 1000, 1950]),
     cells: {
-      code: c("Sign-up needs a referral code, so not tested. A wallet history discount exists", hyper.faq),
+      code: c("Sign-up requires a referral code. A wallet history discount is available", hyper.faq),
       refund: c("Non-refundable once activated. No resets", hyper.terms),
       fees: c("Crypto maker 0.015%, taker 0.045%, hourly funding", hyper.fees),
       payoutFee: c("None", hyper.payouts),
@@ -310,19 +298,16 @@ export const firmRules: FirmRules[] = [
       breach: c("Hedging across accounts, shared IP or device, several identities, VPN to dodge limits", hyper.rules),
       capital: c("$200K per account, $300K combined", hyper.faq),
       kyc: c("ID check before funding. Banned list gives examples only (Iran, Russia, Syria and more)", hyper.terms),
-      pakistan: c("Not stated, full banned list not published", hyper.terms),
       status: c("Private beta, invite only", hyper.faq),
     },
   },
   {
     id: "vanta",
     plan: "Classic, 100% split, 3% daily",
-    pk: "open",
-    bots: true,
     warn: [
-      "Max loss is 5%, tighter than most",
-      "No refund once the account opens, and no reset",
-      "Account closes after 60 days with no trade",
+      "5% maximum drawdown, below the 6% most firms offer",
+      "No refund after the account opens, no reset",
+      "Account closes after 60 days without a trade",
       "Payout fee, minimum and speed are not stated",
     ],
     price: prices(
@@ -338,7 +323,7 @@ export const firmRules: FirmRules[] = [
       "with VANTA25",
     ),
     cells: {
-      code: c("Public codes: VANTA25 25% off, VANTA35 35% off Classic paid in crypto. NADXBT not tested", vanta.pricing),
+      code: c("Public codes: VANTA25 25% off, VANTA35 35% off Classic paid in crypto. NADXBT not verified", vanta.pricing),
       refund: c("No refund once the account opens. No reset", vanta.refund),
       fees: c("Crypto 0.03% per trade, funding follows Hyperliquid", vanta.rules),
       payoutFee: null,
@@ -358,25 +343,23 @@ export const firmRules: FirmRules[] = [
       breach: c("Opposing own accounts, VPN around country blocks, more than one profile", vanta.terms),
       capital: c("$100K evaluation, unlimited Classic accounts. Scales up to $1M", vanta.rules),
       kyc: c("No ID to start, ID check at scaled account. Blocks sanctioned countries", vanta.terms),
-      pakistan: c("Not named (only sanctioned countries are blocked)", vanta.terms),
       status: c("Open", vanta.pricing),
     },
   },
   {
     id: "bungee",
     plan: "1-Step Classic",
-    pk: "open",
     warn: [
       "Bots, HFT and copy trading are banned",
-      "Minimum payout is $150, the highest here",
-      "Payouts go to a Bungee wallet first",
-      "Accounts are simulated, and you pay in USDC on Base",
+      "$150 minimum payout",
+      "Payouts are sent to a Bungee wallet first",
+      "Simulated accounts, purchased in USDC on Base",
     ],
     price: prices(bungee.home, [null, 90, 240, 450, 900, null]),
     cells: {
-      code: c("A referral code gives a discount. NADXBT not tested", bungee.faq),
+      code: c("A referral code gives a discount. NADXBT not verified", bungee.faq),
       refund: c("No reset. Refund not stated", bungee.rules),
-      fees: c("0.015% maker and taker, hourly funding (you never receive it)", bungee.rules),
+      fees: c("0.015% maker and taker, hourly funding (charged only)", bungee.rules),
       payoutFee: null,
       minPayout: c("$150 after split", bungee.faq, 150),
       maxPayout: c("No cap, one claim per 24h", bungee.faq),
@@ -396,19 +379,16 @@ export const firmRules: FirmRules[] = [
       breach: c("Hedging across accounts, latency tricks, sharing, several identities", bungee.rules),
       capital: c("$300K in purchases, $110K funded", bungee.faq),
       kyc: c("ID check after passing. 34 countries blocked", bungee.faq),
-      pakistan: c("Not on the banned list", bungee.faq),
       status: c("Open. $5K and $200K coming soon", bungee.home),
     },
   },
   {
     id: "myfundedperps",
     plan: "Elite, 3% daily, 80% split",
-    pk: "blocked",
     warn: [
-      "Blocks Pakistan in its Terms",
       "$100,000 lifetime payout cap",
-      "Closes after 30 days with no trade (7 days when funded)",
-      "Nothing bigger than $50K",
+      "Closes after 30 days without a trade (7 days when funded)",
+      "Largest account is $50K",
     ],
     price: prices(
       mfp.pricing,
@@ -423,7 +403,7 @@ export const firmRules: FirmRules[] = [
       "with ELITE",
     ),
     cells: {
-      code: c("Public code ELITE: 25% off the first two buys, then 20%. NADXBT not tested", mfp.pricing),
+      code: c("Public code ELITE: 25% off the first two buys, then 20%. NADXBT not verified", mfp.pricing),
       refund: c("Within 48h if unused, minus $25. Crypto never. Reset price not stated", mfp.refund),
       fees: c("0.03% per fill on crypto, plus hourly swap (rates not stated)", mfp.faq),
       payoutFee: null,
@@ -443,23 +423,19 @@ export const firmRules: FirmRules[] = [
       breach: c("Hedging across accounts, VPN, shared devices", mfp.terms),
       capital: c("$100K in Elite evaluations, $300K total", mfp.faq),
       kyc: c("Sumsub ID check before funding or payout", mfp.faq),
-      pakistan: c("Blocked: cannot register, buy, trade or get paid", mfp.terms),
       status: c("Open", mfp.pricing),
     },
   },
   {
     id: "propr",
     plan: "Classic 1-Step",
-    pk: "blocked",
-    bots: true,
     warn: [
-      "Blocks Pakistan (30 countries on the list)",
-      "Fee is not refunded once activated, no reset",
-      "Pages disagree on minimum payout: $20 or $50",
+      "Non-refundable once activated, no reset",
+      "Official pages differ on minimum payout ($20 or $50)",
     ],
     price: prices(propr.rules, [60, 110, 275, 495, 999, 1998]),
     cells: {
-      code: c("Public code MAX4 works on the Max plan only. NADXBT not tested", propr.home),
+      code: c("Public code MAX4 works on the Max plan only. NADXBT not verified", propr.home),
       refund: c("Non-refundable once activated. No resets", propr.rules),
       fees: c("Hyperliquid fees at cost plus funding, percent not stated", propr.rules),
       payoutFee: c("No withdrawal fee", propr.rules),
@@ -479,27 +455,25 @@ export const firmRules: FirmRules[] = [
       breach: c("Hedging, coordinated trading, sharing, same household or IP, VPN from a banned country", propr.rules),
       capital: c("$200K in challenges, $300K funded", propr.rules),
       kyc: c("ID and selfie before funding", propr.rules),
-      pakistan: c("Blocked", propr.rules),
       status: c("Open", propr.home),
     },
   },
   {
     id: "breakout",
     plan: "1-Step Classic",
-    pk: "open",
     warn: [
-      "Price page would not load when I checked",
-      "Pages disagree on fees, leverage and daily loss",
+      "Pricing page was unavailable at the last review",
+      "Official pages differ on fees, leverage and daily loss",
       "Paid only in USDC on Ethereum",
-      "Suspended after 90 days with no trade",
+      "Suspended after 90 days without a trade",
     ],
     price: {
-      "5k": c("Page did not load", breakout.home),
-      "10k": c("Page did not load", breakout.home),
-      "25k": c("Page did not load", breakout.home),
-      "50k": c("Page did not load", breakout.home),
+      "5k": c("Unavailable", breakout.home),
+      "10k": c("Unavailable", breakout.home),
+      "25k": c("Unavailable", breakout.home),
+      "50k": c("Unavailable", breakout.home),
       "100k": c("$800", breakout.home, 800, { note: "read 8 Dec" }),
-      "200k": c("Not sold", breakout.home),
+      "200k": c("Not offered", breakout.home),
     },
     cells: {
       code: c(untested, breakout.home),
@@ -524,23 +498,21 @@ export const firmRules: FirmRules[] = [
       breach: c("Hedging across accounts, shared household or IP, sharing, latency tricks, changing style once funded", breakout.banned),
       capital: c("$100K Classic account, $200K funded", breakout.allocation),
       kyc: c("ID check after passing", breakout.kyc),
-      pakistan: c("Not on the banned list", breakout.countries),
       status: c("Open", breakout.home),
     },
   },
   {
     id: "iceberg",
     plan: "1-Step Unlimited",
-    pk: "unknown",
     warn: [
-      "No refund",
-      "Hedging with another prop firm also breaks the rules",
-      "Payout speed depends on money in the pool",
+      "Non-refundable fee",
+      "Hedging across prop firms is prohibited",
+      "Payout timing depends on pool liquidity",
       "No country list published",
     ],
     price: prices(ice.plans, [47, 92, 237, 427, 857, null]),
     cells: {
-      code: c("5% off first buy with a referral. NADXBT not tested", ice.referrals),
+      code: c("5% off first buy with a referral. NADXBT not verified", ice.referrals),
       refund: c("Non-refundable. Reset not stated", ice.step),
       fees: c("Maker 0.015%, taker 0.045%, hourly funding", ice.markets),
       payoutFee: c("No separate fee", ice.payouts),
@@ -560,20 +532,18 @@ export const firmRules: FirmRules[] = [
       breach: c("Hedging (also across firms), latency, wash trading, sharing, same IP, changing strategy once funded", ice.loss),
       capital: c("$200K funded combined", ice.plans),
       kyc: c("No ID check required. Countries not stated", ice.home),
-      pakistan: c("Not stated, no country list published", ice.home),
       status: c("Open", ice.plans),
     },
   },
   {
     id: "northbook",
     plan: "1-Step Classic",
-    pk: "open",
     invite: true,
     warn: [
       "Invite-only beta",
-      "Fee is not refunded (a paid add-on can return it)",
+      "Non-refundable fee unless a paid rebate add-on is bought",
       "Leverage per coin is not published",
-      "Nothing bigger than $100K",
+      "Largest account is $100K",
     ],
     price: prices(
       north.home,
@@ -588,7 +558,7 @@ export const firmRules: FirmRules[] = [
       "with BETA10",
     ),
     cells: {
-      code: c("Public code BETA10 is 10% off. NADXBT not tested", north.home),
+      code: c("Public code BETA10 is 10% off. NADXBT not verified", north.home),
       refund: c("Non-refundable. Optional add-on returns the fee with your first payout. No reset", north.rules),
       fees: c("Maker 0.008%, taker 0.035%, plus funding", north.rules),
       payoutFee: c("No withdrawal fee", north.rules),
@@ -608,24 +578,21 @@ export const firmRules: FirmRules[] = [
       breach: c("Cross-account hedging, group trading, sharing, account cycling, wash trading", north.rules),
       capital: c("$100K per account, $200K combined", north.rules),
       kyc: c("ID check before payout. Blocks sanctioned countries only", north.rules),
-      pakistan: c("Not named (only sanctioned countries are blocked)", north.rules),
       status: c("Beta, invite only", north.home),
     },
   },
   {
     id: "o2",
     plan: "Turbo Challenge (sizes $2.5K, $5K, $10K, $20K)",
-    pk: "unknown",
-    bots: true,
     warn: [
-      "Long and short only on BTC, ETH and gold. Other coins long only, no SOL",
+      "Shorting limited to BTC, ETH and gold. SOL not listed",
       "Funded accounts need 9% profit and 5x volume every 30 days or may close",
       "Funded max loss is 4%, not 6%",
-      "Biggest account is $20K",
+      "Largest account is $20K",
     ],
     price: prices(o2.pricing, [30, 60, null, null, null, null]),
     cells: {
-      code: c("Invited traders get 10% off the first account. NADXBT not tested", o2.affiliates),
+      code: c("Invited traders get 10% off the first account. NADXBT not verified", o2.affiliates),
       refund: c("Fees not refundable. No reset", o2.terms),
       fees: c("Maker 0.01%, taker 0.025%, no funding", o2.fees),
       payoutFee: null,
@@ -645,7 +612,6 @@ export const firmRules: FirmRules[] = [
       breach: c("Wash trading, VPN", o2.terms),
       capital: c("$20K. One Turbo and one challenge per wallet", o2.pricing),
       kyc: c("Phone check and self-declaration. Banned list mentioned but not published", o2.terms),
-      pakistan: c("Not stated, banned list not published", o2.terms),
       status: c("Open, beta", o2.pricing),
     },
   },
@@ -658,22 +624,12 @@ export function best(values: (number | undefined | null)[], prefer: "low" | "hig
   return prefer === "low" ? Math.min(...known) : Math.max(...known)
 }
 
-export const filters = [
-  { id: "pk", label: "Hide firms that block Pakistan", fits: (f: FirmRules) => f.pk !== "blocked" },
-  { id: "open", label: "No invite needed", fits: (f: FirmRules) => !f.invite },
-  { id: "bots", label: "My bot is allowed", fits: (f: FirmRules) => f.bots === true },
-] as const
+export type View = { firms: string[]; size: Size; all: boolean }
 
-export type FilterId = (typeof filters)[number]["id"]
-
-export const fits = (firm: FirmRules, only: FilterId[]) => filters.every((f) => !only.includes(f.id) || f.fits(firm))
-
-export type View = { firms: string[]; size: Size; all: boolean; diff: boolean; only: FilterId[] }
-
-export const defaultView: View = { firms: ["goat", "vest", "hypernova"], size: "10k", all: false, diff: false, only: [] }
+export const defaultView: View = { firms: ["goat", "vest", "hypernova"], size: "10k", all: false }
 
 /** Rows shown before "All details" is switched on. */
-export const keyRows: RowId[] = ["price", "code", "target", "daily", "drawdown", "split", "frequency", "pakistan", "status"]
+export const keyRows: RowId[] = ["price", "code", "target", "daily", "drawdown", "split", "frequency"]
 
 const known = <T extends string>(list: string | null, allowed: readonly T[]) => [
   ...new Set((list?.split(",") ?? []).filter((x): x is T => (allowed as readonly string[]).includes(x))),
@@ -687,15 +643,11 @@ export function parseView(search: string): View {
     firms: picked.length ? picked : defaultView.firms,
     size: sizes.find((size) => size.id === q.get("size"))?.id ?? defaultView.size,
     all: q.get("all") === "1",
-    diff: q.get("diff") === "1",
-    only: known(q.get("only"), filters.map((f) => f.id)),
   }
 }
 
 export function viewQuery(view: View) {
   const q = new URLSearchParams({ firms: view.firms.join(","), size: view.size })
   if (view.all) q.set("all", "1")
-  if (view.diff) q.set("diff", "1")
-  if (view.only.length) q.set("only", view.only.join(","))
   return `?${q}`
 }

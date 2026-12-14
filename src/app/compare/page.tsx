@@ -13,14 +13,13 @@ export const metadata = createMetadata({
 export default function ComparePage() {
   return (
     <Container className="pb-20">
-      <PageHeader eyebrow="Compare" title="Firms side by side.">
-        Every 1-step plan in one place. Pick a size, see who is cheapest, then compare the ones you like.
+      <PageHeader eyebrow="Compare" title="Prop firm comparison.">
+        One-step evaluation plans compared by price, rules and payouts.
       </PageHeader>
       <CompareTable />
       <p className="mt-6 max-w-3xl text-sm text-muted-foreground text-pretty">
-        Checked on each firm&apos;s own site and docs on {checkedOn}. A few items come from an earlier read this
-        month. Rules and prices change, so check the firm&apos;s page before you buy. Links marked &quot;my link&quot; can
-        earn me a commission.
+        Source: each firm&apos;s official site and documentation, last reviewed {checkedOn}. Terms change, so confirm with
+        the firm before you buy. Outbound links are affiliate links.
       </p>
     </Container>
   )

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { best, defaultView, firmRules, fits, parseView, rows, sizes, viewQuery } from "./firm-rules.ts"
+import { best, defaultView, firmRules, parseView, rows, sizes, viewQuery } from "./firm-rules.ts"
 
 test("best ranks only when two known values differ", () => {
   assert.equal(best([110, 105, null], "low"), 105)
@@ -10,7 +10,7 @@ test("best ranks only when two known values differ", () => {
   assert.equal(best([10, undefined], "low"), null)
 })
 
-test("every firm appears once, has every row and size, warnings and https sources", () => {
+test("every firm appears once, has every row and size, restrictions and https sources", () => {
   assert.equal(new Set(firmRules.map((f) => f.id)).size, firmRules.length)
   for (const firm of firmRules) {
     assert.ok(firm.warn.length, firm.id)
@@ -29,17 +29,8 @@ test("a sale price is below the list price", () => {
     }
 })
 
-test("filters hide blocked, invite only and no-bot firms", () => {
-  const ids = (only: Parameters<typeof fits>[1]) => firmRules.filter((f) => fits(f, only)).map((f) => f.id)
-  assert.ok(!ids(["pk"]).includes("propr"))
-  assert.ok(!ids(["pk"]).includes("myfundedperps"))
-  assert.ok(!ids(["open"]).includes("northbook"))
-  assert.ok(!ids(["bots"]).includes("bungee"))
-  assert.equal(ids([]).length, firmRules.length)
-})
-
 test("a shared link round trips and junk falls back", () => {
-  const view = { firms: ["vanta", "o2"], size: "200k" as const, all: true, diff: true, only: ["pk" as const, "bots" as const] }
+  const view = { firms: ["vanta", "o2"], size: "200k" as const, all: true }
   assert.deepEqual(parseView(viewQuery(view)), view)
-  assert.deepEqual(parseView("?firms=nope&size=5&only=x"), defaultView)
+  assert.deepEqual(parseView("?firms=nope&size=5"), defaultView)
 })
