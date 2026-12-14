@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 const styles: Record<EntryStatus, string> = {
   pending: "border-amber-500/50 bg-amber-400/15 text-amber-700 dark:text-amber-300",
-  approved: "border-primary/40 bg-primary/10 text-primary",
+  approved: "border-emerald-500/50 bg-emerald-400/15 text-emerald-700 dark:text-emerald-300",
   rejected: "border-destructive/40 bg-destructive/10 text-destructive",
 }
 
