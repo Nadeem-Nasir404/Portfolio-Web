@@ -286,6 +286,10 @@
 }
 
 /* ---------- futuristic layer ---------- */
+@keyframes spin-around {
+  to { transform: rotate(360deg); }
+}
+
 .spot-card {
   position: relative;
   isolation: isolate;
@@ -315,6 +319,25 @@
 }
 .spot-card:hover::before {
   opacity: 1;
+}
+
+.orbit {
+  animation: spin-around 32s linear infinite;
+}
+.orbit-counter {
+  animation: spin-around 32s linear infinite reverse;
+}
+.ring-conic {
+  background: conic-gradient(from 0deg, transparent 0 20%, var(--primary), var(--chart-2), transparent 75%);
+  animation: spin-around 9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit,
+  .orbit-counter,
+  .ring-conic {
+    animation: none;
+  }
 }
 
 /* ---------- surfaces (cards and boxes) ----------

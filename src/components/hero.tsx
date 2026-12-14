@@ -1,20 +1,25 @@
 "use client"
 
-import { ArrowUpRightIcon, BadgeCheckIcon } from "lucide-react"
+import { BadgeCheckIcon } from "lucide-react"
 import Image from "next/image"
 import { useEffect, useState } from "react"
-import { motion, useReducedMotion } from "framer-motion"
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion"
 
 import { CopyCode } from "@/components/copy-code"
-import { FirmLogo } from "@/components/firm-logo"
 import { ScrambleText } from "@/components/fx/scramble-text"
 import { buttonVariants } from "@/components/ui/button"
-import { firms, links, maxPublicDiscount, site, sortByDiscount } from "@/content/site"
+import { firms, links, site } from "@/content/site"
 
 const phrases = [
   "Prop firm deals, listed in the open.",
   "Copy NADXBT where a firm publishes it.",
   "A free Discord. No paid course.",
+]
+
+const floaters = [
+  { label: "Code", value: site.referralCode },
+  { label: "Firms", value: String(firms.length) },
+  { label: "Discord", value: "Free" },
 ]
 
 export function Hero() {
@@ -25,16 +30,16 @@ export function Hero() {
         className="lab-grid pointer-events-none absolute inset-0 opacity-30 mask-[radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
       />
       <CandleField />
-      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-x-12 gap-y-6 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:py-20">
+      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-12 sm:px-8 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] md:py-20">
         <motion.div
-          className="flex min-w-0 flex-col gap-6 lg:self-end"
+          className="flex flex-col gap-6"
           initial="hidden"
           animate="show"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}
         >
           <Item>
-            <div className="flex flex-wrap items-center gap-3">
-              <Image src="/avatar.jpg" alt="" width={56} height={56} className="size-14 rounded-full border" />
+            <div className="flex items-center gap-3">
+              <Image src="/avatar.jpg" alt="" width={56} height={56} className="size-14 rounded-full border md:hidden" />
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <span className="relative flex size-2 shrink-0">
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70 motion-reduce:hidden" />
@@ -42,19 +47,10 @@ export function Hero() {
                 </span>
                 {site.brand} · {site.location}
               </p>
-              <a
-                href={links.x}
-                rel="me noopener noreferrer"
-                target="_blank"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm underline-offset-4 hover:underline"
-              >
-                <BadgeCheckIcon aria-hidden className="size-4 text-primary" />@{site.handle}
-                <span className="sr-only">, blue verified on X</span>
-              </a>
             </div>
           </Item>
           <Item>
-            <h1 className="font-serif text-[clamp(4.5rem,11vw,8rem)] leading-[0.98] tracking-tight">
+            <h1 className="font-serif text-[clamp(4.5rem,13vw,9rem)] leading-[0.98] tracking-tight">
               <span className="block text-muted-foreground">Hey, I&apos;m</span>
               <span className="block">
                 <span className="sr-only"> </span>
@@ -84,17 +80,6 @@ export function Hero() {
               </a>
             </div>
           </Item>
-        </motion.div>
-        {/* Phone order: intro, discounts, then the longer about text. */}
-        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <Discounts />
-        </div>
-        <motion.div
-          className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:self-start"
-          initial="hidden"
-          animate="show"
-          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1, delayChildren: 0.4 } } }}
-        >
           <Item>
             <TypedLine />
           </Item>
@@ -109,6 +94,7 @@ export function Hero() {
             <Counters />
           </Item>
         </motion.div>
+        <Portrait />
       </div>
     </section>
   )
@@ -214,50 +200,85 @@ function Counter({
   )
 }
 
-function Discounts() {
-  const listed = sortByDiscount(firms).filter((firm) => maxPublicDiscount(firm) !== null)
-  const without = firms.filter((firm) => maxPublicDiscount(firm) === null).map((firm) => firm.name)
-
+function Portrait() {
+  const reduce = useReducedMotion()
+  const mx = useMotionValue(0)
+  const my = useMotionValue(0)
+  const rx = useSpring(useTransform(my, [-0.5, 0.5], [10, -10]), { stiffness: 120, damping: 14 })
+  const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-12, 12]), { stiffness: 120, damping: 14 })
+  const radius = "clamp(150px, 21vw, 205px)"
   return (
-    <div className="surface min-w-0 overflow-hidden rounded-3xl">
-      <div className="flex items-baseline justify-between gap-3 px-5 py-4">
-        <h2 className="font-serif text-2xl">Discounts, biggest first</h2>
-        <span className="text-sm text-muted-foreground">{listed.length} firms</span>
-      </div>
-      <ul>
-        {listed.map((firm) => (
-          <li key={firm.id} className="border-t">
-            <a
-              href={firm.referralUrl}
-              target="_blank"
-              rel="sponsored noopener noreferrer"
-              className="group flex min-h-14 items-center gap-3 px-5 py-2 outline-none transition-colors hover:bg-primary/10 focus-visible:bg-primary/10"
-            >
-              <FirmLogo firm={firm} className="size-8 rounded-lg" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{firm.name}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {firm.code ? `Code ${firm.code}` : "Through my link"}
+    <figure className="mx-auto flex w-full max-w-[440px] flex-col gap-3 max-md:hidden">
+      <motion.div
+        className="relative aspect-square w-full"
+        style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          mx.set((e.clientX - r.left) / r.width - 0.5)
+          my.set((e.clientY - r.top) / r.height - 0.5)
+        }}
+        onPointerLeave={() => {
+          mx.set(0)
+          my.set(0)
+        }}
+        initial={reduce ? false : { opacity: 0, scale: 0.9, rotate: -3 }}
+        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+      >
+        <div aria-hidden className="absolute inset-[8%] rounded-full bg-primary/25 blur-3xl" />
+        <div aria-hidden className="absolute inset-[10%] rounded-full border border-primary/20" />
+        <div aria-hidden className="absolute inset-[3%] rounded-full border border-dashed border-chart-2/25" />
+        <div aria-hidden className="orbit pointer-events-none absolute inset-0 z-10">
+          {floaters.map((chip, index) => {
+            const angle = (360 / floaters.length) * index - 60
+            return (
+              <span
+                key={chip.label}
+                className="absolute top-1/2 left-1/2"
+                style={{ transform: `rotate(${angle}deg) translateX(${radius}) rotate(${-angle}deg) translate(-50%, -50%)` }}
+              >
+                <span className="orbit-counter block">
+                  <span className="flex flex-col items-center rounded-2xl border border-primary/40 bg-background/60 px-3.5 py-2 shadow-[0_0_28px_-6px_var(--primary)] backdrop-blur-md">
+                    <span className="font-mono text-[9px] text-muted-foreground">{chip.label}</span>
+                    <span className="font-mono text-sm font-semibold tracking-wider text-primary">{chip.value}</span>
+                  </span>
                 </span>
               </span>
-              <span className="text-right">
-                <span className="block font-mono text-xl text-primary">{maxPublicDiscount(firm)}%</span>
-                <span className="block max-w-28 text-xs text-muted-foreground sm:max-w-40">
-                  {firm.perk.replace(/^\d+%\s*/, "")}
-                </span>
-              </span>
-              <ArrowUpRightIcon
-                aria-hidden
-                className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+            )
+          })}
+        </div>
+        <div className="absolute inset-[17%]">
+          <div className="relative h-full overflow-hidden rounded-[2rem] p-[3px]">
+            <div aria-hidden className="ring-conic absolute -inset-1/2" />
+            <div className="relative h-full overflow-hidden rounded-[calc(2rem-3px)] bg-card">
+              <Image
+                src="/avatar.jpg"
+                alt="Portrait of Nad from his X profile: illustrated, black hair, blue eyes, light shirt, sword hilt over the shoulder."
+                width={400}
+                height={400}
+                priority
+                className="size-full object-cover"
+                sizes="320px"
               />
-            </a>
-          </li>
-        ))}
-      </ul>
-      <p className="border-t px-5 py-4 text-sm text-muted-foreground">
-        No public discount: {without.join(", ")}.
-      </p>
-    </div>
+              <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-t from-background/50 via-transparent to-transparent" />
+            </div>
+          </div>
+        </div>
+      </motion.div>
+      <figcaption className="flex items-center justify-between gap-3 px-2 text-sm">
+        <a
+          href={links.x}
+          rel="me noopener noreferrer"
+          target="_blank"
+          className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+        >
+          <BadgeCheckIcon aria-hidden className="size-4 text-primary" />
+          <span>@{site.handle}</span>
+          <span className="sr-only">, blue verified on X</span>
+        </a>
+        <span className="text-muted-foreground">{site.followersLabel} on X</span>
+      </figcaption>
+    </figure>
   )
 }
 
