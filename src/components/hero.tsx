@@ -50,7 +50,7 @@ export function Hero() {
             </div>
           </Item>
           <Item>
-            <h1 className="font-serif text-[clamp(3rem,9vw,7rem)] leading-[0.92] tracking-tight">
+            <h1 className="font-serif text-[clamp(4.5rem,13vw,9rem)] leading-[0.98] tracking-tight">
               <span className="block text-muted-foreground">Hey, I&apos;m</span>
               <span className="block">
                 <span className="sr-only"> </span>

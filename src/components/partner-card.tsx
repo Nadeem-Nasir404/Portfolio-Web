@@ -40,12 +40,12 @@ export function PartnerCard({
     <Spotlight className="rounded-2xl">
       <article
         id={anchor ? firm.id : undefined}
-        className="surface surface-hover flex h-full scroll-mt-28 flex-col rounded-2xl"
+        className="group/card surface surface-hover flex h-full scroll-mt-28 flex-col rounded-2xl"
       >
         <header className="flex items-start gap-3 p-5 pb-4">
           <FirmLogo
             firm={firm}
-            className="ring-1 ring-foreground/10 shadow-[0_6px_16px_-8px_oklch(0_0_0/45%)]"
+            className="ring-1 ring-foreground/10 transition-transform duration-300 motion-safe:group-hover/card:scale-110 motion-safe:group-hover/card:-rotate-6 shadow-[0_6px_16px_-8px_oklch(0_0_0/45%)]"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h3 className="truncate font-heading text-base font-semibold">
@@ -77,7 +77,7 @@ export function PartnerCard({
         <div className="flex flex-1 flex-col gap-3 px-5 pb-5">
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             {figure ? (
-              <span className="font-heading text-6xl leading-none font-semibold tracking-tight">
+              <span className="inline-block origin-left font-heading text-6xl leading-none font-black transition duration-300 group-hover/card:text-primary motion-safe:group-hover/card:scale-105">
                 {figure}
               </span>
             ) : null}
