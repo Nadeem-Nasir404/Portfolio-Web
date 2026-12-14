@@ -1,0 +1,28 @@
+import type { Metadata } from "next"
+import type { ReactNode } from "react"
+
+// Private pages: never indexed, never previewed with a descriptive title, no referrer leaks of the token.
+export const metadata: Metadata = {
+  title: { absolute: "Private" },
+  description: null,
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false, noimageindex: true },
+  },
+  referrer: "no-referrer",
+  openGraph: null,
+  twitter: null,
+  alternates: null,
+}
+
+export default function CashbackLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {/* The sticky promo bar would cover the form on phones. */}
+      <style>{"[data-mobile-cta]{display:none!important}"}</style>
+      {children}
+    </>
+  )
+}
