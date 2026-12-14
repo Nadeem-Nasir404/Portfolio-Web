@@ -6,6 +6,7 @@ import { useActionState, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { firms } from "@/content/site"
+import { EARLIEST_PURCHASE_DATE } from "@/lib/cashback/config"
 import { updateEntryDetailsAction, type FormState } from "@/lib/cashback/admin-actions"
 import type { BuyerEdits, EditableField } from "@/lib/cashback/data"
 import { formatDate, formatUsd } from "@/lib/cashback/format"
@@ -163,7 +164,7 @@ export function EditDetails({ entry, missing }: { entry: Details; missing: boole
           <Input name="firm" list={listId} defaultValue={entry.firm} className="h-10 w-full min-w-0" />
         </Small>
         <Small label="Date" error={errors.purchaseDate}>
-          <Input name="purchaseDate" type="date" defaultValue={entry.purchaseDate} className="h-10 w-full min-w-0" />
+          <Input name="purchaseDate" type="date" min={EARLIEST_PURCHASE_DATE} defaultValue={entry.purchaseDate} className="h-10 w-full min-w-0" />
         </Small>
         <Small label="Order ID" error={errors.orderId}>
           <Input name="orderId" defaultValue={entry.orderId} className="h-10 w-full min-w-0 font-mono" />

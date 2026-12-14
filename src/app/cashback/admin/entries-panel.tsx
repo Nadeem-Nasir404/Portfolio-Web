@@ -145,7 +145,7 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
             )}
             <span className="text-muted-foreground">
               {" "}
-              · {formatRate(e.rateBp)} → {formatUsd(Math.round((e.amountPaidCents * e.rateBp) / 10_000))}
+              · {formatRate(e.rateBp)} → {formatUsd(e.paidAt ? e.cashbackCents : Math.round((e.amountPaidCents * e.rateBp) / 10_000))}
             </span>
           </p>
           <p className="text-xs text-muted-foreground">

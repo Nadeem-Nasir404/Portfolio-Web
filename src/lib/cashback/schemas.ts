@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { buyerRules } from "./config"
+import { buyerRules, EARLIEST_PURCHASE_DATE, payoutNetworks } from "./config"
 
 const dollars = (max: number, label: string) =>
   z
@@ -30,7 +30,7 @@ export const purchaseDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the purchase date")
   .refine(isRealDate, "Pick a real date")
-  .refine((v) => v >= "2020-01-01", "That date is too far back")
+  .refine((v) => v >= EARLIEST_PURCHASE_DATE, "Purchases before 1 Sep 2026 don't count")
   .refine((v) => {
     // Allow one day ahead for buyers in time zones ahead of UTC.
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
@@ -67,6 +67,14 @@ export const submitFields = z.object({
 export type EntryFieldErrors = Partial<Record<keyof z.input<typeof entryFields> | "receipt" | "readId", string>>
 
 export const uuid = z.uuid()
+
+export const payoutFields = z.object({
+  network: z.enum(payoutNetworks, "Pick the network"),
+  address: z
+    .string()
+    .trim()
+    .regex(/^0x[0-9a-fA-F]{40}$/, "Enter a wallet address: 0x followed by 40 characters"),
+})
 
 export const settingsFields = z
   .object({

@@ -13,7 +13,7 @@ const money = (cents: number) => (cents / 100).toFixed(2)
 
 export async function GET() {
   if (!(await isAdmin())) return new Response("Not found", { status: 404 })
-  const { entries } = await adminLedger()
+  const { entries, buyers } = await adminLedger()
   const header = [
     "buyer",
     "purchase_date",
@@ -28,7 +28,10 @@ export async function GET() {
     "paid_at",
     "submitted_at",
     "entry_id",
+    "payout_network",
+    "payout_address",
   ]
+  const wallets = new Map(buyers.map((b) => [b.id, b]))
   const rows = entries.map((e) => [
     e.buyerName,
     e.purchaseDate,
@@ -43,6 +46,8 @@ export async function GET() {
     e.paidAt,
     e.createdAt,
     e.id,
+    wallets.get(e.buyerId)?.payoutNetwork ?? "",
+    wallets.get(e.buyerId)?.payoutAddress ?? "",
   ])
   const csv = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n")
   const date = new Date().toISOString().slice(0, 10)

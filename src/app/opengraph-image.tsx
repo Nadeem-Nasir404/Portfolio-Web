@@ -39,7 +39,6 @@ export default function OpenGraphImage() {
               fontSize: 18,
               letterSpacing: 4,
               color: "#b7e9ff",
-              textTransform: "uppercase",
             }}
           >
             {site.brand}

@@ -13,8 +13,8 @@ const perks = [
   },
   {
     icon: ScanTextIcon,
-    title: "Drop a receipt, that's it",
-    text: "We read the firm, size and price from your screenshot.",
+    title: "Add your receipt",
+    text: "Upload a screenshot. Nad checks every purchase before it counts.",
   },
   { icon: ShieldCheckIcon, title: "Private by design", text: "Your receipts are only visible to you and Nad." },
 ]
@@ -45,8 +45,8 @@ export function AuthShell({
       >
         <FadeIn className="flex flex-col gap-6">
           <header className="flex flex-col gap-3">
-            <p className="font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">{eyebrow}</p>
-            <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">{title}</h1>
+            <p className="font-mono text-xs font-medium text-primary">{eyebrow}</p>
+            <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">{title}</h1>
             {intro ? <p className="max-w-md text-muted-foreground text-pretty">{intro}</p> : null}
           </header>
           {showPerks ? (

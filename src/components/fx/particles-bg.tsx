@@ -41,7 +41,7 @@ function Field() {
       detectRetina: true,
       particles: {
         number: { value: small ? 26 : 62, density: { enable: true, width: 1000, height: 1000 } },
-        color: { value: ["#5ad7ff", "#8b7cff", "#9fb3ff"] },
+        color: { value: ["#5ad7ff", "#6fb6ff", "#9fb3ff"] },
         links: { enable: true, color: "#5ad7ff", opacity: 0.13, distance: 150, width: 1 },
         move: { enable: true, speed: 0.35, outModes: { default: "out" as const } },
         opacity: { value: { min: 0.15, max: 0.55 } },

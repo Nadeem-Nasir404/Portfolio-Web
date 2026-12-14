@@ -19,29 +19,29 @@ export function SiteFooter() {
             </p>
             <p className="text-sm text-muted-foreground">{site.tagline}</p>
           </div>
-          <nav aria-label="Footer" className="flex flex-col gap-2">
-            <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+          <nav aria-label="Footer" className="flex flex-col items-start">
+            <p className="text-xs font-medium text-muted-foreground">
               Explore
             </p>
             {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-sm text-foreground underline-offset-4 hover:underline"
+                className="inline-flex min-h-8 items-center text-sm text-foreground underline-offset-4 hover:underline"
               >
                 {item.label}
               </Link>
             ))}
           </nav>
-          <div className="flex flex-col gap-2">
-            <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+          <div className="flex flex-col items-start">
+            <p className="text-xs font-medium text-muted-foreground">
               Community
             </p>
             <a
               href={links.x}
               rel="me noopener noreferrer"
               target="_blank"
-              className="text-sm underline-offset-4 hover:underline"
+              className="inline-flex min-h-8 items-center text-sm underline-offset-4 hover:underline"
             >
               @{site.handle} on X
             </a>
@@ -49,7 +49,7 @@ export function SiteFooter() {
               href={links.discord}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm underline-offset-4 hover:underline"
+              className="inline-flex min-h-8 items-center text-sm underline-offset-4 hover:underline"
             >
               Discord
             </a>

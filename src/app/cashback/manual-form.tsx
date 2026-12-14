@@ -8,6 +8,7 @@ import { useActionState, useEffect, useId, useState, startTransition } from "rea
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { readReceiptAction, submitEntry, type SubmitState } from "@/lib/cashback/buyer-actions"
+import { EARLIEST_PURCHASE_DATE } from "@/lib/cashback/config"
 import { cn } from "@/lib/utils"
 
 import { FirmMark } from "./_components/firm-mark"
@@ -167,7 +168,7 @@ export function ManualForm({
                   className={cn(
                     "flex shrink-0 items-center gap-2 rounded-xl border py-1.5 pr-3 pl-1.5 text-sm transition-all",
                     active
-                      ? "border-primary/60 bg-primary/12 shadow-[0_0_18px_-6px] shadow-primary/70"
+                      ? "border-primary/60 bg-primary/12"
                       : "hover:border-primary/40",
                   )}
                 >
@@ -227,6 +228,7 @@ export function ManualForm({
               type="date"
               required
               defaultValue={today()}
+              min={EARLIEST_PURCHASE_DATE}
               max={today()}
               className="h-11 w-full min-w-0"
             />

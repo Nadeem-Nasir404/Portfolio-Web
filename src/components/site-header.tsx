@@ -46,7 +46,7 @@ export function SiteHeader() {
             </span>
             <span className="flex flex-col leading-none">
               <span className="text-sm font-medium tracking-tight">{site.name}</span>
-              <span className="hidden text-[10px] tracking-[0.16em] text-muted-foreground uppercase sm:block">
+              <span className="hidden text-[10px] text-muted-foreground sm:block">
                 {site.brand}
               </span>
             </span>
@@ -149,7 +149,7 @@ function MobileLink({
   reduce,
   children,
 }: {
-  href: "/" | "/about" | "/deals" | "/tier-list" | "/lab" | "/insights" | "/contact" | "/cashback"
+  href: "/" | "/about" | "/deals" | "/tier-list" | "/lab" | "/contact" | "/cashback"
   current: boolean
   onNavigate: () => void
   reduce: boolean

@@ -77,7 +77,7 @@ export function PartnerCard({
         <div className="flex flex-1 flex-col gap-3 px-5 pb-5">
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             {figure ? (
-              <span className="font-heading text-4xl leading-none font-semibold tracking-tight text-primary">
+              <span className="font-heading text-4xl leading-none font-semibold tracking-tight">
                 {figure}
               </span>
             ) : null}
@@ -85,7 +85,7 @@ export function PartnerCard({
               className={
                 figure
                   ? "text-sm font-medium text-foreground"
-                  : "font-heading text-xl leading-tight font-semibold text-primary"
+                  : "font-heading text-xl leading-tight font-semibold"
               }
             >
               {rest}
@@ -97,7 +97,6 @@ export function PartnerCard({
                 {marketLabel[market]}
               </Badge>
             ))}
-            {firm.verify ? <Badge variant="outline">Verify</Badge> : null}
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">{firm.note}</p>
         </div>
@@ -119,21 +118,21 @@ export function PartnerCard({
           )}
           {firm.refCode ? (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs tracking-wide text-muted-foreground uppercase">
+              <span className="text-xs text-muted-foreground">
                 Ref
               </span>
               <CopyCode code={firm.refCode} />
             </div>
           ) : null}
           {firm.cta === "dm" ? (
-            <Button asChild size="lg" className="min-h-10">
-              <a href={links.x} target="_blank" rel="noopener noreferrer">
+            <Button asChild size="lg" variant="outline" className="min-h-10">
+              <a href={links.xDm} target="_blank" rel="noopener noreferrer">
                 DM me for perks
                 <ArrowUpRightIcon data-icon="inline-end" />
               </a>
             </Button>
           ) : live ? (
-            <Button asChild size="lg" variant="outline" className="group/cta min-h-10">
+            <Button asChild size="lg" className="group/cta min-h-10">
               <a href={firm.referralUrl} target="_blank" rel="noopener noreferrer">
                 Visit official site
                 <ArrowUpRightIcon

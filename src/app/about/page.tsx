@@ -73,7 +73,7 @@ export default function AboutPage() {
             <dl className="flex flex-col gap-4">
               {facts.map((fact) => (
                 <div key={fact.label} className="flex flex-col gap-0.5">
-                  <dt className="text-xs tracking-wide text-muted-foreground uppercase">
+                  <dt className="text-xs text-muted-foreground">
                     {fact.label}
                   </dt>
                   <dd>{fact.value}</dd>
@@ -128,7 +128,7 @@ export default function AboutPage() {
                 ) : null}
               </div>
               <div className="flex flex-col gap-1 pb-8">
-                <p className="text-xs font-medium tracking-[0.16em] text-primary uppercase">
+                <p className="text-xs font-medium text-primary">
                   {item.when}
                 </p>
                 <h3 className="font-serif text-2xl">{item.title}</h3>

@@ -2,6 +2,7 @@
 
 import { BadgeCheckIcon } from "lucide-react"
 import Image from "next/image"
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion"
 
@@ -29,10 +30,6 @@ export function Hero() {
         aria-hidden
         className="lab-grid pointer-events-none absolute inset-0 opacity-30 mask-[radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
       />
-      <div
-        aria-hidden
-        className="aurora pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 opacity-40"
-      />
       <CandleField />
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-12 sm:px-8 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] md:py-20">
         <motion.div
@@ -42,31 +39,33 @@ export function Hero() {
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}
         >
           <Item>
-            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-[11px] tracking-[0.25em] text-primary uppercase">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
-                <span className="relative inline-flex size-2 rounded-full bg-primary" />
-              </span>
-              {site.brand} · {site.location}
-            </p>
+            <div className="flex items-center gap-3">
+              <Image src="/avatar.jpg" alt="" width={56} height={56} className="size-14 rounded-full border md:hidden" />
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="relative flex size-2 shrink-0">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70 motion-reduce:hidden" />
+                  <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                </span>
+                {site.brand} · {site.location}
+              </p>
+            </div>
           </Item>
           <Item>
-            <h1 className="font-serif text-[clamp(3.6rem,9vw,7rem)] leading-[0.92] tracking-tight">
+            <h1 className="font-serif text-[clamp(3rem,9vw,7rem)] leading-[0.92] tracking-tight">
               <span className="block text-muted-foreground">Hey, I&apos;m</span>
-              <span className="text-gradient glow-text block">
+              <span className="block">
                 <span className="sr-only"> </span>
                 <ScrambleText text={`${site.shortName}.`} />
               </span>
             </h1>
           </Item>
           <Item>
-            <TypedLine />
-          </Item>
-          <Item>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty md:text-lg">
-              I&apos;m {site.legalName}. I&apos;ve been trading for {site.yearsTradingPhrase}:
-              crypto, NQ, and gold. Founder of {site.brand}, {site.communityLabel}{" "}
-              traders, and the public prop firm perks I list in the open.
+            <p className="max-w-xl text-lg font-medium text-balance md:text-2xl">
+              Prop firm discounts and{" "}
+              <Link href="/cashback" className="underline decoration-primary underline-offset-4">
+                cashback
+              </Link>{" "}
+              with code {site.referralCode}.
             </p>
           </Item>
           <Item>
@@ -85,6 +84,16 @@ export function Hero() {
                 Join Discord
               </a>
             </div>
+          </Item>
+          <Item>
+            <TypedLine />
+          </Item>
+          <Item>
+            <p className="max-w-xl text-base leading-relaxed text-muted-foreground text-pretty md:text-lg">
+              I&apos;m {site.legalName}. I&apos;ve been trading for {site.yearsTradingPhrase}:
+              crypto, NQ, and gold. Founder of {site.brand}, {site.communityLabel}{" "}
+              traders, and the public prop firm perks I list in the open.
+            </p>
           </Item>
           <Item>
             <Counters />
@@ -191,7 +200,7 @@ function Counter({
         {current}
         {suffix}
       </dd>
-      <dt className="text-[11px] tracking-wide text-muted-foreground uppercase">{label}</dt>
+      <dt className="text-[11px] text-muted-foreground">{label}</dt>
     </div>
   )
 }
@@ -204,7 +213,7 @@ function Portrait() {
   const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-12, 12]), { stiffness: 120, damping: 14 })
   const radius = "clamp(150px, 21vw, 205px)"
   return (
-    <figure className="mx-auto flex w-full max-w-[340px] flex-col gap-3 max-md:order-first md:max-w-[440px]">
+    <figure className="mx-auto flex w-full max-w-[440px] flex-col gap-3 max-md:hidden">
       <motion.div
         className="relative aspect-square w-full"
         style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 900 }}
@@ -235,7 +244,7 @@ function Portrait() {
               >
                 <span className="orbit-counter block">
                   <span className="flex flex-col items-center rounded-2xl border border-primary/40 bg-background/60 px-3.5 py-2 shadow-[0_0_28px_-6px_var(--primary)] backdrop-blur-md">
-                    <span className="font-mono text-[9px] tracking-[0.25em] text-muted-foreground uppercase">{chip.label}</span>
+                    <span className="font-mono text-[9px] text-muted-foreground">{chip.label}</span>
                     <span className="font-mono text-sm font-semibold tracking-wider text-primary">{chip.value}</span>
                   </span>
                 </span>

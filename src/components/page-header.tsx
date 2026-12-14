@@ -11,10 +11,10 @@ export function PageHeader({
 }) {
   return (
     <header className="flex max-w-3xl flex-col gap-4 pb-10 pt-12 md:pt-16">
-      <p className="font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
+      <p className="font-mono text-xs font-medium text-primary">
         {eyebrow}
       </p>
-      <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-6xl">
+      <h1 className="font-serif text-4xl tracking-tight text-balance md:text-6xl">
         {title}
       </h1>
       {children ? (
@@ -41,7 +41,7 @@ export function SectionHeading({
 
   return (
     <div className="flex max-w-2xl flex-col gap-3">
-      <p className="font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
+      <p className="font-mono text-xs font-medium text-primary">
         {eyebrow}
       </p>
       <Title className="font-serif text-3xl tracking-tight text-balance md:text-5xl">

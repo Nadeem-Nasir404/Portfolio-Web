@@ -1,4 +1,3 @@
-import Image from "next/image"
 import Link from "next/link"
 
 import { Container } from "@/components/container"
@@ -9,7 +8,7 @@ import { SectionHeading } from "@/components/page-header"
 import { PartnerCard } from "@/components/partner-card"
 import { Reveal } from "@/components/reveal"
 import { buttonVariants } from "@/components/ui/button"
-import { approach, firms, links, markets, site, sortByDiscount, tiers } from "@/content/site"
+import { firms, links, site, sortByDiscount, tiers } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
 
 export const metadata = {
@@ -26,7 +25,7 @@ export const metadata = {
 
 export default function HomePage() {
   const sTier = tiers.find((tier) => tier.id === "S")
-  const hypernova = sTier?.firms.find((firm) => !firm.placeholder)
+  const hypernova = sTier?.firms[0]
 
   const ordered = sortByDiscount(firms)
 
@@ -49,7 +48,7 @@ export default function HomePage() {
               {
                 n: "02",
                 title: "Pick a firm",
-                body: "All 11 firms, biggest public discount first.",
+                body: `All ${firms.length} firms, biggest public discount first.`,
                 href: "#featured",
                 cta: "See the firms",
                 external: false,
@@ -120,11 +119,10 @@ export default function HomePage() {
         <Container>
           <Reveal>
             <div className="relative flex flex-col gap-6 overflow-hidden surface rounded-3xl px-6 py-10 md:px-12 md:py-14">
-              <div aria-hidden className="aurora pointer-events-none absolute -top-24 -right-24 size-80 opacity-40" />
-              <p className="text-xs font-medium tracking-[0.22em] text-primary uppercase">
+              <p className="text-xs font-medium text-primary">
                 Free to join
               </p>
-              <h2 className="text-gradient relative max-w-xl font-serif text-4xl tracking-tight text-balance md:text-5xl">
+              <h2 className="relative max-w-xl font-serif text-4xl tracking-tight text-balance md:text-5xl">
                 {site.brand} is {site.communityLabel} traders on Discord.
               </h2>
               <p className="max-w-2xl text-muted-foreground text-pretty">
@@ -159,51 +157,11 @@ export default function HomePage() {
         </Container>
       </section>
 
-      <section className="border-t py-16 md:py-24">
-        <Container className="flex flex-col gap-8">
-          <SectionHeading eyebrow="Process" title="How the trading is read.">
-            Order flow, auction market theory, and VWAP / value area. The same
-            three references for {site.yearsTradingPhrase}.
-          </SectionHeading>
-          <ul className="grid gap-4 md:grid-cols-3">
-            {approach.map((item, index) => (
-              <li key={item.id}>
-                <Reveal delay={index * 0.08} className="h-full">
-                  <Spotlight>
-                  <article className="flex h-full flex-col gap-3 surface rounded-2xl p-6">
-                    <p className="chip-index w-fit">
-                      {String(index + 1).padStart(2, "0")}
-                    </p>
-                    <h3 className="font-serif text-2xl">{item.title}</h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {item.detail}
-                    </p>
-                  </article>
-                  </Spotlight>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-          <ul className="grid gap-4 md:grid-cols-3">
-            {markets.map((market) => (
-              <li key={market.id}>
-                <Spotlight>
-                  <div className="flex h-full flex-col gap-2 surface surface-hover rounded-2xl px-6 py-5">
-                    <p className="font-serif text-3xl">{market.name}</p>
-                    <p className="text-sm text-muted-foreground">{market.detail}</p>
-                  </div>
-                </Spotlight>
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </section>
-
       {sTier && hypernova ? (
         <section className="pb-16 md:pb-24">
           <Container className="flex flex-col gap-8">
             <SectionHeading eyebrow="Tier list" title="S tier, on the record.">
-              {site.tierCriteriaLine} {site.tierDisclaimer}
+              {site.tierCriteriaLine}
             </SectionHeading>
             <Link
               href="/tier-list"
@@ -211,7 +169,10 @@ export default function HomePage() {
             >
               <div className="flex flex-col gap-1">
                 <p className="font-mono text-sm text-chart-1">S · {sTier.title}</p>
-                <p className="font-serif text-2xl">{hypernova.name}</p>
+                <p className="font-serif text-2xl">
+                  {hypernova.name}
+                  {hypernova.partner ? <span className="ml-2 text-sm text-muted-foreground">Partner</span> : null}
+                </p>
                 <p className="max-w-xl text-sm text-muted-foreground">
                   {hypernova.note}
                 </p>
@@ -222,38 +183,6 @@ export default function HomePage() {
         </section>
       ) : null}
 
-      <section className="border-t py-16 md:py-24">
-        <Container className="flex flex-col gap-8">
-          <SectionHeading eyebrow="On X" title="The header, and the follow.">
-            @{site.handle} is blue verified. The bio is one line: {site.bio}
-          </SectionHeading>
-          <figure className="surface overflow-hidden rounded-2xl">
-            <Image
-              src="/banner.jpg"
-              alt="NadXBT X header. Large type reads Trade, Web3, Props, with the code NADXBT, The Alpha Lab, and an onchain focus."
-              width={1500}
-              height={500}
-              className="h-auto w-full"
-              sizes="(min-width: 1152px) 1152px, 100vw"
-            />
-            <figcaption className="px-4 py-3 text-sm text-muted-foreground">
-              Header from @{site.handle} on X.
-            </figcaption>
-          </figure>
-          <a
-            href={links.x}
-            target="_blank"
-            rel="me noopener noreferrer"
-            className={buttonVariants({
-              variant: "outline",
-              size: "lg",
-              className: "min-h-11 w-fit px-4",
-            })}
-          >
-            Follow @{site.handle}
-          </a>
-        </Container>
-      </section>
     </>
   )
 }

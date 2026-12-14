@@ -18,7 +18,14 @@ const nextConfig: NextConfig = {
       { key: "Cache-Control", value: "private, no-store" },
       { key: "X-Frame-Options", value: "DENY" },
     ]
+    const siteHeaders = [
+      {
+        key: "Content-Security-Policy",
+        value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+      },
+    ]
     return [
+      { source: "/:path*", headers: siteHeaders },
       { source: "/cashback", headers: privateHeaders },
       { source: "/cashback/:path*", headers: privateHeaders },
     ]

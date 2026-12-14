@@ -55,7 +55,7 @@ export function AddPurchase({
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">
-              Drop one or more receipts. We read the firm, size, price and order ID, and you check them before sending.
+              Drop one or more receipts. We try to read the firm, size, price and order ID. Check them before sending.
             </p>
             <SubmitForm buyerId={buyerId} mode={mode} />
           </div>

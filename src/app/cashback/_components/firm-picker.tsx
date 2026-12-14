@@ -60,7 +60,7 @@ export function FirmPicker({
       <div className="flex flex-col gap-1.5" data-invalid={error ? "true" : undefined}>
         <span className="text-sm font-medium">Firm</span>
         <input type="hidden" name="firm" value={picked.name} />
-        <div className="flex items-center gap-3 rounded-xl border border-primary/50 bg-primary/10 p-2.5 shadow-[0_0_24px_-10px] shadow-primary/70">
+        <div className="flex items-center gap-3 rounded-xl border border-primary/50 bg-primary/10 p-2.5">
           <FirmLogo firm={picked} className="size-10 rounded-lg ring-1 ring-white/10" />
           <span className="min-w-0 flex-1 truncate font-medium">{picked.name}</span>
           <button
@@ -122,7 +122,7 @@ export function FirmPicker({
                 className={cn(
                   "group relative flex min-h-16 items-center gap-3 rounded-xl border p-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   active
-                    ? "border-primary/70 bg-primary/10 shadow-[0_0_24px_-6px_var(--primary)]"
+                    ? "border-primary/70 bg-primary/10"
                     : "border-border bg-card/40 hover:border-primary/40 hover:bg-primary/5",
                   isOther && !active && "border-dashed",
                 )}

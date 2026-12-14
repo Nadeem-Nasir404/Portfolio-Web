@@ -13,6 +13,7 @@ import { CountUp, FadeIn } from "./_components/motion"
 import { ProgressMeter } from "./_components/progress-meter"
 import { PurchasesList } from "./purchases-list"
 import { AddPurchase } from "./add-purchase"
+import { PayoutForm } from "./payout-form"
 import type { Favorite } from "./manual-form"
 
 export default function BuyerPage() {
@@ -40,12 +41,12 @@ async function BuyerView() {
       <FadeIn>
         <header className="flex flex-col gap-3 pt-10 md:pt-14">
           <div className="flex items-center justify-between gap-3">
-            <p className="truncate font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
+            <p className="truncate font-mono text-xs font-medium text-primary">
               Private cashback
             </p>
             <SignOut />
           </div>
-          <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">Hey {firstName}</h1>
+          <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">Hey {firstName}</h1>
           <p className="max-w-xl text-muted-foreground text-pretty">
             Add each purchase made with code NADXBT. It counts once Nad approves it.
           </p>
@@ -58,10 +59,6 @@ async function BuyerView() {
           className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/35 via-primary/10 to-transparent p-px shadow-[0_30px_80px_-45px] shadow-primary/60"
         >
           <div className="relative flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-5 backdrop-blur-xl sm:p-6">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-primary/20 blur-3xl"
-            />
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
                 <p className="text-sm text-muted-foreground">Cashback earned</p>
@@ -94,6 +91,22 @@ async function BuyerView() {
               <ProgressMeter summary={summary} settings={settings} />
             </div>
           </div>
+        </section>
+      </FadeIn>
+
+      <FadeIn delay={0.09}>
+        <section aria-labelledby="payout-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="payout-heading" className="font-serif text-xl">
+              Payout wallet
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {buyer.payoutAddress
+                ? "Your cashback is sent here in USDT."
+                : "Add where to send your USDT, so approved cashback can be paid."}
+            </p>
+          </div>
+          <PayoutForm network={buyer.payoutNetwork} address={buyer.payoutAddress} />
         </section>
       </FadeIn>
 
@@ -136,8 +149,8 @@ async function BuyerView() {
 
       <p className="text-xs text-muted-foreground text-pretty">
         Cashback is paid on approved purchases only. A purchase that is refunded, charged back or can&apos;t be matched
-        to code NADXBT is rejected. Rates can change; the rate shown for each purchase is based on your approved
-        purchases dated before it.
+        to code NADXBT is rejected. Rates can change until a purchase is paid; the rate shown is based on your
+        approved purchases dated before it.
       </p>
     </div>
   )
@@ -207,12 +220,12 @@ function AwaitingApproval({ name }: { name: string }) {
   return (
     <FadeIn className="flex flex-col gap-6 pt-10 md:pt-14">
       <div className="flex items-center justify-between gap-3">
-        <p className="truncate font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
+        <p className="truncate font-mono text-xs font-medium text-primary">
           Private · {name}
         </p>
         <SignOut />
       </div>
-      <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">
+      <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">
         You&apos;re almost in
       </h1>
       <div className="surface flex flex-col gap-5 rounded-3xl p-5 sm:p-6">

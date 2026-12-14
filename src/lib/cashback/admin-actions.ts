@@ -8,6 +8,7 @@ import type { AuthState } from "./buyer-actions"
 import { buyerRules } from "./config"
 import {
   getEntry,
+  lockPaidEntries,
   missingDetails,
   orderExistsExcept,
   setBuyerStatus,
@@ -53,6 +54,7 @@ export async function updateEntryAction(formData: FormData) {
     id: formData.get("id"),
     action: formData.get("action"),
   })
+  await lockPaidEntries()
   switch (parsed.action) {
     case "approve": {
       // Approving needs the firm, amount and order ID, read or filled in.
@@ -96,6 +98,10 @@ export async function updateEntryDetailsAction(_prev: FormState, formData: FormD
       fields: firstErrors(parsed.error),
     }
   const d = parsed.data
+  if ((await getEntry(id.data))?.paidAt) {
+    return { status: "error", message: "This entry is paid. Undo paid before editing it." }
+  }
+  await lockPaidEntries()
   if (await orderExistsExcept(d.firm, d.orderId, id.data)) {
     return {
       status: "error",
@@ -163,11 +169,12 @@ export async function updateSettingsAction(_prev: FormState, formData: FormData)
       fields: firstErrors(parsed.error),
     }
   }
+  await lockPaidEntries()
   await updateSettings(parsed.data)
   refresh()
   return {
     status: "success",
-    message: "Saved. Every rate is recalculated from the new values.",
+    message: "Saved. Unpaid entries are recalculated. Paid ones don't change.",
     at: Date.now(),
   }
 }

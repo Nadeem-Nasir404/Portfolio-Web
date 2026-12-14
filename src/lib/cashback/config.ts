@@ -9,6 +9,12 @@ export const cashbackDefaults = {
   thresholdCents: 50_000_00,
 } as const
 
+/** Purchases dated before the affiliate program started don't earn cashback. */
+export const EARLIEST_PURCHASE_DATE = "2026-09-01"
+
+export const payoutNetworks = ["BEP20", "ERC20"] as const
+export type PayoutNetwork = (typeof payoutNetworks)[number]
+
 export const uploadRules = {
   maxBytes: 5 * 1024 * 1024,
   /** Receipts one buyer can submit in a rolling 24 hours. */

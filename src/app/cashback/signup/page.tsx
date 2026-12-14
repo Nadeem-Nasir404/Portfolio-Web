@@ -3,7 +3,8 @@ import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
 import { signupAction } from "@/lib/cashback/buyer-actions"
-import { currentBuyer } from "@/lib/cashback/data"
+import { currentBuyer, getSettings } from "@/lib/cashback/data"
+import { formatRate, formatUsd } from "@/lib/cashback/format"
 
 import { AuthForm } from "../_components/auth-form"
 import { AuthShell, AuthSkeleton } from "../_components/auth-shell"
@@ -18,11 +19,12 @@ export default function SignupPage() {
 
 async function Signup() {
   if (await currentBuyer()) redirect("/cashback")
+  const { baseRateBp, upgradedRateBp, thresholdCents } = await getSettings()
   return (
     <AuthShell
       eyebrow="Private"
       title="Create your account"
-      intro="Nad approves each account by hand. After that you can upload receipts here."
+      intro={`Get ${formatRate(baseRateBp)} cashback on purchases made with code NADXBT, and ${formatRate(upgradedRateBp)} after ${formatUsd(thresholdCents)} in approved purchases. Nad approves each account by hand.`}
       footer={
         <>
           Already have an account?{" "}

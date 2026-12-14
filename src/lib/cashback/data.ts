@@ -13,6 +13,9 @@ export type Buyer = {
   email: string
   status: BuyerStatus
   createdAt: string
+  payoutNetwork: string | null
+  payoutAddress: string | null
+  payoutUpdatedAt: string | null
 }
 
 type BuyerRow = {
@@ -21,7 +24,12 @@ type BuyerRow = {
   email: string
   status: BuyerStatus
   created_at: Date
+  payout_network: string | null
+  payout_address: string | null
+  payout_updated_at: Date | null
 }
+
+const buyerColumns = "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at"
 
 function toBuyer(r: BuyerRow): Buyer {
   return {
@@ -30,6 +38,9 @@ function toBuyer(r: BuyerRow): Buyer {
     email: r.email,
     status: r.status,
     createdAt: r.created_at.toISOString(),
+    payoutNetwork: r.payout_network,
+    payoutAddress: r.payout_address,
+    payoutUpdatedAt: r.payout_updated_at?.toISOString() ?? null,
   }
 }
 
@@ -46,6 +57,8 @@ export type Entry = {
   status: EntryStatus
   reviewedAt: string | null
   paidAt: string | null
+  paidRateBp: number | null
+  paidCashbackCents: number | null
   createdAt: string
   aiRead: ReceiptRead | null
   /** Fields the buyer changed from what the AI read, with the AI's value. */
@@ -77,6 +90,8 @@ type EntryRow = {
   status: EntryStatus
   reviewed_at: Date | null
   paid_at: Date | null
+  paid_rate_bp: number | null
+  paid_cashback_cents: string | null
   created_at: Date
   ai_read: ReceiptRead | null
   buyer_edits: BuyerEdits | null
@@ -96,6 +111,8 @@ function toEntry(r: EntryRow): Entry {
     status: r.status,
     reviewedAt: r.reviewed_at?.toISOString() ?? null,
     paidAt: r.paid_at?.toISOString() ?? null,
+    paidRateBp: r.paid_rate_bp,
+    paidCashbackCents: r.paid_cashback_cents === null ? null : Number(r.paid_cashback_cents),
     createdAt: r.created_at.toISOString(),
     aiRead: r.ai_read,
     buyerEdits: r.buyer_edits,
@@ -104,7 +121,8 @@ function toEntry(r: EntryRow): Entry {
 
 const entryColumns = `id, buyer_id, purchase_date::text as purchase_date, firm,
   account_size_cents::text as account_size_cents, amount_paid_cents::text as amount_paid_cents,
-  order_id, receipt_path, receipt_type, status, reviewed_at, paid_at, created_at, ai_read, buyer_edits`
+  order_id, receipt_path, receipt_type, status, reviewed_at, paid_at, paid_rate_bp,
+  paid_cashback_cents::text as paid_cashback_cents, created_at, ai_read, buyer_edits`
 
 export async function getSettings(): Promise<RateSettings & { updatedAt: string }> {
   const sql = await db()
@@ -135,25 +153,25 @@ export async function updateSettings(s: RateSettings) {
 
 export async function getBuyer(id: string): Promise<Buyer | null> {
   const sql = await db()
-  const [row] = await sql<BuyerRow[]>`select id, name, email, status, created_at from cb_buyers where id = ${id}`
+  const [row] = await sql.unsafe<BuyerRow[]>(`select ${buyerColumns} from cb_buyers where id = $1`, [id])
   return row ? toBuyer(row) : null
 }
 
 /** For login: the buyer plus password hash, matched case-insensitively. */
 export async function findBuyerForLogin(email: string) {
   const sql = await db()
-  const [row] = await sql<(BuyerRow & { password_hash: string })[]>`
-    select id, name, email, status, created_at, password_hash from cb_buyers where lower(email) = lower(${email})
-  `
+  const [row] = await sql.unsafe<(BuyerRow & { password_hash: string })[]>(
+    `select ${buyerColumns}, password_hash from cb_buyers where lower(email) = lower($1)`,
+    [email],
+  )
   return row ? { buyer: toBuyer(row), passwordHash: row.password_hash } : null
 }
 
 export async function listBuyers(): Promise<Buyer[]> {
   const sql = await db()
-  const rows = await sql<BuyerRow[]>`
-    select id, name, email, status, created_at from cb_buyers
-    order by (status = 'pending') desc, created_at desc
-  `
+  const rows = await sql.unsafe<BuyerRow[]>(
+    `select ${buyerColumns} from cb_buyers order by (status = 'pending') desc, created_at desc`,
+  )
   return rows.map(toBuyer)
 }
 
@@ -173,6 +191,20 @@ export async function setBuyerStatus(buyerId: string, status: BuyerStatus) {
   await sql`update cb_buyers set status = ${status} where id = ${buyerId}`
 }
 
+export async function setPayout(buyerId: string, network: string, address: string) {
+  const sql = await db()
+  await sql`
+    update cb_buyers set payout_network = ${network}, payout_address = ${address}, payout_updated_at = now()
+    where id = ${buyerId}
+  `
+}
+
+export async function receiptExists(hash: string) {
+  const sql = await db()
+  const rows = await sql`select 1 from cb_entries where receipt_hash = ${hash} and status <> 'rejected'`
+  return rows.length > 0
+}
+
 /** Stores the hash of a one-time reset token. */
 export async function setResetToken(buyerId: string, tokenHash: string, expires: Date) {
   const sql = await db()
@@ -181,10 +213,10 @@ export async function setResetToken(buyerId: string, tokenHash: string, expires:
 
 export async function findBuyerByResetToken(tokenHash: string): Promise<Buyer | null> {
   const sql = await db()
-  const [row] = await sql<BuyerRow[]>`
-    select id, name, email, status, created_at from cb_buyers
-    where reset_token_hash = ${tokenHash} and reset_expires_at > now()
-  `
+  const [row] = await sql.unsafe<BuyerRow[]>(
+    `select ${buyerColumns} from cb_buyers where reset_token_hash = $1 and reset_expires_at > now()`,
+    [tokenHash],
+  )
   return row ? toBuyer(row) : null
 }
 
@@ -244,15 +276,16 @@ export async function insertEntry(e: {
   orderId: string
   receiptPath: string
   receiptType: string
+  receiptHash: string | null
   aiRead: ReceiptRead | null
   buyerEdits: BuyerEdits | null
 }) {
   const sql = await db()
   await sql`
     insert into cb_entries (id, buyer_id, purchase_date, firm, account_size_cents, amount_paid_cents,
-      order_id, receipt_path, receipt_type, ai_read, buyer_edits)
+      order_id, receipt_path, receipt_type, receipt_hash, ai_read, buyer_edits)
     values (${e.id}, ${e.buyerId}, ${e.purchaseDate}, ${e.firm}, ${e.accountSizeCents}, ${e.amountPaidCents},
-      ${e.orderId}, ${e.receiptPath}, ${e.receiptType},
+      ${e.orderId}, ${e.receiptPath}, ${e.receiptType}, ${e.receiptHash},
       ${e.aiRead ? sql.json(e.aiRead) : null}, ${e.buyerEdits ? sql.json(e.buyerEdits) : null})
   `
 }
@@ -272,7 +305,7 @@ export async function updateEntryDetails(
   await sql`
     update cb_entries set purchase_date = ${d.purchaseDate}, firm = ${d.firm},
       account_size_cents = ${d.accountSizeCents}, amount_paid_cents = ${d.amountPaidCents}, order_id = ${d.orderId}
-    where id = ${id}
+    where id = ${id} and paid_at is null
   `
 }
 
@@ -290,14 +323,16 @@ export type StagedRead = {
   id: string
   receiptPath: string
   receiptType: string
+  receiptHash: string | null
   aiRead: ReceiptRead | null
 }
 
 export async function saveStagedRead(r: StagedRead & { buyerId: string }) {
   const sql = await db()
   await sql`
-    insert into cb_receipt_reads (id, buyer_id, receipt_path, receipt_type, ai_read)
-    values (${r.id}, ${r.buyerId}, ${r.receiptPath}, ${r.receiptType}, ${r.aiRead ? sql.json(r.aiRead) : null})
+    insert into cb_receipt_reads (id, buyer_id, receipt_path, receipt_type, receipt_hash, ai_read)
+    values (${r.id}, ${r.buyerId}, ${r.receiptPath}, ${r.receiptType}, ${r.receiptHash},
+      ${r.aiRead ? sql.json(r.aiRead) : null})
   `
 }
 
@@ -308,17 +343,19 @@ export async function takeStagedRead(id: string, buyerId: string): Promise<Stage
       id: string
       receipt_path: string
       receipt_type: string
+      receipt_hash: string | null
       ai_read: ReceiptRead | null
     }[]
   >`
     delete from cb_receipt_reads where id = ${id} and buyer_id = ${buyerId}
-    returning id, receipt_path, receipt_type, ai_read
+    returning id, receipt_path, receipt_type, receipt_hash, ai_read
   `
   return row
     ? {
         id: row.id,
         receiptPath: row.receipt_path,
         receiptType: row.receipt_type,
+        receiptHash: row.receipt_hash,
         aiRead: row.ai_read,
       }
     : null
@@ -336,20 +373,25 @@ export async function takeStaleReads(buyerId: string) {
 
 export async function setEntryStatus(id: string, status: EntryStatus) {
   const sql = await db()
-  // Rejecting or reopening an entry also clears any paid mark.
+  // A paid entry is locked: undo "paid" first.
   await sql`
-    update cb_entries set status = ${status},
-      reviewed_at = ${status === "pending" ? null : sql`now()`},
-      paid_at = ${status === "approved" ? sql`paid_at` : null}
-    where id = ${id}
+    update cb_entries set status = ${status}, reviewed_at = ${status === "pending" ? null : sql`now()`}
+    where id = ${id} and paid_at is null
   `
 }
 
 export async function setEntryPaid(id: string, paid: boolean) {
   const sql = await db()
+  if (!paid) {
+    await sql`update cb_entries set paid_at = null, paid_rate_bp = null, paid_cashback_cents = null where id = ${id}`
+    return
+  }
+  const entry = await getEntry(id)
+  if (!entry || entry.status !== "approved") return
+  const rated = (await buyerLedger(entry.buyerId)).entries.find((e) => e.id === id)!
   await sql`
-    update cb_entries set paid_at = ${paid ? sql`now()` : null}
-    where id = ${id} and status = 'approved'
+    update cb_entries set paid_at = now(), paid_rate_bp = ${rated.rateBp}, paid_cashback_cents = ${rated.cashbackCents}
+    where id = ${id} and status = 'approved' and paid_at is null
   `
 }
 
@@ -395,4 +437,20 @@ export async function currentBuyer(): Promise<Buyer | null> {
   if (!id) return null
   const buyer = await getBuyer(id)
   return buyer && buyer.status !== "disabled" ? buyer : null
+}
+
+/**
+ * Gives entries marked paid before amounts were stored their current figures, so the
+ * change about to happen can't rewrite them. Call before any admin change.
+ */
+export async function lockPaidEntries() {
+  const sql = await db()
+  const { entries } = await adminLedger()
+  for (const e of entries) {
+    if (!e.paidAt || e.paidCashbackCents !== null) continue
+    await sql`
+      update cb_entries set paid_rate_bp = ${e.rateBp}, paid_cashback_cents = ${e.cashbackCents}
+      where id = ${e.id} and paid_cashback_cents is null
+    `
+  }
 }

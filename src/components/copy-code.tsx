@@ -40,7 +40,7 @@ export function CopyCode({
         className,
       )}
     >
-      <span className="text-[10px] font-medium tracking-[0.2em] uppercase">
+      <span className="text-[10px] font-medium">
         Use code
       </span>
       <span className="border-l border-dashed border-primary/40 pl-3 font-mono text-sm font-semibold tracking-[0.16em] select-all">
