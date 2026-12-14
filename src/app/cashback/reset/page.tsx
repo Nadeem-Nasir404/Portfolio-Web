@@ -24,19 +24,30 @@ async function Reset({ searchParams }: { searchParams: PageProps<"/cashback/rese
   const buyer = await findBuyerByResetToken(sha256(token))
   if (!buyer) {
     return (
-      <AuthShell eyebrow="Private" title="Link expired" intro="This reset link was already used or has expired. Ask Nad for a new one.">
+      <AuthShell
+        showPerks={false}
+        eyebrow="Private"
+        title="Link expired"
+        intro="This reset link was already used or has expired. Ask Nad for a new one."
+      >
         <p className="text-sm text-muted-foreground">Reset links work once and expire after 48 hours.</p>
       </AuthShell>
     )
   }
   return (
-    <AuthShell eyebrow="Private" title="Set a new password" intro={`For ${buyer.email}.`}>
+    <AuthShell showPerks={false} eyebrow="Private" title="Set a new password" intro={`For ${buyer.email}.`}>
       <AuthForm
         action={resetPasswordAction}
         submitLabel="Save password"
         hidden={{ token }}
         fields={[
-          { name: "password", label: "New password", type: "password", autoComplete: "new-password", hint: "At least 6 characters." },
+          {
+            name: "password",
+            label: "New password",
+            type: "password",
+            autoComplete: "new-password",
+            hint: "At least 6 characters.",
+          },
           { name: "confirm", label: "Confirm password", type: "password", autoComplete: "new-password" },
         ]}
       />

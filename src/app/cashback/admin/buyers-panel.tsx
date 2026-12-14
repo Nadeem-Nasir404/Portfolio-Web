@@ -1,6 +1,6 @@
 "use client"
 
-import { CheckIcon, CopyIcon, KeyRoundIcon } from "lucide-react"
+import { CheckIcon, CopyIcon, KeyRoundIcon, SearchIcon } from "lucide-react"
 import { useActionState, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -22,12 +22,22 @@ type AdminBuyer = {
 }
 
 const statusStyle = {
-  pending: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+  pending: "border-amber-500/50 bg-amber-400/15 text-amber-700 dark:text-amber-300",
   active: "border-primary/40 bg-primary/10 text-primary",
   disabled: "border-border text-muted-foreground",
 } as const
 
+const order = { pending: 0, active: 1, disabled: 2 } as const
+const PAGE = 6
+
 export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
+  const [query, setQuery] = useState("")
+  const [showAll, setShowAll] = useState(false)
+  const q = query.trim().toLowerCase()
+  const sorted = [...buyers].sort((a, b) => order[a.status] - order[b.status] || (a.createdAt < b.createdAt ? 1 : -1))
+  const matches = q ? sorted.filter((b) => `${b.name} ${b.email}`.toLowerCase().includes(q)) : sorted
+  const visible = showAll || q ? matches : matches.slice(0, PAGE)
+
   if (buyers.length === 0) {
     return (
       <Card>
@@ -42,15 +52,36 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
       <p className="text-sm text-muted-foreground">
         Buyers sign up at <SignupLink />. New accounts wait here for approval.
       </p>
+      {buyers.length > PAGE ? (
+        <label className="relative">
+          <span className="sr-only">Search buyers</span>
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={`Search ${buyers.length} buyers`}
+            className="h-10 w-full rounded-full border border-input bg-transparent pr-3 pl-9 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm"
+          />
+        </label>
+      ) : null}
       <ul className="flex flex-col gap-3">
-        {buyers.map((b) => (
+        {visible.map((b) => (
           <li key={b.id}>
             <Card size="sm">
               <CardContent className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{b.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{b.email}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 font-mono text-xs text-primary ring-1 ring-primary/25"
+                    >
+                      {initials(b.name)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{b.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{b.email}</p>
+                    </div>
                   </div>
                   <Badge variant="outline" className={cn("capitalize", statusStyle[b.status])}>
                     {b.status === "pending" ? "awaiting approval" : b.status}
@@ -85,8 +116,19 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
           </li>
         ))}
       </ul>
+      {!q && matches.length > PAGE ? (
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => setShowAll((v) => !v)}>
+          {showAll ? "Show fewer" : `Show all ${matches.length}`}
+        </Button>
+      ) : null}
+      {q && matches.length === 0 ? <p className="text-sm text-muted-foreground">No buyer matches that.</p> : null}
     </div>
   )
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/)
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?"
 }
 
 function SignupLink() {
