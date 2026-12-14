@@ -11,6 +11,7 @@ import {
   firmRules,
   keyRows,
   parseView,
+  priceCell,
   rows,
   sizes,
   viewQuery,
@@ -19,7 +20,7 @@ import {
   type RowId,
   type View,
 } from "@/content/firm-rules"
-import { firms, type Firm } from "@/content/site"
+import { firms, site, type Firm } from "@/content/site"
 import { cn } from "@/lib/utils"
 
 type Option = { rules: FirmRules; firm: Firm }
@@ -33,7 +34,8 @@ const noSubscribe = () => () => {}
 
 const tagText = { tested: "Verified at checkout", conflict: "Official pages differ" }
 
-const cellOf = (rules: FirmRules, id: RowId, size: View["size"]) => (id === "price" ? rules.price[size] : rules.cells[id])
+const cellOf = (rules: FirmRules, id: RowId, view: View) =>
+  id === "price" ? priceCell(rules, view.size, view.code) : rules.cells[id]
 
 const percent = (c: Cell) => (c?.value === undefined ? "n/a" : `${c.value}%`)
 
@@ -61,6 +63,22 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
     >
       {children}
     </button>
+  )
+}
+
+const money = (c: Cell) => c?.text ?? "n/a"
+
+/** Second line under a price. Always one line, so every row is the same height. */
+function PriceLine({ rules, view }: { rules: FirmRules; view: View }) {
+  const list = rules.price[view.size]
+  if (list?.value === undefined) return "\u00a0"
+  if (!view.code) return list.note ?? "\u00a0"
+  if (!rules.nad) return "No code discount"
+  return (
+    <>
+      <s>{money(list)}</s> {rules.nad.off}% off
+      {rules.nad.verified ? <CheckIcon aria-label="verified at checkout" className="ml-1 inline size-3 text-primary" /> : null}
+    </>
   )
 }
 
@@ -111,13 +129,13 @@ export function CompareTable() {
     else if (view.firms.length > 1) change({ firms: view.firms.filter((x) => x !== id) })
   }
 
-  const priceOf = (o: Option) => o.rules.price[view.size]?.value
+  const priceOf = (o: Option) => cellOf(o.rules, "price", view)?.value
   const sellers = options.filter((o) => priceOf(o) !== undefined)
 
   const sortColumn = columns.find((c) => c.id === sortBy)!
   // Firms that do not sell this size, then unknown values, go last.
   const rank = (o: Option) => {
-    const value = cellOf(o.rules, sortBy, view.size)?.value
+    const value = cellOf(o.rules, sortBy, view)?.value
     const score = value === undefined ? Number.MAX_VALUE : sortColumn.prefer === "high" ? -value : value
     return [priceOf(o) === undefined ? 1 : 0, score]
   }
@@ -127,7 +145,7 @@ export function CompareTable() {
   })
   // Highlight only when few firms share the best value. Marking most rows says nothing.
   const tops = columns.map((col) => {
-    const values = sellers.map((o) => cellOf(o.rules, col.id, view.size)?.value)
+    const values = sellers.map((o) => cellOf(o.rules, col.id, view)?.value)
     const top = best(values, col.prefer)
     return values.filter((v) => v === top).length > values.length / 2 ? null : top
   })
@@ -150,6 +168,24 @@ export function CompareTable() {
             </Chip>
           ))}
         </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={view.code}
+          onClick={() => change({ code: !view.code })}
+          className="flex min-h-11 w-fit items-center gap-3 rounded-full text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <span aria-hidden className={cn("flex h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors", view.code ? "bg-primary" : "bg-muted-foreground/30")}>
+            <span className={cn("size-5 rounded-full bg-background transition-transform", view.code && "translate-x-5")} />
+          </span>
+          Show prices with code {site.referralCode}
+        </button>
+        {view.code ? (
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            A tick marks a discount verified at checkout. The other rates are published code rates that have not been
+            verified, so check the total before paying. Some apply to the first purchase only.
+          </p>
+        ) : null}
       </section>
 
       <section className="flex flex-col gap-4">
@@ -186,32 +222,39 @@ export function CompareTable() {
                 const on = view.firms.includes(rules.id)
                 return (
                   <tr key={rules.id} className="border-t">
-                    <th scope="row" className="sticky left-0 z-10 bg-background px-3 py-2 text-left font-medium sm:px-4">
+                    <th scope="row" className="sticky left-0 z-10 bg-background px-3 py-2 text-left align-top font-medium sm:px-4">
                       <button
                         type="button"
                         aria-pressed={on}
                         onClick={() => toggle(rules.id)}
-                        className="flex min-h-11 items-center gap-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:gap-3"
+                        className="flex h-11 items-center gap-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:gap-3"
                       >
                         <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", on && "border-primary bg-primary text-primary-foreground")}>
                           {on ? <CheckIcon aria-hidden className="size-4" /> : <PlusIcon aria-hidden className="size-4" />}
                         </span>
                         <FirmLogo firm={firm} className="hidden size-8 rounded-lg sm:flex" />
                         <span>
-                          {firm.name}
-                          {rules.invite ? (
-                            <span className="block text-xs font-normal text-muted-foreground">Invite only</span>
-                          ) : null}
+                          <span className="block leading-5">{firm.name}</span>
+                          <span className="block text-xs leading-4 font-normal text-muted-foreground">
+                            {rules.invite ? "Invite only" : "\u00a0"}
+                          </span>
                         </span>
                       </button>
                     </th>
                     {columns.map((col, i) => {
-                      const value = cellOf(rules, col.id, view.size)
+                      const value = cellOf(rules, col.id, view)
                       const win = priceOf({ rules, firm }) !== undefined && tops[i] !== null && value?.value === tops[i]
                       return (
-                        <td key={col.id} className="px-1.5 py-2 text-right whitespace-nowrap sm:px-4">
-                          <span className={cn(win && winClass)}>{col.show(value)}</span>
-                          {value?.note ? <span className="block text-xs text-muted-foreground">{value.note}</span> : null}
+                        <td key={col.id} className="px-1.5 py-3 text-right align-top whitespace-nowrap sm:px-4">
+                          {/* The negative margin cancels the highlight's padding, so numbers stay in one column. */}
+                          <span className={cn("block leading-5", win && "font-semibold text-primary")}>
+                            <span className={cn(win && "-mx-1.5 rounded-md bg-primary/15 px-1.5 py-0.5")}>{col.show(value)}</span>
+                          </span>
+                          {col.id === "price" ? (
+                            <span className="block text-xs leading-4 text-muted-foreground">
+                              <PriceLine rules={rules} view={view} />
+                            </span>
+                          ) : null}
                         </td>
                       )
                     })}
@@ -249,14 +292,14 @@ export function CompareTable() {
             <tbody>
               {shown.map((row) => {
                 const top =
-                  "prefer" in row ? best(picked.map((p) => cellOf(p.rules, row.id, view.size)?.value), row.prefer) : null
+                  "prefer" in row ? best(picked.map((p) => cellOf(p.rules, row.id, view)?.value), row.prefer) : null
                 return (
                   <tr key={row.id}>
                     <th scope="row" className={cn(cell, head, "font-medium")}>
                       {row.label}
                     </th>
                     {picked.map(({ rules }) => {
-                      const value = cellOf(rules, row.id, view.size)
+                      const value = cellOf(rules, row.id, view)
                       return (
                         <td key={rules.id} className={cell}>
                           <Value cell={value} win={top !== null && value?.value === top} />
