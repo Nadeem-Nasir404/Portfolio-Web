@@ -176,11 +176,11 @@ export const firms: Firm[] = [
     officialUrl: "https://www.goatfundedperpetuals.com/",
     referralUrl: "https://app.goatfundedtrader.com/sign-up?referral_id=825f80b0b32f",
     logo: "/logos/goat.png",
-    perk: "10% off",
+    perk: "22% off",
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    note: "Use code NADXBT for 10% off.",
+    note: "Use code NADXBT for 22% off.",
   },
   {
     id: "vanta",

@@ -2,6 +2,9 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
 // Private pages: never indexed, never previewed with a descriptive title, no referrer leaks of the token.
+// Fail fast instead of holding a stuck request for the platform's 300s.
+export const maxDuration = 60
+
 export const metadata: Metadata = {
   title: { absolute: "Private" },
   description: null,

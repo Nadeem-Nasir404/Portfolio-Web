@@ -121,10 +121,18 @@ create index if not exists cb_hits_idx on cb_hits (key, at);
 export async function db(): Promise<Sql> {
   const sql = client()
   if (!globalForDb.cashbackSchema) {
-    globalForDb.cashbackSchema = sql.unsafe(schema).then(
-      () => undefined,
+    // postgres.js has no query timeout: a lock or dead socket here would hang every request on this instance.
+    let timer: NodeJS.Timeout | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Database setup timed out")), 45_000)
+    })
+    globalForDb.cashbackSchema = Promise.race([sql.unsafe(schema), timeout]).then(
+      () => clearTimeout(timer),
       (error) => {
+        clearTimeout(timer)
         globalForDb.cashbackSchema = undefined
+        globalForDb.cashbackSql = undefined
+        void sql.end({ timeout: 0 })
         throw error
       },
     )
