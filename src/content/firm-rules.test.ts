@@ -34,7 +34,8 @@ test("code NADXBT prices are exact and only for firms with the code", () => {
   assert.equal(priceCell(firm("goat"), "5k", true)?.value, 50.26) // the amount seen at checkout
   assert.equal(priceCell(firm("goat"), "5k", false)?.value, 64.44)
   assert.equal(priceCell(firm("vest"), "100k", true)?.value, 1611)
-  assert.equal(priceCell(firm("propr"), "10k", true)?.value, 110)
+  assert.equal(priceCell(firm("propr"), "10k", true)?.value, 77) // 30% off the first buy
+  assert.equal(priceCell(firm("hypernova"), "10k", true)?.value, priceCell(firm("hypernova"), "10k", false)?.value)
   assert.equal(priceCell(firm("goat"), "200k", true)?.text, "Not offered")
 })
 

@@ -73,7 +73,7 @@ function PriceLine({ rules, view }: { rules: FirmRules; view: View }) {
   const list = rules.price[view.size]
   if (list?.value === undefined) return "\u00a0"
   if (!view.code) return list.note ?? "\u00a0"
-  if (!rules.nad) return "No code discount"
+  if (!rules.nad) return "No discount"
   return (
     <>
       <s>{money(list)}</s> {rules.nad.off}% off
@@ -178,12 +178,12 @@ export function CompareTable() {
           <span aria-hidden className={cn("flex h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors", view.code ? "bg-primary" : "bg-muted-foreground/30")}>
             <span className={cn("size-5 rounded-full bg-background transition-transform", view.code && "translate-x-5")} />
           </span>
-          Show prices with code {site.referralCode}
+          Show prices with my discount
         </button>
         {view.code ? (
           <p className="max-w-2xl text-sm text-muted-foreground">
-            A tick marks a discount verified at checkout. The other rates are published code rates that have not been
-            verified, so check the total before paying. Some apply to the first purchase only.
+            A tick marks a discount verified at checkout. The others are my rates, not checked at checkout yet, so check
+            the total before paying. Some apply to the first purchase only.
           </p>
         ) : null}
       </section>
