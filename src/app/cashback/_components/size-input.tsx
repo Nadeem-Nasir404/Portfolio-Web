@@ -14,12 +14,12 @@ const SIZES = [
 ]
 
 /** Account size field with one-tap quick picks. */
-export function SizeInput({ defaultValue = "" }: { defaultValue?: string }) {
+export function SizeInput({ id = "accountSize", defaultValue = "" }: { id?: string; defaultValue?: string }) {
   const [value, setValue] = useState(defaultValue)
   return (
     <div className="flex flex-col gap-2">
       <Input
-        id="accountSize"
+        id={id}
         name="accountSize"
         required
         inputMode="decimal"
