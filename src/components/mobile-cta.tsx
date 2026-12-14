@@ -2,6 +2,8 @@
 
 import { CheckIcon, CopyIcon } from "lucide-react"
 import { useEffect, useState } from "react"
+import { DiscordIcon, discordButton } from "@/components/discord-icon"
+import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 
 import { buttonVariants } from "@/components/ui/button"
@@ -64,12 +66,13 @@ export function MobileCta() {
           target="_blank"
           rel="noopener noreferrer"
           tabIndex={visible ? 0 : -1}
-          className={buttonVariants({
-            variant: "outline",
-            size: "lg",
-            className: "min-h-11 px-4",
-          })}
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "min-h-11 gap-2 px-4",
+            discordButton,
+          )}
         >
+          <DiscordIcon className="size-4" />
           Discord
         </a>
       </div>

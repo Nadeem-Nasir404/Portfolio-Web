@@ -3,10 +3,9 @@
  * partners, links, the referral code, stats, timeline, and tier list.
  *
  * Canonical figures. If you change one, search this file for the old wording:
- * - Trading: about 3 years, started around 2023
- * - Community: 700+ traders in The Alpha Lab
+ * - Trading: 4+ years
+ * - Community: 1000+ members on Discord
  * - X followers: ~1.6K, blue verified, @NadTrades_
- * - Location: Multan, Pakistan
  * - Code: NADXBT on most firms.
  * - Partner firms: 11. Public buyer perks only.
  * - Affiliate work: late September 2026
@@ -27,12 +26,11 @@ export const site = {
   brand: "The Alpha Lab",
   handle: "NadTrades_",
   xUserId: "1179055602074558466",
-  location: "Multan, Pakistan",
   verified: true,
   followersLabel: "~1.6K",
-  yearsTrading: "3",
-  yearsTradingPhrase: "about three years",
-  communityLabel: "700+",
+  yearsTrading: "4+",
+  yearsTradingPhrase: "4+ years",
+  communityLabel: "1000+",
   referralCode: "NADXBT",
   contentUpdated: "2026-12-14",
   year: "2026",
@@ -110,17 +108,17 @@ export const markets = [
 export const timeline = [
   {
     id: "start",
-    when: "Around 2023",
+    when: "4+ years ago",
     title: "Started trading",
     detail:
-      "About three years in. Crypto, NQ, and gold, read through order flow, auction market theory, and VWAP / value area.",
+      "Over four years in. Crypto, NQ, and gold, read through order flow, auction market theory, and VWAP / value area.",
   },
   {
     id: "lab",
     when: "Founded",
     title: "The Alpha Lab",
     detail:
-      "A trading community that has grown to 700+ traders. The Discord is free.",
+      "A trading community that has grown to 1000+ traders. The Discord is free.",
   },
   {
     id: "affiliate",
@@ -443,7 +441,7 @@ export const labOfferings = [
   },
   {
     id: "size",
-    title: "700+ traders",
+    title: "1000+ traders",
     detail: "The Alpha Lab is the trading community, and joining it is free.",
   },
   {
@@ -471,7 +469,7 @@ export const faq = [
     id: "who",
     question: "Who runs it?",
     answer:
-      "I do. I'm Nadeem Nasir (Nad, or NadXBT), based in Multan, Pakistan. Reach me on X at @NadTrades_.",
+      "I do. I'm Nadeem Nasir (Nad, or NadXBT). Reach me on X at @NadTrades_.",
   },
   {
     id: "about",
@@ -482,7 +480,7 @@ export const faq = [
   {
     id: "size",
     question: "How big is it?",
-    answer: "700+ traders.",
+    answer: "1000+ traders.",
   },
   {
     id: "code",

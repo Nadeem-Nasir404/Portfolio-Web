@@ -227,7 +227,7 @@ export const firmRules: FirmRules[] = [
       method: c("USDC or USDT, Rise, Skrill, bank in 8 African countries. Chain not stated", goat.payouts),
       target: c("10%", goat.rules, 10),
       split: c("80% (90% paid add-on)", goat.plans, 80),
-      daily: c("3% of balance, resets 5 PM EST (3 AM PKT)", goat.rules, 3),
+      daily: c("3% of balance, resets 5 PM EST", goat.rules, 3),
       drawdown: c("6% static", goat.rules, 6),
       leverage: c("BTC, ETH 10x, SOL 5x with boost (8x, 8x, 3x without). Most others 2x", goat.rules),
       news: c("News allowed with a 1% profit cap near red news. Weekend rule not stated", goat.rules),

@@ -1,6 +1,8 @@
 import Link from "next/link"
 
 import { Container } from "@/components/container"
+import { DiscordIcon, discordButton } from "@/components/discord-icon"
+import { cn } from "@/lib/utils"
 import { Spotlight } from "@/components/fx/spotlight"
 import { Ticker } from "@/components/fx/ticker"
 import { Hero } from "@/components/hero"
@@ -16,7 +18,7 @@ export const metadata = {
   ...createMetadata({
     title: "NadXBT — Onchain perps and prop firms",
     description:
-      "NadXBT lists public perks for 11 prop firms. Code NADXBT. Founder of The Alpha Lab, 700+ traders.",
+      "NadXBT lists public perks for 11 prop firms. Code NADXBT. Founder of The Alpha Lab, 1000+ traders.",
     path: "/",
   }),
   title: {
@@ -28,7 +30,7 @@ export default function HomePage() {
   const sTier = tiers.find((tier) => tier.id === "S")
   const hypernova = sTier?.firms[0]
 
-  const ordered = sortByDiscount(firms)
+  const ordered = sortByDiscount(firms).slice(0, 6)
 
   return (
     <>
@@ -57,7 +59,7 @@ export default function HomePage() {
               {
                 n: "02",
                 title: "Pick a firm",
-                body: `All ${firms.length} firms, biggest public discount first.`,
+                body: "Start with the biggest public discounts.",
                 href: "#featured",
                 cta: "See the firms",
                 external: false,
@@ -104,9 +106,9 @@ export default function HomePage() {
 
       <section id="featured" className="scroll-mt-24 py-16 md:py-24">
         <Container className="flex flex-col gap-8">
-          <SectionHeading eyebrow="Firms" title="Every partner, same card.">
+          <SectionHeading eyebrow="Firms" title="Six firms to start with.">
             Public perks only. {site.referralCode} where a firm publishes that
-            code. Largest published discount first. Filters live on Deals.
+            code. Largest published discount first.
           </SectionHeading>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {ordered.map((firm) => (
@@ -117,9 +119,9 @@ export default function HomePage() {
           </ul>
           <Link
             href="/deals"
-            className={buttonVariants({ variant: "outline", className: "w-fit" })}
+            className={buttonVariants({ variant: "outline", size: "lg", className: "min-h-11 self-center px-6" })}
           >
-            View all deals
+            See all {firms.length} firms
           </Link>
         </Container>
       </section>
@@ -143,11 +145,13 @@ export default function HomePage() {
                   href={links.discord}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={buttonVariants({
-                    size: "lg",
-                    className: "min-h-11 px-4",
-                  })}
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    "min-h-12 gap-2 px-6 text-base",
+                    discordButton,
+                  )}
                 >
+                  <DiscordIcon className="size-5" />
                   Join the Discord
                 </a>
                 <Link

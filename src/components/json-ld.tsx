@@ -12,10 +12,6 @@ export function JsonLd() {
         alternateName: [site.shortName, site.name, `${site.name}${site.emoji}`],
         url,
         image: `${url}/avatar.jpg`,
-        homeLocation: {
-          "@type": "Place",
-          name: site.location,
-        },
         sameAs: [links.x],
         description: site.bio,
       },

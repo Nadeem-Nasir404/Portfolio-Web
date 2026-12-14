@@ -14,14 +14,13 @@ import {
 export const metadata: Metadata = createMetadata({
   title: "About",
   description:
-    "Nadeem Nasir, known as NadXBT, trades from Multan with order flow, auction market theory, and VWAP. Founder of The Alpha Lab.",
+    "Nadeem Nasir, known as NadXBT, trades with order flow, auction market theory, and VWAP. Founder of The Alpha Lab.",
   path: "/about",
 })
 
 const facts = [
   { label: "Name", value: site.legalName },
   { label: "Also", value: `${site.shortName} · ${site.name}${site.emoji}` },
-  { label: "Based in", value: site.location },
   { label: "X", value: `@${site.handle}` },
   { label: "Trading", value: site.yearsTradingPhrase },
   { label: "Community", value: `${site.communityLabel} in ${site.brand}` },
@@ -31,7 +30,7 @@ export default function AboutPage() {
   return (
     <Container className="pb-20">
       <PageHeader eyebrow="About" title="The person behind the code.">
-        {site.legalName}, from {site.location}. Trader, founder of {site.brand},
+        {site.legalName}. Trader, founder of {site.brand},
         and a prop firm affiliate since late September 2026.
       </PageHeader>
 
@@ -40,15 +39,14 @@ export default function AboutPage() {
           <p>
             I&apos;m {site.legalName}. Online I&apos;m {site.shortName}, or{" "}
             {site.name}
-            {site.emoji}. I live in {site.location}.
+            {site.emoji}.
           </p>
           <p>
             On X I&apos;m @{site.handle}, blue verified, with {site.followersLabel}{" "}
             followers. The bio is short on purpose: {site.bio}
           </p>
           <p>
-            I&apos;ve been trading for {site.yearsTradingPhrase}, since around
-            2023. The work is order flow, auction market theory, and VWAP /
+            I&apos;ve been trading for {site.yearsTradingPhrase}. The work is order flow, auction market theory, and VWAP /
             value area. The markets are crypto, NQ, and gold.
           </p>
           <p>
