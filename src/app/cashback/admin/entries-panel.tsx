@@ -110,12 +110,12 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
   const missing = missingOf(e)
   return (
     <Card size="sm" className="h-full">
-      <CardContent className="flex gap-3">
+      <CardContent className="flex flex-col gap-3 sm:flex-row">
         <a
           href={receipt}
           target="_blank"
           rel="noreferrer"
-          className="block size-24 shrink-0 overflow-hidden rounded-lg border bg-muted sm:size-28"
+          className="block h-32 w-full shrink-0 overflow-hidden rounded-lg border bg-muted sm:size-28"
           aria-label={`Open receipt from ${e.buyerName}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
@@ -124,7 +124,7 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 truncate font-medium">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium [overflow-wrap:anywhere]">
                 {e.firm ? <FirmMark name={e.firm} className="size-6 rounded-md text-[9px]" /> : null}
                 {e.buyerName} · {e.firm || "Firm unknown"}
               </p>
@@ -133,7 +133,7 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
                 · <span className="font-mono">{e.orderId ? `#${e.orderId}` : "no order ID"}</span>
               </p>
             </div>
-            <StatusBadge status={e.status} />
+            <StatusBadge status={e.status} className="shrink-0" />
           </div>
           <p className="text-sm">
             {e.amountPaidCents > 0 ? (
@@ -141,7 +141,7 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
                 Paid <span className="font-medium">{formatUsd(e.amountPaidCents)}</span>
               </>
             ) : (
-              <span className="text-amber-300">Amount needed</span>
+              <span className="text-amber-700 dark:text-amber-300">Amount needed</span>
             )}
             <span className="text-muted-foreground">
               {" "}
@@ -153,7 +153,7 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
             {e.paidAt ? ` · paid ${new Date(e.paidAt).toLocaleDateString()}` : ""}
           </p>
           <ReadFlags aiRead={e.aiRead} buyerEdits={e.buyerEdits} missing={missing} />
-          {!e.paidAt ? <EditDetails entry={e} startOpen={missing.length > 0 && e.status === "pending"} /> : null}
+          {!e.paidAt ? <EditDetails entry={e} missing={missing.length > 0} /> : null}
           <form action={updateEntryAction} className="flex flex-wrap gap-1.5">
             <input type="hidden" name="id" value={e.id} />
             {e.status !== "approved" ? (

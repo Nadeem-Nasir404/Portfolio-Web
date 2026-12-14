@@ -91,7 +91,7 @@ export function ReadFlags({
             className={cn(
               "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] [&_svg]:size-3",
               c.tone === "good" && "border-primary/40 bg-primary/10 text-primary",
-              c.tone === "warn" && "border-amber-400/40 bg-amber-400/10 text-amber-300",
+              c.tone === "warn" && "border-amber-500/50 bg-amber-400/15 text-amber-700 dark:text-amber-300",
               c.tone === "bad" && "border-destructive/50 bg-destructive/15 text-destructive",
               c.tone === "muted" && "text-muted-foreground",
             )}
@@ -102,7 +102,7 @@ export function ReadFlags({
         ))}
       </div>
       {edits.length ? (
-        <ul className="flex flex-col gap-0.5 text-xs text-amber-300">
+        <ul className="flex flex-col gap-0.5 text-xs text-amber-700 dark:text-amber-300">
           {edits.map(([field, read]) => (
             <li key={field} className="flex items-start gap-1">
               <AlertTriangleIcon className="mt-px size-3 shrink-0" aria-hidden />
@@ -127,18 +127,22 @@ type Details = {
 
 const money = (cents: number) => (cents > 0 ? (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2) : "")
 
-/** Inline form to correct or fill in an entry's details. Opens by itself when something is missing. */
-export function EditDetails({ entry, startOpen }: { entry: Details; startOpen: boolean }) {
-  const [open, setOpen] = useState(startOpen)
+/** Inline form to correct or fill in an entry's details. */
+export function EditDetails({ entry, missing }: { entry: Details; missing: boolean }) {
+  const [open, setOpen] = useState(false)
   const [state, action, pending] = useActionState<FormState, FormData>(updateEntryDetailsAction, { status: "idle" })
   const errors = state.status === "error" ? (state.fields ?? {}) : {}
 
   if (!open) {
-    return (
+    return missing ? (
+      <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} className="self-start">
+        <PencilIcon aria-hidden /> Add missing details
+      </Button>
+    ) : (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1 self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        className="flex min-h-8 items-center gap-1 self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
       >
         <PencilIcon className="size-3" aria-hidden /> Edit details
       </button>
@@ -154,24 +158,34 @@ export function EditDetails({ entry, startOpen }: { entry: Details; startOpen: b
           <option key={f.id} value={f.name} />
         ))}
       </datalist>
-      <div className="grid grid-cols-2 gap-2">
-        <Small label="Firm" error={errors.firm} className="col-span-2">
-          <Input name="firm" list={listId} defaultValue={entry.firm} className="h-9" />
+      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+        <Small label="Firm" error={errors.firm} className="min-[420px]:col-span-2">
+          <Input name="firm" list={listId} defaultValue={entry.firm} className="h-10 w-full min-w-0" />
         </Small>
         <Small label="Date" error={errors.purchaseDate}>
-          <Input name="purchaseDate" type="date" defaultValue={entry.purchaseDate} className="h-9" />
+          <Input name="purchaseDate" type="date" defaultValue={entry.purchaseDate} className="h-10 w-full min-w-0" />
         </Small>
         <Small label="Order ID" error={errors.orderId}>
-          <Input name="orderId" defaultValue={entry.orderId} className="h-9 font-mono" />
+          <Input name="orderId" defaultValue={entry.orderId} className="h-10 w-full min-w-0 font-mono" />
         </Small>
         <Small label="Account size ($)" error={errors.accountSize}>
-          <Input name="accountSize" inputMode="decimal" defaultValue={money(entry.accountSizeCents)} className="h-9" />
+          <Input
+            name="accountSize"
+            inputMode="decimal"
+            defaultValue={money(entry.accountSizeCents)}
+            className="h-10 w-full min-w-0"
+          />
         </Small>
         <Small label="Amount paid ($)" error={errors.amountPaid}>
-          <Input name="amountPaid" inputMode="decimal" defaultValue={money(entry.amountPaidCents)} className="h-9" />
+          <Input
+            name="amountPaid"
+            inputMode="decimal"
+            defaultValue={money(entry.amountPaidCents)}
+            className="h-10 w-full min-w-0"
+          />
         </Small>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null} Save details
         </Button>
@@ -197,7 +211,7 @@ function Small({
   children: React.ReactNode
 }) {
   return (
-    <label className={cn("flex flex-col gap-1 text-xs", className)}>
+    <label className={cn("flex min-w-0 flex-col gap-1 text-xs", className)}>
       <span className="text-muted-foreground">{label}</span>
       {children}
       {error ? <span className="text-destructive">{error}</span> : null}

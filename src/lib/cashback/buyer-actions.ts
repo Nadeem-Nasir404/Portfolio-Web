@@ -243,6 +243,10 @@ export async function submitEntry(_prev: SubmitState, formData: FormData): Promi
   }
 
   const restage = () => saveStagedRead({ ...staged, buyerId: buyer.id })
+  if (!(final.amountPaidCents > 0)) {
+    await restage()
+    return fail("Enter the amount you paid.", { amountPaid: "Enter the amount paid" })
+  }
   if (final.firm && final.orderId && (await orderExists(final.firm, final.orderId))) {
     await restage()
     return fail("That order was already submitted.", {
