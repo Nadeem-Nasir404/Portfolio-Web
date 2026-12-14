@@ -5,8 +5,11 @@ const usd = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 })
 
+const usdCents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 })
+
+/** Whole dollars print without decimals; anything else always shows two ($19.90, not $19.9). */
 export function formatUsd(cents: number) {
-  return usd.format(cents / 100)
+  return (cents % 100 === 0 ? usd : usdCents).format(cents / 100)
 }
 
 export function formatRate(bp: number) {

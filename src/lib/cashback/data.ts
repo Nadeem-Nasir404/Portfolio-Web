@@ -2,6 +2,7 @@ import "server-only"
 
 import { currentBuyerId } from "./auth"
 import { db } from "./db"
+import type { ReceiptRead } from "./receipt-reader"
 import { rateEntries, summarize, type EntryStatus, type RateSettings } from "./rates"
 
 export type BuyerStatus = "pending" | "active" | "disabled"
@@ -14,10 +15,22 @@ export type Buyer = {
   createdAt: string
 }
 
-type BuyerRow = { id: string; name: string; email: string; status: BuyerStatus; created_at: Date }
+type BuyerRow = {
+  id: string
+  name: string
+  email: string
+  status: BuyerStatus
+  created_at: Date
+}
 
 function toBuyer(r: BuyerRow): Buyer {
-  return { id: r.id, name: r.name, email: r.email, status: r.status, createdAt: r.created_at.toISOString() }
+  return {
+    id: r.id,
+    name: r.name,
+    email: r.email,
+    status: r.status,
+    createdAt: r.created_at.toISOString(),
+  }
 }
 
 export type Entry = {
@@ -34,6 +47,21 @@ export type Entry = {
   reviewedAt: string | null
   paidAt: string | null
   createdAt: string
+  aiRead: ReceiptRead | null
+  /** Fields the buyer changed from what the AI read, with the AI's value. */
+  buyerEdits: BuyerEdits | null
+}
+
+export type EditableField = "firm" | "accountSizeCents" | "amountPaidCents" | "orderId" | "purchaseDate"
+export type BuyerEdits = Partial<Record<EditableField, string | number | null>>
+
+/** An entry needs these before it can be approved. */
+export function missingDetails(e: Pick<Entry, "firm" | "amountPaidCents" | "orderId">) {
+  const missing: string[] = []
+  if (!e.firm) missing.push("firm")
+  if (!(e.amountPaidCents > 0)) missing.push("amount paid")
+  if (!e.orderId) missing.push("order ID")
+  return missing
 }
 
 type EntryRow = {
@@ -50,6 +78,8 @@ type EntryRow = {
   reviewed_at: Date | null
   paid_at: Date | null
   created_at: Date
+  ai_read: ReceiptRead | null
+  buyer_edits: BuyerEdits | null
 }
 
 function toEntry(r: EntryRow): Entry {
@@ -67,17 +97,24 @@ function toEntry(r: EntryRow): Entry {
     reviewedAt: r.reviewed_at?.toISOString() ?? null,
     paidAt: r.paid_at?.toISOString() ?? null,
     createdAt: r.created_at.toISOString(),
+    aiRead: r.ai_read,
+    buyerEdits: r.buyer_edits,
   }
 }
 
 const entryColumns = `id, buyer_id, purchase_date::text as purchase_date, firm,
   account_size_cents::text as account_size_cents, amount_paid_cents::text as amount_paid_cents,
-  order_id, receipt_path, receipt_type, status, reviewed_at, paid_at, created_at`
+  order_id, receipt_path, receipt_type, status, reviewed_at, paid_at, created_at, ai_read, buyer_edits`
 
 export async function getSettings(): Promise<RateSettings & { updatedAt: string }> {
   const sql = await db()
   const [row] = await sql<
-    { base_rate_bp: number; upgraded_rate_bp: number; threshold_cents: string; updated_at: Date }[]
+    {
+      base_rate_bp: number
+      upgraded_rate_bp: number
+      threshold_cents: string
+      updated_at: Date
+    }[]
   >`select base_rate_bp, upgraded_rate_bp, threshold_cents::text, updated_at from cb_settings where id = 1`
   return {
     baseRateBp: row.base_rate_bp,
@@ -164,10 +201,7 @@ export async function resetPassword(tokenHash: string, passwordHash: string) {
 
 export async function listEntriesForBuyer(buyerId: string): Promise<Entry[]> {
   const sql = await db()
-  const rows = await sql.unsafe<EntryRow[]>(
-    `select ${entryColumns} from cb_entries where buyer_id = $1`,
-    [buyerId],
-  )
+  const rows = await sql.unsafe<EntryRow[]>(`select ${entryColumns} from cb_entries where buyer_id = $1`, [buyerId])
   return rows.map(toEntry)
 }
 
@@ -210,14 +244,94 @@ export async function insertEntry(e: {
   orderId: string
   receiptPath: string
   receiptType: string
+  aiRead: ReceiptRead | null
+  buyerEdits: BuyerEdits | null
 }) {
   const sql = await db()
   await sql`
     insert into cb_entries (id, buyer_id, purchase_date, firm, account_size_cents, amount_paid_cents,
-      order_id, receipt_path, receipt_type)
+      order_id, receipt_path, receipt_type, ai_read, buyer_edits)
     values (${e.id}, ${e.buyerId}, ${e.purchaseDate}, ${e.firm}, ${e.accountSizeCents}, ${e.amountPaidCents},
-      ${e.orderId}, ${e.receiptPath}, ${e.receiptType})
+      ${e.orderId}, ${e.receiptPath}, ${e.receiptType},
+      ${e.aiRead ? sql.json(e.aiRead) : null}, ${e.buyerEdits ? sql.json(e.buyerEdits) : null})
   `
+}
+
+/** Admin correction of an entry's details. */
+export async function updateEntryDetails(
+  id: string,
+  d: {
+    purchaseDate: string
+    firm: string
+    accountSizeCents: number
+    amountPaidCents: number
+    orderId: string
+  },
+) {
+  const sql = await db()
+  await sql`
+    update cb_entries set purchase_date = ${d.purchaseDate}, firm = ${d.firm},
+      account_size_cents = ${d.accountSizeCents}, amount_paid_cents = ${d.amountPaidCents}, order_id = ${d.orderId}
+    where id = ${id}
+  `
+}
+
+export async function orderExistsExcept(firm: string, orderId: string, exceptId: string) {
+  if (!firm || !orderId) return false
+  const sql = await db()
+  const rows = await sql`
+    select 1 from cb_entries
+    where lower(firm) = lower(${firm}) and lower(order_id) = lower(${orderId}) and id <> ${exceptId}
+  `
+  return rows.length > 0
+}
+
+export type StagedRead = {
+  id: string
+  receiptPath: string
+  receiptType: string
+  aiRead: ReceiptRead | null
+}
+
+export async function saveStagedRead(r: StagedRead & { buyerId: string }) {
+  const sql = await db()
+  await sql`
+    insert into cb_receipt_reads (id, buyer_id, receipt_path, receipt_type, ai_read)
+    values (${r.id}, ${r.buyerId}, ${r.receiptPath}, ${r.receiptType}, ${r.aiRead ? sql.json(r.aiRead) : null})
+  `
+}
+
+export async function takeStagedRead(id: string, buyerId: string): Promise<StagedRead | null> {
+  const sql = await db()
+  const [row] = await sql<
+    {
+      id: string
+      receipt_path: string
+      receipt_type: string
+      ai_read: ReceiptRead | null
+    }[]
+  >`
+    delete from cb_receipt_reads where id = ${id} and buyer_id = ${buyerId}
+    returning id, receipt_path, receipt_type, ai_read
+  `
+  return row
+    ? {
+        id: row.id,
+        receiptPath: row.receipt_path,
+        receiptType: row.receipt_type,
+        aiRead: row.ai_read,
+      }
+    : null
+}
+
+/** Removes reads older than a day that were never submitted, and returns their files to delete. */
+export async function takeStaleReads(buyerId: string) {
+  const sql = await db()
+  const rows = await sql<{ receipt_path: string }[]>`
+    delete from cb_receipt_reads where buyer_id = ${buyerId} and created_at < now() - interval '1 day'
+    returning receipt_path
+  `
+  return rows.map((r) => r.receipt_path)
 }
 
 export async function setEntryStatus(id: string, status: EntryStatus) {
@@ -265,7 +379,10 @@ export async function adminLedger() {
   }
   rated.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
   return {
-    entries: rated.map((e) => ({ ...e, buyerName: buyerNames.get(e.buyerId) ?? "Unknown" })),
+    entries: rated.map((e) => ({
+      ...e,
+      buyerName: buyerNames.get(e.buyerId) ?? "Unknown",
+    })),
     buyers,
     totals,
     settings,

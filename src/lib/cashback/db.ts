@@ -60,7 +60,22 @@ create table if not exists cb_entries (
   created_at timestamptz not null default now()
 );
 create index if not exists cb_entries_buyer_idx on cb_entries (buyer_id, purchase_date, created_at);
-create unique index if not exists cb_entries_order_idx on cb_entries (lower(firm), lower(order_id));
+-- Order IDs are unique per firm. Receipts we could not read store '' until the admin fills them in.
+drop index if exists cb_entries_order_idx;
+create unique index if not exists cb_entries_order_key on cb_entries (lower(firm), lower(order_id))
+  where firm <> '' and order_id <> '';
+alter table cb_entries add column if not exists ai_read jsonb;
+alter table cb_entries add column if not exists buyer_edits jsonb;
+
+-- Receipts read by the AI but not submitted yet. Cleared on submit or after a day.
+create table if not exists cb_receipt_reads (
+  id uuid primary key,
+  buyer_id uuid not null references cb_buyers(id) on delete cascade,
+  receipt_path text not null,
+  receipt_type text not null,
+  ai_read jsonb,
+  created_at timestamptz not null default now()
+);
 
 create table if not exists cb_settings (
   id int primary key default 1 check (id = 1),

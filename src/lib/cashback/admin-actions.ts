@@ -6,12 +6,26 @@ import { z } from "zod"
 import { adminLogin, adminLogout, endAllBuyerSessions, randomToken, requireAdmin, sha256 } from "./auth"
 import type { AuthState } from "./buyer-actions"
 import { buyerRules } from "./config"
-import { setBuyerStatus, setEntryPaid, setEntryStatus, setResetToken, updateSettings } from "./data"
-import { firstErrors, settingsFields, uuid } from "./schemas"
+import {
+  getEntry,
+  missingDetails,
+  orderExistsExcept,
+  setBuyerStatus,
+  setEntryPaid,
+  setEntryStatus,
+  setResetToken,
+  updateEntryDetails,
+  updateSettings,
+} from "./data"
+import { entryFields, firstErrors, settingsFields, uuid } from "./schemas"
 
 export type FormState =
   | { status: "idle" }
-  | { status: "error"; message: string; fields?: Partial<Record<string, string>> }
+  | {
+      status: "error"
+      message: string
+      fields?: Partial<Record<string, string>>
+    }
   | { status: "success"; message: string; token?: string; at: number }
 
 export async function adminLoginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -35,11 +49,18 @@ const entryAction = z.object({
 
 export async function updateEntryAction(formData: FormData) {
   await requireAdmin()
-  const parsed = entryAction.parse({ id: formData.get("id"), action: formData.get("action") })
+  const parsed = entryAction.parse({
+    id: formData.get("id"),
+    action: formData.get("action"),
+  })
   switch (parsed.action) {
-    case "approve":
+    case "approve": {
+      // Approving needs the firm, amount and order ID, read or filled in.
+      const entry = await getEntry(parsed.id)
+      if (!entry || missingDetails(entry).length) return
       await setEntryStatus(parsed.id, "approved")
       break
+    }
     case "reject":
       await setEntryStatus(parsed.id, "rejected")
       break
@@ -56,11 +77,54 @@ export async function updateEntryAction(formData: FormData) {
   refresh()
 }
 
-const buyerAction = z.object({ id: uuid, action: z.enum(["approve", "disable", "enable"]) })
+/** Fix or fill in the details the AI read from a receipt. */
+export async function updateEntryDetailsAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin()
+  const id = uuid.safeParse(formData.get("id"))
+  if (!id.success) return { status: "error", message: "That entry no longer exists." }
+  const parsed = entryFields.safeParse({
+    purchaseDate: formData.get("purchaseDate") ?? "",
+    firm: formData.get("firm") ?? "",
+    accountSize: formData.get("accountSize") ?? "",
+    amountPaid: formData.get("amountPaid") ?? "",
+    orderId: formData.get("orderId") ?? "",
+  })
+  if (!parsed.success)
+    return {
+      status: "error",
+      message: "Check the highlighted fields.",
+      fields: firstErrors(parsed.error),
+    }
+  const d = parsed.data
+  if (await orderExistsExcept(d.firm, d.orderId, id.data)) {
+    return {
+      status: "error",
+      message: "Another entry already has that order ID.",
+      fields: { orderId: "Already used" },
+    }
+  }
+  await updateEntryDetails(id.data, {
+    purchaseDate: d.purchaseDate,
+    firm: d.firm,
+    accountSizeCents: d.accountSize,
+    amountPaidCents: d.amountPaid,
+    orderId: d.orderId,
+  })
+  refresh()
+  return { status: "success", message: "Saved.", at: Date.now() }
+}
+
+const buyerAction = z.object({
+  id: uuid,
+  action: z.enum(["approve", "disable", "enable"]),
+})
 
 export async function updateBuyerAction(formData: FormData) {
   await requireAdmin()
-  const parsed = buyerAction.parse({ id: formData.get("id"), action: formData.get("action") })
+  const parsed = buyerAction.parse({
+    id: formData.get("id"),
+    action: formData.get("action"),
+  })
   if (parsed.action === "disable") {
     await setBuyerStatus(parsed.id, "disabled")
     await endAllBuyerSessions(parsed.id)
@@ -93,9 +157,17 @@ export async function updateSettingsAction(_prev: FormState, formData: FormData)
     threshold: formData.get("threshold") ?? "",
   })
   if (!parsed.success) {
-    return { status: "error", message: "Check the values.", fields: firstErrors(parsed.error) }
+    return {
+      status: "error",
+      message: "Check the values.",
+      fields: firstErrors(parsed.error),
+    }
   }
   await updateSettings(parsed.data)
   refresh()
-  return { status: "success", message: "Saved. Every rate is recalculated from the new values.", at: Date.now() }
+  return {
+    status: "success",
+    message: "Saved. Every rate is recalculated from the new values.",
+    at: Date.now(),
+  }
 }

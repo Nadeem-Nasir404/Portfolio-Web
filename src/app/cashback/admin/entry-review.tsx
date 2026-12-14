@@ -1,0 +1,206 @@
+"use client"
+
+import { AlertTriangleIcon, CheckCircle2Icon, Loader2Icon, PencilIcon, SparklesIcon, XCircleIcon } from "lucide-react"
+import { useActionState, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { firms } from "@/content/site"
+import { updateEntryDetailsAction, type FormState } from "@/lib/cashback/admin-actions"
+import type { BuyerEdits, EditableField } from "@/lib/cashback/data"
+import { formatDate, formatUsd } from "@/lib/cashback/format"
+import type { ReceiptRead } from "@/lib/cashback/receipt-reader"
+import { cn } from "@/lib/utils"
+
+const CODE = "NADXBT"
+
+const labels: Record<EditableField, string> = {
+  firm: "firm",
+  accountSizeCents: "account size",
+  amountPaidCents: "amount",
+  orderId: "order ID",
+  purchaseDate: "date",
+}
+
+function show(field: EditableField, value: string | number | null) {
+  if (value === null || value === "") return "nothing"
+  if (field === "accountSizeCents" || field === "amountPaidCents") return formatUsd(Number(value))
+  if (field === "purchaseDate") return formatDate(String(value))
+  return String(value)
+}
+
+/** Flags from the AI read: how it went, the referral code, and fields the buyer changed. */
+export function ReadFlags({
+  aiRead,
+  buyerEdits,
+  missing,
+}: {
+  aiRead: ReceiptRead | null
+  buyerEdits: BuyerEdits | null
+  missing: string[]
+}) {
+  const chips: {
+    tone: "good" | "warn" | "bad" | "muted"
+    icon: React.ReactNode
+    text: string
+  }[] = []
+  if (!aiRead) chips.push({ tone: "muted", icon: null, text: "Entered by hand" })
+  else if (aiRead.status === "read") chips.push({ tone: "good", icon: <SparklesIcon />, text: "Read by AI" })
+  else if (aiRead.status === "failed")
+    chips.push({
+      tone: "warn",
+      icon: <AlertTriangleIcon />,
+      text: "AI couldn't read it",
+    })
+  else chips.push({ tone: "muted", icon: null, text: "AI reading off" })
+
+  if (aiRead?.status === "read") {
+    if (aiRead.codeSeen)
+      chips.push({
+        tone: "good",
+        icon: <CheckCircle2Icon />,
+        text: `${CODE} on receipt`,
+      })
+    else if (aiRead.codeOnReceipt)
+      chips.push({
+        tone: "bad",
+        icon: <XCircleIcon />,
+        text: `Code ${aiRead.codeOnReceipt}, not ${CODE}`,
+      })
+    else
+      chips.push({
+        tone: "warn",
+        icon: <AlertTriangleIcon />,
+        text: `${CODE} not seen`,
+      })
+  }
+  if (missing.length)
+    chips.push({
+      tone: "warn",
+      icon: <AlertTriangleIcon />,
+      text: `Needs ${missing.join(", ")}`,
+    })
+
+  const edits = Object.entries(buyerEdits ?? {}) as [EditableField, string | number | null][]
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
+        {chips.map((c) => (
+          <span
+            key={c.text}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] [&_svg]:size-3",
+              c.tone === "good" && "border-primary/40 bg-primary/10 text-primary",
+              c.tone === "warn" && "border-amber-400/40 bg-amber-400/10 text-amber-300",
+              c.tone === "bad" && "border-destructive/50 bg-destructive/15 text-destructive",
+              c.tone === "muted" && "text-muted-foreground",
+            )}
+          >
+            {c.icon}
+            {c.text}
+          </span>
+        ))}
+      </div>
+      {edits.length ? (
+        <ul className="flex flex-col gap-0.5 text-xs text-amber-300">
+          {edits.map(([field, read]) => (
+            <li key={field} className="flex items-start gap-1">
+              <AlertTriangleIcon className="mt-px size-3 shrink-0" aria-hidden />
+              Buyer changed the {labels[field]}. Receipt said {show(field, read)}.
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {aiRead?.note ? <p className="text-xs text-muted-foreground">AI note: {aiRead.note}</p> : null}
+    </div>
+  )
+}
+
+type Details = {
+  id: string
+  purchaseDate: string
+  firm: string
+  accountSizeCents: number
+  amountPaidCents: number
+  orderId: string
+}
+
+const money = (cents: number) => (cents > 0 ? (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2) : "")
+
+/** Inline form to correct or fill in an entry's details. Opens by itself when something is missing. */
+export function EditDetails({ entry, startOpen }: { entry: Details; startOpen: boolean }) {
+  const [open, setOpen] = useState(startOpen)
+  const [state, action, pending] = useActionState<FormState, FormData>(updateEntryDetailsAction, { status: "idle" })
+  const errors = state.status === "error" ? (state.fields ?? {}) : {}
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-1 self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      >
+        <PencilIcon className="size-3" aria-hidden /> Edit details
+      </button>
+    )
+  }
+
+  const listId = `firms-${entry.id}`
+  return (
+    <form action={action} className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5">
+      <input type="hidden" name="id" value={entry.id} />
+      <datalist id={listId}>
+        {firms.map((f) => (
+          <option key={f.id} value={f.name} />
+        ))}
+      </datalist>
+      <div className="grid grid-cols-2 gap-2">
+        <Small label="Firm" error={errors.firm} className="col-span-2">
+          <Input name="firm" list={listId} defaultValue={entry.firm} className="h-9" />
+        </Small>
+        <Small label="Date" error={errors.purchaseDate}>
+          <Input name="purchaseDate" type="date" defaultValue={entry.purchaseDate} className="h-9" />
+        </Small>
+        <Small label="Order ID" error={errors.orderId}>
+          <Input name="orderId" defaultValue={entry.orderId} className="h-9 font-mono" />
+        </Small>
+        <Small label="Account size ($)" error={errors.accountSize}>
+          <Input name="accountSize" inputMode="decimal" defaultValue={money(entry.accountSizeCents)} className="h-9" />
+        </Small>
+        <Small label="Amount paid ($)" error={errors.amountPaid}>
+          <Input name="amountPaid" inputMode="decimal" defaultValue={money(entry.amountPaidCents)} className="h-9" />
+        </Small>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : null} Save details
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+          Close
+        </Button>
+        {state.status === "error" ? <span className="text-xs text-destructive">{state.message}</span> : null}
+        {state.status === "success" ? <span className="text-xs text-primary">Saved</span> : null}
+      </div>
+    </form>
+  )
+}
+
+function Small({
+  label,
+  error,
+  className,
+  children,
+}: {
+  label: string
+  error?: string
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <label className={cn("flex flex-col gap-1 text-xs", className)}>
+      <span className="text-muted-foreground">{label}</span>
+      {children}
+      {error ? <span className="text-destructive">{error}</span> : null}
+    </label>
+  )
+}

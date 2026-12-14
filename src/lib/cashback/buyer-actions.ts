@@ -4,15 +4,7 @@ import { randomUUID } from "node:crypto"
 import { refresh } from "next/cache"
 import { redirect } from "next/navigation"
 
-import {
-  buyerLogout,
-  endAllBuyerSessions,
-  hashPassword,
-  ipKey,
-  sha256,
-  startBuyerSession,
-  verifyOrDummy,
-} from "./auth"
+import { buyerLogout, endAllBuyerSessions, hashPassword, ipKey, sha256, startBuyerSession, verifyOrDummy } from "./auth"
 import { buyerRules, uploadRules } from "./config"
 import {
   countRecentEntries,
@@ -22,13 +14,25 @@ import {
   insertEntry,
   orderExists,
   resetPassword,
+  saveStagedRead,
+  takeStagedRead,
+  takeStaleReads,
+  type BuyerEdits,
+  type EditableField,
 } from "./data"
 import { recordHit, underLimit } from "./db"
 import { cleanReceipt, extensionFor, ReceiptError } from "./image"
-import { entryFields, firstErrors, loginFields, resetFields, signupFields, type EntryFieldErrors } from "./schemas"
+import { readReceipt, type ReceiptRead } from "./receipt-reader"
+import { firstErrors, loginFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
 import { deleteFile, readFileBytes, saveFile, storageMode } from "./storage"
 
-export type AuthState = { status: "idle" } | { status: "error"; message: string; fields: Partial<Record<string, string>> }
+export type AuthState =
+  | { status: "idle" }
+  | {
+      status: "error"
+      message: string
+      fields: Partial<Record<string, string>>
+    }
 
 function authFail(message: string, fields: Partial<Record<string, string>> = {}): AuthState {
   return { status: "error", message, fields }
@@ -51,7 +55,9 @@ export async function signupAction(_prev: AuthState, formData: FormData): Promis
 
   const id = await createBuyer(parsed.data.name, parsed.data.email, await hashPassword(parsed.data.password))
   if (!id) {
-    return authFail("That email already has an account. Sign in instead.", { email: "Already registered" })
+    return authFail("That email already has an account. Sign in instead.", {
+      email: "Already registered",
+    })
   }
   await startBuyerSession(id)
   redirect("/cashback")
@@ -114,27 +120,31 @@ function fail(message: string, fields: EntryFieldErrors = {}): SubmitState {
   return { status: "error", message, fields }
 }
 
-export async function submitEntry(_prev: SubmitState, formData: FormData): Promise<SubmitState> {
+export type ReadState = { status: "error"; message: string } | { status: "read"; readId: string; read: ReceiptRead }
+
+/**
+ * Step 1: take the uploaded receipt, strip its metadata, store it, and read it with AI.
+ * The result is kept server-side so the submit step can't fake what the AI read.
+ */
+export async function readReceiptAction(formData: FormData): Promise<ReadState> {
   const buyer = await currentBuyer()
-  if (!buyer) return fail("Your session ended. Sign in again.")
-  if (buyer.status !== "active") return fail("Your account is waiting for approval.")
+  if (!buyer) return { status: "error", message: "Your session ended. Sign in again." }
+  if (buyer.status !== "active")
+    return {
+      status: "error",
+      message: "Your account is waiting for approval.",
+    }
 
-  const parsed = entryFields.safeParse({
-    purchaseDate: formData.get("purchaseDate") ?? "",
-    firm: formData.get("firm") ?? "",
-    accountSize: formData.get("accountSize") ?? "",
-    amountPaid: formData.get("amountPaid") ?? "",
-    orderId: formData.get("orderId") ?? "",
-  })
-  if (!parsed.success) return fail("Check the highlighted fields.", firstErrors(parsed.error))
-  const fields = parsed.data
+  const key = `read:${buyer.id}`
+  if (!(await underLimit(key, uploadRules.maxReadsPerDay, 24 * 60))) {
+    return {
+      status: "error",
+      message: "That's a lot of receipts for one day. Try again tomorrow.",
+    }
+  }
+  await recordHit(key)
 
-  if ((await countRecentEntries(buyer.id)) >= uploadRules.maxEntriesPerDay) {
-    return fail(`You can submit up to ${uploadRules.maxEntriesPerDay} receipts a day. Try again tomorrow.`)
-  }
-  if (await orderExists(fields.firm, fields.orderId)) {
-    return fail("That order ID was already submitted.", { orderId: "Already submitted" })
-  }
+  for (const stale of await takeStaleReads(buyer.id)) await deleteFile(stale)
 
   // Get the raw upload: a direct-to-Blob upload in production, or the file itself locally.
   let raw: Uint8Array | null = null
@@ -142,59 +152,128 @@ export async function submitEntry(_prev: SubmitState, formData: FormData): Promi
   if (storageMode() === "blob") {
     const pathname = String(formData.get("receiptPath") ?? "")
     if (!pathname.startsWith(`incoming/${buyer.id}/`) || pathname.includes("..") || pathname.length > 200) {
-      return fail("Attach a receipt screenshot.", { receipt: "Attach a receipt" })
+      return { status: "error", message: "Attach a receipt screenshot." }
     }
     incomingPath = pathname
     raw = await readFileBytes(pathname)
   } else {
     const file = formData.get("receipt")
     if (file instanceof File && file.size > 0) {
-      if (file.size > uploadRules.maxBytes) return fail("The file is over 5 MB.", { receipt: "Max 5 MB" })
+      if (file.size > uploadRules.maxBytes) return { status: "error", message: "The file is over 5 MB." }
       raw = new Uint8Array(await file.arrayBuffer())
     }
   }
-  if (!raw) return fail("Attach a receipt screenshot.", { receipt: "Attach a receipt" })
+  if (!raw) return { status: "error", message: "Attach a receipt screenshot." }
 
   let clean
   try {
     clean = await cleanReceipt(raw)
   } catch (error) {
     if (incomingPath) await deleteFile(incomingPath)
-    const message = error instanceof ReceiptError ? error.message : "Upload failed. Try again."
-    return fail(message, { receipt: message })
+    return {
+      status: "error",
+      message: error instanceof ReceiptError ? error.message : "Upload failed. Try again.",
+    }
   }
+  if (incomingPath) await deleteFile(incomingPath)
 
   const id = randomUUID()
   const receiptPath = `receipts/${buyer.id}/${id}.${extensionFor[clean.type]}`
   await saveFile(receiptPath, clean.bytes, clean.type)
-  if (incomingPath) await deleteFile(incomingPath)
+  const read = await readReceipt(clean.bytes)
+  await saveStagedRead({
+    id,
+    buyerId: buyer.id,
+    receiptPath,
+    receiptType: clean.type,
+    aiRead: read,
+  })
+  return { status: "read", readId: id, read }
+}
+
+/** Step 2: the buyer confirms the date (and optionally fixes fields), and the entry goes to review. */
+export async function submitEntry(_prev: SubmitState, formData: FormData): Promise<SubmitState> {
+  const buyer = await currentBuyer()
+  if (!buyer) return fail("Your session ended. Sign in again.")
+  if (buyer.status !== "active") return fail("Your account is waiting for approval.")
+
+  const parsed = submitFields.safeParse({
+    readId: formData.get("readId") ?? "",
+    purchaseDate: formData.get("purchaseDate") ?? "",
+    firm: formData.get("firm") ?? "",
+    accountSize: formData.get("accountSize") ?? "",
+    amountPaid: formData.get("amountPaid") ?? "",
+    orderId: formData.get("orderId") ?? "",
+  })
+  if (!parsed.success) return fail("Check the highlighted fields.", firstErrors(parsed.error))
+  const f = parsed.data
+
+  if ((await countRecentEntries(buyer.id)) >= uploadRules.maxEntriesPerDay) {
+    return fail(`You can submit up to ${uploadRules.maxEntriesPerDay} receipts a day. Try again tomorrow.`)
+  }
+
+  const staged = await takeStagedRead(f.readId, buyer.id)
+  if (!staged)
+    return fail("Add your receipt again, that upload expired.", {
+      receipt: "Add the receipt again",
+    })
+  const ai = staged.aiRead
+
+  const final = {
+    purchaseDate: f.purchaseDate,
+    firm: f.firm ?? ai?.firm ?? "",
+    accountSizeCents: f.accountSize ?? ai?.accountSizeCents ?? 0,
+    amountPaidCents: f.amountPaid ?? ai?.amountPaidCents ?? 0,
+    orderId: f.orderId ?? ai?.orderId ?? "",
+  }
+
+  // Note every field where the buyer's value differs from what the AI read.
+  const edits: BuyerEdits = {}
+  if (ai?.status === "read") {
+    const pairs: [EditableField, string | number | null, string | number][] = [
+      ["purchaseDate", ai.purchaseDate, final.purchaseDate],
+      ["firm", ai.firm, final.firm],
+      ["accountSizeCents", ai.accountSizeCents, final.accountSizeCents],
+      ["amountPaidCents", ai.amountPaidCents, final.amountPaidCents],
+      ["orderId", ai.orderId, final.orderId],
+    ]
+    for (const [field, read, sent] of pairs) {
+      if (read !== null && String(read).toLowerCase() !== String(sent).toLowerCase()) edits[field] = read
+    }
+  }
+
+  const restage = () => saveStagedRead({ ...staged, buyerId: buyer.id })
+  if (final.firm && final.orderId && (await orderExists(final.firm, final.orderId))) {
+    await restage()
+    return fail("That order was already submitted.", {
+      orderId: "Already submitted",
+    })
+  }
 
   try {
-    await insertEntry({ id, buyerId: buyer.id, receiptPath, receiptType: clean.type, ...toCents(fields) })
+    await insertEntry({
+      id: staged.id,
+      buyerId: buyer.id,
+      receiptPath: staged.receiptPath,
+      receiptType: staged.receiptType,
+      ...final,
+      aiRead: ai,
+      buyerEdits: Object.keys(edits).length ? edits : null,
+    })
   } catch (error) {
-    await deleteFile(receiptPath)
-    if (String(error).includes("cb_entries_order_idx")) {
-      return fail("That order ID was already submitted.", { orderId: "Already submitted" })
+    if (String(error).includes("cb_entries_order_key")) {
+      await restage()
+      return fail("That order was already submitted.", {
+        orderId: "Already submitted",
+      })
     }
     throw error
   }
 
   refresh()
-  return { status: "success", message: "Receipt received. It shows as pending until it's reviewed.", at: Date.now() }
-}
-
-function toCents(f: {
-  purchaseDate: string
-  firm: string
-  accountSize: number
-  amountPaid: number
-  orderId: string
-}) {
   return {
-    purchaseDate: f.purchaseDate,
-    firm: f.firm,
-    accountSizeCents: f.accountSize,
-    amountPaidCents: f.amountPaid,
-    orderId: f.orderId,
+    status: "success",
+    message: "Sent for review. It shows as pending until Nad approves it.",
+    at: Date.now(),
   }
 }

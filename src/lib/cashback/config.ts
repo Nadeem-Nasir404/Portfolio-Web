@@ -15,6 +15,8 @@ export const uploadRules = {
   maxEntriesPerDay: 10,
   /** Upload tokens one buyer can request in a rolling 24 hours (covers retries). */
   maxUploadTokensPerDay: 30,
+  /** Receipts one buyer can have read by the AI in a rolling 24 hours. */
+  maxReadsPerDay: 30,
   allowedTypes: ["image/png", "image/jpeg", "image/webp"] as const,
 } as const
 
@@ -43,3 +45,11 @@ export const buyerRules = {
 
 /** Session ids and reset tokens are 32 random bytes in base64url (43 chars). */
 export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
+
+export const readerRules = {
+  /** Vercel AI Gateway model that reads receipts. Override with CASHBACK_AI_MODEL. */
+  defaultModel: "anthropic/claude-sonnet-5",
+  timeoutMs: 25_000,
+  /** The referral code buyers must use. */
+  code: "NADXBT",
+} as const
