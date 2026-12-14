@@ -414,6 +414,29 @@
   }
 }
 
+/* Light theme backdrop: white alone read as flat, so it gets a dot grid that
+   drifts slowly. Its own layer, moved with transform so it stays cheap. */
+html:not(.dark) body::before {
+  content: "";
+  position: fixed;
+  inset: -48px 0 0 -48px;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(color-mix(in oklch, var(--primary) 26%, transparent) 1.2px, transparent 1.6px);
+  background-size: 24px 24px;
+  animation: dot-drift 12s linear infinite;
+}
+@keyframes dot-drift {
+  to {
+    transform: translate3d(48px, 48px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.dark) body::before {
+    animation: none;
+  }
+}
+
 /* The signed-in admin dashboard is its own app shell. */
 html[data-admin] [data-site-chrome] {
   display: none !important;

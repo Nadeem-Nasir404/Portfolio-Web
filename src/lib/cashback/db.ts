@@ -22,7 +22,10 @@ function client(): Sql {
     globalForDb.cashbackSql = postgres(connectionString(), {
       max: 3,
       idle_timeout: 20,
-      connect_timeout: 10,
+      // Neon suspends when idle and can take well over 10s to wake.
+      connect_timeout: 30,
+      // Drop old sockets so a resumed function doesn't write into a dead one.
+      max_lifetime: 5 * 60,
       // Neon's pooled URL runs PgBouncer in transaction mode.
       prepare: false,
       onnotice: () => {},

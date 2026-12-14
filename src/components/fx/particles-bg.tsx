@@ -8,7 +8,13 @@ import { useMemo, useSyncExternalStore } from "react"
 
 const noop = () => () => {}
 
-/** Fixed particle network behind the whole site. Dark theme only, off for reduced motion. */
+/** Colours and strength per theme: cyan on navy, deeper blue on white. */
+const looks = {
+  dark: { dots: ["#5ad7ff", "#6fb6ff", "#9fb3ff"], link: "#5ad7ff", linkOpacity: 0.13, hover: 0.35, min: 0.15, max: 0.55 },
+  light: { dots: ["#0a6c99", "#2b5fb3", "#4d55b8"], link: "#0a6c99", linkOpacity: 0.16, hover: 0.4, min: 0.2, max: 0.5 },
+}
+
+/** Fixed particle network behind the whole site. Off for reduced motion. */
 export function ParticlesBg() {
   const reduce = useReducedMotion()
   const { resolvedTheme } = useTheme()
@@ -16,7 +22,8 @@ export function ParticlesBg() {
   // nothing until after hydration to keep server and client markup equal.
   const mounted = useSyncExternalStore(noop, () => true, () => false)
 
-  if (!mounted || reduce || resolvedTheme === "light") return null
+  if (!mounted || reduce) return null
+  const theme = resolvedTheme === "light" ? "light" : "dark"
 
   return (
     <ParticlesProvider
@@ -24,16 +31,18 @@ export function ParticlesBg() {
         await loadSlim(engine)
       }}
     >
-      <Field />
+      {/* The engine reads its colours once, so a theme change remounts it. */}
+      <Field key={theme} theme={theme} />
     </ParticlesProvider>
   )
 }
 
-function Field() {
+function Field({ theme }: { theme: keyof typeof looks }) {
   const { loaded } = useParticlesProvider()
 
   const options = useMemo(() => {
     const small = typeof window !== "undefined" && window.innerWidth < 768
+    const look = looks[theme]
     return {
       fullScreen: { enable: false },
       background: { color: { value: "transparent" } },
@@ -41,25 +50,25 @@ function Field() {
       detectRetina: true,
       particles: {
         number: { value: small ? 26 : 62, density: { enable: true, width: 1000, height: 1000 } },
-        color: { value: ["#5ad7ff", "#6fb6ff", "#9fb3ff"] },
-        links: { enable: true, color: "#5ad7ff", opacity: 0.13, distance: 150, width: 1 },
+        color: { value: look.dots },
+        links: { enable: true, color: look.link, opacity: look.linkOpacity, distance: 150, width: 1 },
         move: { enable: true, speed: 0.35, outModes: { default: "out" as const } },
-        opacity: { value: { min: 0.15, max: 0.55 } },
+        opacity: { value: { min: look.min, max: look.max } },
         size: { value: { min: 0.8, max: 2 } },
       },
       interactivity: {
         detectsOn: "window" as const,
         events: { onHover: { enable: !small, mode: "grab" } },
-        modes: { grab: { distance: 170, links: { opacity: 0.35 } } },
+        modes: { grab: { distance: 170, links: { opacity: look.hover } } },
       },
     }
-  }, [])
+  }, [theme])
 
   if (!loaded) return null
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
-      <Particles id="bg-particles" options={options} className="size-full" />
+      <Particles id={`bg-particles-${theme}`} options={options} className="size-full" />
     </div>
   )
 }

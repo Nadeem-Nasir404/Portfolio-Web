@@ -3,7 +3,8 @@
 import { BadgeCheckIcon } from "lucide-react"
 import Image from "next/image"
 import { useEffect, useState } from "react"
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion"
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 import { CopyCode } from "@/components/copy-code"
 import { DiscordIcon, discordButton } from "@/components/discord-icon"
@@ -258,7 +259,7 @@ function Portrait() {
           </div>
         </div>
       </motion.div>
-      <figcaption className="flex items-center justify-center gap-6 px-2 text-sm">
+      <figcaption className="relative z-10 mx-auto flex w-fit items-center justify-center gap-6 rounded-full border bg-background/85 px-4 py-1.5 text-sm backdrop-blur-md">
         <a
           href={links.x}
           rel="me noopener noreferrer"

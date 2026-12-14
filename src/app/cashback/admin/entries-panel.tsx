@@ -214,7 +214,7 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
         aria-label={`Open receipt from ${e.buyerName}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
-        <img src={receipt} alt="" loading="lazy" className="size-full object-cover object-top" />
+        <img src={receipt} alt="" loading="lazy" className="size-full object-contain" />
       </a>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">

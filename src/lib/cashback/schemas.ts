@@ -82,6 +82,11 @@ export const settingsFields = z
     upgradedRate: z.coerce.number().min(0).max(100),
     threshold: dollars(100_000_000, "threshold"),
   })
+  // A lower rate past the threshold would punish the biggest buyers, and is almost always a typo.
+  .refine((v) => v.upgradedRate >= v.baseRate, {
+    path: ["upgradedRate"],
+    message: "Must be at least the base rate",
+  })
   .transform((v) => ({
     baseRateBp: Math.round(v.baseRate * 100),
     upgradedRateBp: Math.round(v.upgradedRate * 100),

@@ -84,7 +84,7 @@ export default function ContactPage() {
             Profile:{" "}
             <a
               href={links.x}
-              className="text-foreground underline-offset-4 hover:underline"
+              className="text-foreground underline underline-offset-4 hover:text-primary"
               target="_blank"
               rel="noopener noreferrer"
             >
