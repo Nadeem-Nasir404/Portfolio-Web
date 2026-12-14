@@ -76,22 +76,31 @@ export const payoutFields = z.object({
     .regex(/^0x[0-9a-fA-F]{40}$/, "Enter a wallet address: 0x followed by 40 characters"),
 })
 
-export const settingsFields = z
-  .object({
-    baseRate: z.coerce.number().min(0).max(100),
-    upgradedRate: z.coerce.number().min(0).max(100),
-    threshold: dollars(100_000_000, "threshold"),
-  })
-  // A lower rate past the threshold would punish the biggest buyers, and is almost always a typo.
-  .refine((v) => v.upgradedRate >= v.baseRate, {
-    path: ["upgradedRate"],
-    message: "Must be at least the base rate",
-  })
-  .transform((v) => ({
-    baseRateBp: Math.round(v.baseRate * 100),
-    upgradedRateBp: Math.round(v.upgradedRate * 100),
-    thresholdCents: v.threshold,
-  }))
+const percentBp = z
+  .string()
+  .trim()
+  .regex(/^\d{1,3}(\.\d{1,2})?$/, "Enter a percent")
+  .transform((v) => Math.round(Number(v) * 100))
+  .pipe(z.number().max(10_000, "Can't be over 100"))
+
+export const firmRate = z.object({ firstBp: percentBp, repeatBp: percentBp })
+
+export const profileFields = z.object({
+  username: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() ? v.trim().replace(/^@/, "").toLowerCase() : null),
+    z
+      .string()
+      .regex(/^[a-z0-9_]{3,20}$/, "Use 3 to 20 letters, numbers or _")
+      .nullable(),
+  ),
+  xHandle: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() ? v.trim().replace(/^@/, "") : null),
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_]{1,15}$/, "Enter your X handle, up to 15 letters, numbers or _")
+      .nullable(),
+  ),
+})
 
 export const buyerName = z.string().trim().min(1, "Enter a name").max(80, "Name is too long")
 

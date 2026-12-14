@@ -1,9 +1,11 @@
 import "server-only"
 
+import { firms } from "@/content/site"
+
 import { currentBuyerId } from "./auth"
 import { db } from "./db"
 import type { ReceiptRead } from "./receipt-reader"
-import { rateEntries, summarize, type EntryStatus, type RateSettings } from "./rates"
+import { firmKey, rateEntries, summarize, type EntryStatus, type FirmRate, type RateSettings } from "./rates"
 
 export type BuyerStatus = "pending" | "active" | "disabled"
 
@@ -16,6 +18,8 @@ export type Buyer = {
   payoutNetwork: string | null
   payoutAddress: string | null
   payoutUpdatedAt: string | null
+  username: string | null
+  xHandle: string | null
 }
 
 type BuyerRow = {
@@ -27,9 +31,11 @@ type BuyerRow = {
   payout_network: string | null
   payout_address: string | null
   payout_updated_at: Date | null
+  username: string | null
+  x_handle: string | null
 }
 
-const buyerColumns = "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at"
+const buyerColumns = "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at, username, x_handle"
 
 function toBuyer(r: BuyerRow): Buyer {
   return {
@@ -41,6 +47,8 @@ function toBuyer(r: BuyerRow): Buyer {
     payoutNetwork: r.payout_network,
     payoutAddress: r.payout_address,
     payoutUpdatedAt: r.payout_updated_at?.toISOString() ?? null,
+    username: r.username,
+    xHandle: r.x_handle,
   }
 }
 
@@ -124,31 +132,47 @@ const entryColumns = `id, buyer_id, purchase_date::text as purchase_date, firm,
   order_id, receipt_path, receipt_type, status, reviewed_at, paid_at, paid_rate_bp,
   paid_cashback_cents::text as paid_cashback_cents, created_at, ai_read, buyer_edits`
 
-export async function getSettings(): Promise<RateSettings & { updatedAt: string }> {
+export async function getSettings(): Promise<RateSettings> {
   const sql = await db()
-  const [row] = await sql<
-    {
-      base_rate_bp: number
-      upgraded_rate_bp: number
-      threshold_cents: string
-      updated_at: Date
-    }[]
-  >`select base_rate_bp, upgraded_rate_bp, threshold_cents::text, updated_at from cb_settings where id = 1`
+  const rows = await sql<{ firm_id: string; first_bp: number; repeat_bp: number }[]>`
+    select firm_id, first_bp, repeat_bp from cb_firm_rates
+  `
   return {
-    baseRateBp: row.base_rate_bp,
-    upgradedRateBp: row.upgraded_rate_bp,
-    thresholdCents: Number(row.threshold_cents),
-    updatedAt: row.updated_at.toISOString(),
+    firms: Object.fromEntries(
+      rows.flatMap((r) => {
+        const name = firms.find((f) => f.id === r.firm_id)?.name
+        return name ? [[firmKey(name), { firstBp: r.first_bp, repeatBp: r.repeat_bp }]] : []
+      }),
+    ),
   }
 }
 
-export async function updateSettings(s: RateSettings) {
+export async function updateFirmRates(rates: (FirmRate & { firmId: string })[]) {
   const sql = await db()
-  await sql`
-    update cb_settings set base_rate_bp = ${s.baseRateBp}, upgraded_rate_bp = ${s.upgradedRateBp},
-      threshold_cents = ${s.thresholdCents}, updated_at = now()
-    where id = 1
-  `
+  await sql.begin(async (tx) => {
+    for (const r of rates) {
+      await tx`
+        insert into cb_firm_rates (firm_id, first_bp, repeat_bp) values (${r.firmId}, ${r.firstBp}, ${r.repeatBp})
+        on conflict (firm_id) do update set first_bp = excluded.first_bp, repeat_bp = excluded.repeat_bp,
+          updated_at = now()
+      `
+    }
+  })
+}
+
+/** The username is set once; later saves keep it. Returns false when someone else has it. */
+export async function setProfile(buyerId: string, username: string | null, xHandle: string | null) {
+  const sql = await db()
+  try {
+    await sql`
+      update cb_buyers set username = coalesce(username, ${username}), x_handle = ${xHandle}
+      where id = ${buyerId}
+    `
+    return true
+  } catch (error) {
+    if (String(error).includes("cb_buyers_username_idx")) return false
+    throw error
+  }
 }
 
 export async function getBuyer(id: string): Promise<Buyer | null> {
@@ -408,7 +432,7 @@ export async function setEntryPaid(id: string, paid: boolean) {
 export async function buyerLedger(buyerId: string) {
   const [entries, settings] = await Promise.all([listEntriesForBuyer(buyerId), getSettings()])
   const rated = rateEntries(entries, settings)
-  const summary = summarize(rated, settings)
+  const summary = summarize(rated)
   const paidCents = rated.reduce((sum, e) => sum + (e.paidAt ? e.cashbackCents : 0), 0)
   return { entries: rated.reverse(), summary, paidCents, settings }
 }
@@ -424,7 +448,7 @@ export async function adminLedger() {
   for (const [buyerId] of byBuyer) {
     const own = rated.filter((e) => e.buyerId === buyerId)
     totals.set(buyerId, {
-      ...summarize(own, settings),
+      ...summarize(own),
       paidCents: own.reduce((s, e) => s + (e.paidAt ? e.cashbackCents : 0), 0),
     })
   }

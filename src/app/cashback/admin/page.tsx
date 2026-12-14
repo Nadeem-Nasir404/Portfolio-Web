@@ -1,7 +1,9 @@
 import { Suspense } from "react"
 
 import { adminLoginAction } from "@/lib/cashback/admin-actions"
+import { firms } from "@/content/site"
 import { isAdmin } from "@/lib/cashback/auth"
+import { firmKey } from "@/lib/cashback/rates"
 import { adminLedger } from "@/lib/cashback/data"
 
 import { AuthForm } from "../_components/auth-form"
@@ -50,11 +52,12 @@ async function Dashboard() {
           paidCents: t?.paidCents ?? 0,
         }
       })}
-      rates={{
-        baseRate: settings.baseRateBp / 100,
-        upgradedRate: settings.upgradedRateBp / 100,
-        threshold: settings.thresholdCents / 100,
-      }}
+      rates={[...firms]
+        .sort((a, b) => a.priority - b.priority)
+        .map((f) => {
+          const rate = settings.firms[firmKey(f.name)]
+          return { id: f.id, name: f.name, logo: f.logo, first: (rate?.firstBp ?? 0) / 100, repeat: (rate?.repeatBp ?? 0) / 100 }
+        })}
     />
   )
 }

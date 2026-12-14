@@ -3,6 +3,8 @@
 import { refresh } from "next/cache"
 import { z } from "zod"
 
+import { firms } from "@/content/site"
+
 import { adminLogin, adminLogout, endAllBuyerSessions, randomToken, requireAdmin, sha256 } from "./auth"
 import type { AuthState } from "./buyer-actions"
 import { buyerRules } from "./config"
@@ -17,9 +19,9 @@ import {
   setEntryStatus,
   setResetToken,
   updateEntryDetails,
-  updateSettings,
+  updateFirmRates,
 } from "./data"
-import { entryFields, firstErrors, settingsFields, uuid } from "./schemas"
+import { entryFields, firmRate, firstErrors, uuid } from "./schemas"
 import { deleteFile } from "./storage"
 
 export type FormState =
@@ -164,20 +166,19 @@ export async function resetLinkAction(_prev: FormState, formData: FormData): Pro
 
 export async function updateSettingsAction(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin()
-  const parsed = settingsFields.safeParse({
-    baseRate: formData.get("baseRate"),
-    upgradedRate: formData.get("upgradedRate"),
-    threshold: formData.get("threshold") ?? "",
-  })
-  if (!parsed.success) {
-    return {
-      status: "error",
-      message: "Check the values.",
-      fields: firstErrors(parsed.error),
-    }
+  const rates = []
+  const fields: Record<string, string> = {}
+  for (const { id } of firms) {
+    const parsed = firmRate.safeParse({
+      firstBp: formData.get(`first:${id}`) ?? "",
+      repeatBp: formData.get(`repeat:${id}`) ?? "",
+    })
+    if (parsed.success) rates.push({ firmId: id, ...parsed.data })
+    else fields[id] = parsed.error.issues[0].message
   }
+  if (Object.keys(fields).length) return { status: "error", message: "Check the highlighted firms.", fields }
   await lockPaidEntries()
-  await updateSettings(parsed.data)
+  await updateFirmRates(rates)
   refresh()
   return {
     status: "success",

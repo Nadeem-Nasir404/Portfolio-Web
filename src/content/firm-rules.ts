@@ -57,10 +57,10 @@ export type FirmRules = {
   id: string
   plan: string
   /**
-   * What code NADXBT takes off. Left out when the firm has no NADXBT code.
-   * verified: seen at checkout. first: first purchase only.
+   * What Nad's code or link takes off. Left out when the firm gives no discount.
+   * verified: seen at checkout. first: first purchase only, then `then` percent after.
    */
-  nad?: { off: number; verified?: true; first?: true }
+  nad?: { off: number; verified?: true; first?: true; then?: number }
   /** You cannot buy without an invite. */
   invite?: true
   /** The things most likely to surprise a buyer, in plain words. */
@@ -187,8 +187,6 @@ const o2 = {
   affiliates: "https://o2.app/affiliates",
 }
 
-const untested = "Not verified: checkout requires an account"
-
 export const firmRules: FirmRules[] = [
   {
     id: "goat",
@@ -243,7 +241,7 @@ export const firmRules: FirmRules[] = [
     nad: { off: 10, verified: true },
     plan: "1-Step, 10% target / 6% max loss / 80% split",
     warn: [
-      "No daily limit, but 6% total loss ends the account",
+      "No daily limit, but hitting the total loss limit ends the account",
       "Card refunds within 3 days if unused. No crypto refunds",
       "ID may be required before purchase",
       "Official pages differ on maximum size and profit split",
@@ -329,7 +327,7 @@ export const firmRules: FirmRules[] = [
       ],
     ),
     cells: {
-      code: c("No NADXBT discount code. DM me for perks", vanta.pricing),
+      code: c("VANTA35: 35% off Classic paid in crypto, until 24 Dec 2026", vanta.pricing),
       refund: c("No refund once the account opens. No reset", vanta.refund),
       fees: c("Crypto 0.03% per trade, funding follows Hyperliquid", vanta.rules),
       payoutFee: null,
@@ -354,7 +352,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "bungee",
-    nad: { off: 15 },
+    nad: { off: 10 },
     plan: "1-Step Classic",
     warn: [
       "Bots, HFT and copy trading are banned",
@@ -364,7 +362,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(bungee.home, [null, 90, 240, 450, 900, null]),
     cells: {
-      code: c("NADXBT: 15% off. Not verified", bungee.faq),
+      code: c("NADXBT: 10% off. Not verified", bungee.faq),
       refund: c("No reset. Refund not stated", bungee.rules),
       fees: c("0.015% maker and taker, hourly funding (charged only)", bungee.rules),
       payoutFee: null,
@@ -435,6 +433,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "propr",
+    nad: { off: 30, first: true },
     plan: "Classic 1-Step",
     warn: [
       "Non-refundable once activated, no reset",
@@ -442,7 +441,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(propr.rules, [60, 110, 275, 495, 999, 1998]),
     cells: {
-      code: c("No NADXBT code. 30% off first purchase through my link", propr.home),
+      code: c("30% off first purchase through my link", propr.home),
       refund: c("Non-refundable once activated. No resets", propr.rules),
       fees: c("Hyperliquid fees at cost plus funding, percent not stated", propr.rules),
       payoutFee: c("No withdrawal fee", propr.rules),
@@ -467,6 +466,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "breakout",
+    nad: { off: 5 },
     plan: "1-Step Classic",
     warn: [
       "Pricing page was unavailable at the last review",
@@ -483,7 +483,7 @@ export const firmRules: FirmRules[] = [
       "200k": c("Not offered", breakout.home),
     },
     cells: {
-      code: c(untested, breakout.home),
+      code: c("5% off every purchase through my link. Not verified", breakout.home),
       refund: c("Non-refundable. No reset", breakout.refunds),
       fees: c("0.04% per order and 0.033% a day swap (agreement says 0.035% and 0.09%)", breakout.fees, undefined, {
         tag: "conflict",
@@ -545,7 +545,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "northbook",
-    nad: { off: 10, first: true },
+    nad: { off: 10, first: true, then: 5 },
     plan: "1-Step Classic",
     invite: true,
     warn: [
@@ -566,7 +566,7 @@ export const firmRules: FirmRules[] = [
       ],
     ),
     cells: {
-      code: c("NADXBT: 10% off first purchase. Not verified", north.home),
+      code: c("NADXBT: 10% off first purchase, 5% after. Not verified", north.home),
       refund: c("Non-refundable. Optional add-on returns the fee with your first payout. No reset", north.rules),
       fees: c("Maker 0.008%, taker 0.035%, plus funding", north.rules),
       payoutFee: c("No withdrawal fee", north.rules),
@@ -591,7 +591,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "o2",
-    nad: { off: 15, first: true },
+    nad: { off: 10, first: true, then: 5 },
     plan: "Turbo Challenge (sizes $2.5K, $5K, $10K, $20K)",
     warn: [
       "Shorting limited to BTC, ETH and gold. SOL not listed",
@@ -601,7 +601,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(o2.pricing, [30, 60, null, null, null, null]),
     cells: {
-      code: c("NADXBT: 15% off first account. Not verified", o2.affiliates),
+      code: c("NADXBT: 10% off first account, 5% after. Not verified", o2.affiliates),
       refund: c("Fees not refundable. No reset", o2.terms),
       fees: c("Maker 0.01%, taker 0.025%, no funding", o2.fees),
       payoutFee: null,
@@ -626,49 +626,9 @@ export const firmRules: FirmRules[] = [
   },
 ]
 
-/** The price cell after code NADXBT, or the list cell when there is no code or no price. */
-export function priceCell(firm: FirmRules, size: Size, withCode: boolean): Cell {
-  const cell = firm.price[size]
-  if (!withCode || !firm.nad || cell?.value === undefined) return cell
-  const { off, verified, first } = firm.nad
-  const value = Math.round(cell.value * (100 - off)) / 100
-  const note = `${cell.text} list, ${off}% off${first ? " first purchase" : ""}${verified ? "" : " (not verified at checkout)"}`
-  return { ...cell, text: usd(value), value, note, tag: verified ? "tested" : undefined }
-}
-
 /** The best ranked value among the picked cells, or null when there is nothing to rank. */
 export function best(values: (number | undefined | null)[], prefer: "low" | "high") {
   const known = values.filter((v): v is number => typeof v === "number")
   if (known.length < 2 || new Set(known).size < 2) return null
   return prefer === "low" ? Math.min(...known) : Math.max(...known)
-}
-
-export type View = { firms: string[]; size: Size; all: boolean; code: boolean }
-
-export const defaultView: View = { firms: ["goat", "vest", "hypernova"], size: "10k", all: false, code: false }
-
-/** Rows shown before "All details" is switched on. */
-export const keyRows: RowId[] = ["price", "code", "target", "daily", "drawdown", "split", "frequency"]
-
-const known = <T extends string>(list: string | null, allowed: readonly T[]) => [
-  ...new Set((list?.split(",") ?? []).filter((x): x is T => (allowed as readonly string[]).includes(x))),
-]
-
-/** Reads a shared link. Anything unknown falls back to the default. */
-export function parseView(search: string): View {
-  const q = new URLSearchParams(search)
-  const picked = known(q.get("firms"), firmRules.map((f) => f.id))
-  return {
-    firms: picked.length ? picked : defaultView.firms,
-    size: sizes.find((size) => size.id === q.get("size"))?.id ?? defaultView.size,
-    all: q.get("all") === "1",
-    code: q.get("code") === "1",
-  }
-}
-
-export function viewQuery(view: View) {
-  const q = new URLSearchParams({ firms: view.firms.join(","), size: view.size })
-  if (view.all) q.set("all", "1")
-  if (view.code) q.set("code", "1")
-  return `?${q}`
 }

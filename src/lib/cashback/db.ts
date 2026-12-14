@@ -2,7 +2,7 @@ import "server-only"
 
 import postgres from "postgres"
 
-import { cashbackDefaults } from "./config"
+import { defaultFirmRates } from "./config"
 
 type Sql = postgres.Sql
 
@@ -92,16 +92,21 @@ alter table cb_buyers add column if not exists payout_network text;
 alter table cb_buyers add column if not exists payout_address text;
 alter table cb_buyers add column if not exists payout_updated_at timestamptz;
 
-create table if not exists cb_settings (
-  id int primary key default 1 check (id = 1),
-  base_rate_bp int not null,
-  upgraded_rate_bp int not null,
-  threshold_cents bigint not null,
+create table if not exists cb_firm_rates (
+  firm_id text primary key,
+  first_bp int not null check (first_bp between 0 and 10000),
+  repeat_bp int not null check (repeat_bp between 0 and 10000),
   updated_at timestamptz not null default now()
 );
-insert into cb_settings (id, base_rate_bp, upgraded_rate_bp, threshold_cents)
-values (1, ${cashbackDefaults.baseRateBp}, ${cashbackDefaults.upgradedRateBp}, ${cashbackDefaults.thresholdCents})
-on conflict (id) do nothing;
+insert into cb_firm_rates (firm_id, first_bp, repeat_bp) values
+${Object.entries(defaultFirmRates)
+  .map(([id, r]) => `  ('${id}', ${r.firstBp}, ${r.repeatBp})`)
+  .join(",\n")}
+on conflict (firm_id) do nothing;
+
+alter table cb_buyers add column if not exists username text;
+alter table cb_buyers add column if not exists x_handle text;
+create unique index if not exists cb_buyers_username_idx on cb_buyers (lower(username));
 
 create table if not exists cb_sessions (
   id_hash text primary key,

@@ -5,6 +5,7 @@ import { ArrowUpRightIcon, BadgeCheckIcon } from "lucide-react"
 import { Spotlight } from "@/components/fx/spotlight"
 import { CopyCode } from "@/components/copy-code"
 import { FirmLogo } from "@/components/firm-logo"
+import { FirmOffer } from "@/components/firm-offer"
 import { isLiveUrl, links, type Firm } from "@/content/site"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -98,6 +99,7 @@ export function PartnerCard({
               </Badge>
             ))}
           </div>
+          <FirmOffer firm={firm} />
           <p className="text-sm leading-relaxed text-muted-foreground">{firm.note}</p>
         </div>
 

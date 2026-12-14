@@ -162,6 +162,12 @@ export type Firm = {
   refCode: string | null
   cta: "visit" | "dm"
   note: string
+  /** A time-limited code. Hidden after `until` (that day included, UTC). */
+  offer?: { code: string; percent: number; until: string; condition?: string }
+}
+
+export function liveOffer(firm: Pick<Firm, "offer">, now = new Date()) {
+  return firm.offer && now.toISOString().slice(0, 10) <= firm.offer.until ? firm.offer : null
 }
 
 export const firms: Firm[] = [
@@ -198,6 +204,7 @@ export const firms: Firm[] = [
     refCode: null,
     cta: "visit",
     note: "No public discount. DM me for the perks.",
+    offer: { code: "VANTA35", percent: 35, until: "2026-12-24", condition: "Classic plans paid in crypto" },
   },
   {
     id: "hypernova",
@@ -243,12 +250,12 @@ export const firms: Firm[] = [
     xUrl: null,
     officialUrl: "https://www.bungee.exchange/funded-perps",
     referralUrl: "https://bungee.exchange/dashboard/evaluations?ref=NADXBT",
-    logo: null,
-    perk: "15% off",
+    logo: "/logos/bungee.png",
+    perk: "10% off",
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    note: "Code NADXBT is 15% off. Funded perps on Bungee.",
+    note: "Code NADXBT is 10% off. Funded perps on Bungee.",
   },
   {
     id: "myfundedperps",
@@ -295,11 +302,11 @@ export const firms: Firm[] = [
     officialUrl: "https://www.breakoutprop.com/",
     referralUrl: "https://www.breakoutprop.com/join/nadxbt",
     logo: "/logos/breakout.png",
-    perk: "5% off",
+    perk: "5% off every purchase",
     code: null,
     refCode: null,
     cta: "visit",
-    note: "5% off through my link.",
+    note: "5% off every purchase through my link.",
   },
   {
     id: "o2",
@@ -312,11 +319,11 @@ export const firms: Firm[] = [
     officialUrl: "https://o2.app/",
     referralUrl: "https://trade.o2.app/?ref=NADXBT",
     logo: "/logos/o2.png",
-    perk: "15% off first account · 5% off after",
+    perk: "10% off first account · 5% off after",
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    note: "Code NADXBT is 15% off your first account, then 5% off.",
+    note: "Code NADXBT is 10% off your first account, then 5% off.",
   },
   {
     id: "iceberg",
@@ -346,11 +353,11 @@ export const firms: Firm[] = [
     officialUrl: "https://northbook.xyz/",
     referralUrl: "https://app.northbook.xyz/r/NADXBT",
     logo: "/logos/northbook.png",
-    perk: "10% off first purchase",
+    perk: "10% off first purchase · 5% off after",
     code: "NADXBT",
     refCode: null,
     cta: "visit",
-    note: "Code NADXBT is 10% off your first purchase.",
+    note: "Code NADXBT is 10% off your first purchase, then 5% off.",
   },
 ]
 

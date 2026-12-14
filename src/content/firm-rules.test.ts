@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { best, defaultView, firmRules, parseView, priceCell, rows, sizes, viewQuery } from "./firm-rules.ts"
+import { best, firmRules, rows, sizes } from "./firm-rules.ts"
 
 test("best ranks only when two known values differ", () => {
   assert.equal(best([110, 105, null], "low"), 105)
@@ -27,19 +27,4 @@ test("a sale price is below the list price", () => {
       const sale = cell?.note?.match(/^\$([\d,.]+)/)
       if (sale) assert.ok(Number(sale[1].replace(",", "")) < cell!.value!, `${firm.id} ${cell!.text}`)
     }
-})
-
-test("code NADXBT prices are exact and only for firms with the code", () => {
-  const firm = (id: string) => firmRules.find((f) => f.id === id)!
-  assert.equal(priceCell(firm("goat"), "5k", true)?.value, 50.26) // the amount seen at checkout
-  assert.equal(priceCell(firm("goat"), "5k", false)?.value, 64.44)
-  assert.equal(priceCell(firm("vest"), "100k", true)?.value, 1611)
-  assert.equal(priceCell(firm("propr"), "10k", true)?.value, 110)
-  assert.equal(priceCell(firm("goat"), "200k", true)?.text, "Not offered")
-})
-
-test("a shared link round trips and junk falls back", () => {
-  const view = { firms: ["vanta", "o2"], size: "200k" as const, all: true, code: true }
-  assert.deepEqual(parseView(viewQuery(view)), view)
-  assert.deepEqual(parseView("?firms=nope&size=5"), defaultView)
 })

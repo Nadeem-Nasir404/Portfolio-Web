@@ -25,7 +25,7 @@ import { FirmMark } from "../_components/firm-mark"
 import { CountUp } from "../_components/motion"
 import { BuyersPanel, type AdminBuyer } from "./buyers-panel"
 import { EntriesPanel, type AdminEntry } from "./entries-panel"
-import { SettingsForm } from "./settings-form"
+import { SettingsForm, type AdminRate } from "./settings-form"
 
 const views = [
   { id: "overview", label: "Overview", icon: LayoutDashboardIcon, hint: "What needs you and where the money stands" },
@@ -69,7 +69,7 @@ export function AdminDashboard({
 }: {
   entries: AdminEntry[]
   buyers: AdminBuyer[]
-  rates: { baseRate: number; upgradedRate: number; threshold: number }
+  rates: AdminRate[]
 }) {
   const [view, setView] = useState<View>("overview")
   const [openId, setOpenId] = useState<string | null>(null)
@@ -152,29 +152,15 @@ export function AdminDashboard({
         {view === "entries" ? <EntriesPanel entries={entries} initialOpen={openId} /> : null}
         {view === "buyers" ? <BuyersPanel buyers={buyers} /> : null}
         {view === "rates" ? (
-          <div className="grid max-w-2xl grid-cols-3 gap-3">
-            <Kpi label="Base rate" note="every buyer" tone="cyan" icon={PercentIcon}>
-              {rates.baseRate}%
-            </Kpi>
-            <Kpi label="Upgraded" note="past the threshold" tone="emerald" icon={PercentIcon}>
-              {rates.upgradedRate}%
-            </Kpi>
-            <Kpi label="Threshold" note="approved spend" tone="violet" icon={BanknoteIcon}>
-              {formatUsd(rates.threshold * 100)}
-            </Kpi>
-          </div>
-        ) : null}
-        {view === "rates" ? (
           <Card className="max-w-2xl">
             <CardHeader>
-              <CardTitle>Rates and threshold</CardTitle>
+              <CardTitle>Cashback per firm</CardTitle>
               <CardDescription>
-                Each unpaid entry&apos;s rate is recalculated from these values and the buyer&apos;s approved purchases
-                dated before it. Paid entries don&apos;t change.
+                Set 0 to pay nothing. Unpaid entries are recalculated when you save. Paid entries don&apos;t change.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <SettingsForm {...rates} />
+              <SettingsForm rates={rates} />
             </CardContent>
           </Card>
         ) : null}

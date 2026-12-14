@@ -1,13 +1,22 @@
 /**
- * Cashback defaults. The live values for rates and threshold are stored in the
- * database and edited from the admin page; these are only used to seed it.
+ * Starting cashback rates per partner firm (ids from content/site), set by Nad on 15 December 2026.
+ * The live values are stored in the database and edited from the admin page; these only seed it.
+ * first: the buyer's first approved purchase at that firm. repeat: every one after it.
  * Money is kept in integer cents and rates in basis points (1000 = 10%).
  */
-export const cashbackDefaults = {
-  baseRateBp: 1000,
-  upgradedRateBp: 1500,
-  thresholdCents: 50_000_00,
-} as const
+export const defaultFirmRates: Record<string, { firstBp: number; repeatBp: number }> = {
+  goat: { firstBp: 1000, repeatBp: 1000 },
+  vest: { firstBp: 1000, repeatBp: 1000 },
+  vanta: { firstBp: 1000, repeatBp: 1000 },
+  propr: { firstBp: 1000, repeatBp: 0 },
+  myfundedperps: { firstBp: 1000, repeatBp: 0 },
+  breakout: { firstBp: 1000, repeatBp: 0 },
+  o2: { firstBp: 500, repeatBp: 500 },
+  northbook: { firstBp: 500, repeatBp: 500 },
+  iceberg: { firstBp: 500, repeatBp: 500 },
+  hypernova: { firstBp: 500, repeatBp: 500 },
+  bungee: { firstBp: 500, repeatBp: 500 },
+}
 
 /** Purchases dated before the affiliate program started don't earn cashback. */
 export const EARLIEST_PURCHASE_DATE = "2026-09-01"

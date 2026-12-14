@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils"
 
 import { StatusBadge } from "../_components/status-badge"
 import { EditDetails, ReadFlags } from "./entry-review"
+import { firms, liveOffer } from "@/content/site"
+import { firmKey } from "@/lib/cashback/rates"
 
 export type AdminEntry = {
   id: string
@@ -27,7 +29,7 @@ export type AdminEntry = {
   orderId: string
   status: EntryStatus
   rateBp: number
-  approvedBeforeCents: number
+  first: boolean
   cashbackCents: number
   paidAt: string | null
   createdAt: string
@@ -193,6 +195,12 @@ export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; 
   )
 }
 
+/** The firm's time-limited code, if it was running on the purchase date. */
+const offerFor = (e: AdminEntry) => {
+  const firm = firms.find((f) => firmKey(f.name) === firmKey(e.firm))
+  return firm ? liveOffer(firm, new Date(e.purchaseDate)) : null
+}
+
 function EntryDetail({ entry: e }: { entry: AdminEntry }) {
   const receipt = `/cashback/admin/receipt/${e.id}`
   const missing = missingOf(e)
@@ -201,7 +209,7 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
     ["Account size", e.accountSizeCents > 0 ? formatUsd(e.accountSizeCents) : "Unknown"],
     ["Bought", formatDate(e.purchaseDate)],
     ["Cashback", `${formatUsd(cashbackOf(e))} at ${formatRate(e.rateBp)}`],
-    ["Approved before this", formatUsd(e.approvedBeforeCents)],
+    ["At this firm", e.first ? "First purchase" : "Later purchase"],
     ...(e.paidAt ? [["Paid on", new Date(e.paidAt).toLocaleDateString()]] : []),
   ]
   return (
@@ -225,7 +233,7 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
             </div>
           ))}
         </dl>
-        <ReadFlags aiRead={e.aiRead} buyerEdits={e.buyerEdits} missing={missing} />
+        <ReadFlags aiRead={e.aiRead} buyerEdits={e.buyerEdits} missing={missing} offerCode={offerFor(e)?.code} />
         {!e.paidAt ? <EditDetails entry={e} missing={missing.length > 0} /> : null}
         <form action={updateEntryAction} className="flex flex-wrap gap-1.5">
           <input type="hidden" name="id" value={e.id} />
