@@ -80,6 +80,11 @@ export function SiteHeader() {
 
           <div className="ml-auto flex items-center gap-1.5">
             <ThemeToggle />
+            <Button asChild variant="outline" className="hidden md:inline-flex">
+              <a href={links.x} target="_blank" rel="noopener noreferrer">
+                Follow on X
+              </a>
+            </Button>
             <Button asChild className="hidden sm:inline-flex">
               <a href={links.discord} target="_blank" rel="noopener noreferrer">
                 Join Discord
@@ -127,6 +132,11 @@ export function SiteHeader() {
                   ))}
                 </motion.nav>
                 <SheetFooter>
+                  <Button asChild variant="outline">
+                    <a href={links.x} target="_blank" rel="noopener noreferrer">
+                      Follow on X
+                    </a>
+                  </Button>
                   <Button asChild>
                     <a href={links.discord} target="_blank" rel="noopener noreferrer">
                       Join Discord

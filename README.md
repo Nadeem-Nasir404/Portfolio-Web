@@ -12,7 +12,7 @@ All partners, links, the referral code, stats, timeline, tier list and FAQ live 
 
 `src/content/site.ts`
 
-Each firm has an official site, a public perk, and an optional code. `referralUrl` currently matches the official site. Replace it with Nad's personal link when that URL exists. Firms with `cta: "dm"` show a DM button instead of a link.
+Each firm has an official site, a public perk, and an optional code. `referralUrl` is Nad's own referral link. Firms with `cta: "dm"` show a DM button instead of a link.
 
 Profile images:
 
@@ -36,6 +36,7 @@ The cashback area needs these environment variables:
 | `DATABASE_URL` | Postgres connection string. Tables are created on first use. |
 | `CASHBACK_ADMIN_PASSWORD` | Password for `/cashback/admin`. |
 | `BLOB_READ_WRITE_TOKEN` | Private receipt storage. Keep it marked Sensitive in Vercel. Without it, local runs save to disk. |
+| `DISCORD_WEBHOOK_URL` | Optional. Pings a private channel when a buyer submits a purchase. |
 
 Receipt reading goes through Vercel AI Gateway, which needs a card on the Vercel account. Without it, buyers type the details.
 

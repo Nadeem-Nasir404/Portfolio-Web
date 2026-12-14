@@ -7,6 +7,7 @@ import { adminLogin, adminLogout, endAllBuyerSessions, randomToken, requireAdmin
 import type { AuthState } from "./buyer-actions"
 import { buyerRules } from "./config"
 import {
+  deleteEntry,
   getEntry,
   lockPaidEntries,
   missingDetails,
@@ -19,6 +20,7 @@ import {
   updateSettings,
 } from "./data"
 import { entryFields, firstErrors, settingsFields, uuid } from "./schemas"
+import { deleteFile } from "./storage"
 
 export type FormState =
   | { status: "idle" }
@@ -45,7 +47,7 @@ export async function adminLogoutAction() {
 
 const entryAction = z.object({
   id: uuid,
-  action: z.enum(["approve", "reject", "pending", "paid", "unpaid"]),
+  action: z.enum(["approve", "reject", "pending", "paid", "unpaid", "delete"]),
 })
 
 export async function updateEntryAction(formData: FormData) {
@@ -75,6 +77,11 @@ export async function updateEntryAction(formData: FormData) {
     case "unpaid":
       await setEntryPaid(parsed.id, false)
       break
+    case "delete": {
+      const receipt = await deleteEntry(parsed.id)
+      if (receipt) await deleteFile(receipt)
+      break
+    }
   }
   refresh()
 }

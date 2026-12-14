@@ -77,7 +77,7 @@ export function PartnerCard({
         <div className="flex flex-1 flex-col gap-3 px-5 pb-5">
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             {figure ? (
-              <span className="font-heading text-4xl leading-none font-semibold tracking-tight">
+              <span className="font-heading text-6xl leading-none font-semibold tracking-tight">
                 {figure}
               </span>
             ) : null}
@@ -133,8 +133,8 @@ export function PartnerCard({
             </Button>
           ) : live ? (
             <Button asChild size="lg" className="group/cta min-h-10">
-              <a href={firm.referralUrl} target="_blank" rel="noopener noreferrer">
-                Visit official site
+              <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer">
+                Open with my link
                 <ArrowUpRightIcon
                   data-icon="inline-end"
                   className="transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5"

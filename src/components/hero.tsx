@@ -2,7 +2,6 @@
 
 import { BadgeCheckIcon } from "lucide-react"
 import Image from "next/image"
-import Link from "next/link"
 import { useEffect, useState } from "react"
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion"
 
@@ -61,11 +60,7 @@ export function Hero() {
           </Item>
           <Item>
             <p className="max-w-xl text-lg font-medium text-balance md:text-2xl">
-              Prop firm discounts and{" "}
-              <Link href="/cashback" className="underline decoration-primary underline-offset-4">
-                cashback
-              </Link>{" "}
-              with code {site.referralCode}.
+              Prop firm discounts with code {site.referralCode}.
             </p>
           </Item>
           <Item>

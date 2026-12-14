@@ -319,6 +319,15 @@ export async function orderExistsExcept(firm: string, orderId: string, exceptId:
   return rows.length > 0
 }
 
+/** Deletes an unpaid entry and returns its receipt path. Paid entries stay as a record. */
+export async function deleteEntry(id: string) {
+  const sql = await db()
+  const rows = await sql<{ receipt_path: string }[]>`
+    delete from cb_entries where id = ${id} and paid_at is null returning receipt_path
+  `
+  return rows[0]?.receipt_path ?? null
+}
+
 export type StagedRead = {
   id: string
   receiptPath: string
