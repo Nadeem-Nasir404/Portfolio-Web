@@ -36,7 +36,7 @@ async function Reset({ searchParams }: { searchParams: PageProps<"/cashback/rese
         submitLabel="Save password"
         hidden={{ token }}
         fields={[
-          { name: "password", label: "New password", type: "password", autoComplete: "new-password", hint: "At least 10 characters." },
+          { name: "password", label: "New password", type: "password", autoComplete: "new-password", hint: "At least 6 characters." },
           { name: "confirm", label: "Confirm password", type: "password", autoComplete: "new-password" },
         ]}
       />

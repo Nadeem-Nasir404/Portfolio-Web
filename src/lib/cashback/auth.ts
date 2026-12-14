@@ -123,7 +123,7 @@ export async function endAllBuyerSessions(buyerId: string) {
 /** Constant-time compare of the typed password against CASHBACK_ADMIN_PASSWORD. */
 function adminPasswordMatches(input: string) {
   const expected = process.env.CASHBACK_ADMIN_PASSWORD
-  if (!expected || expected.length < 12) return false
+  if (!expected || expected.length < adminRules.minPasswordLength) return false
   const a = createHash("sha256").update(input).digest()
   const b = createHash("sha256").update(expected).digest()
   return timingSafeEqual(a, b)
@@ -133,8 +133,8 @@ export type LoginResult = { ok: true } | { ok: false; error: string }
 
 export async function adminLogin(password: string): Promise<LoginResult> {
   const expected = process.env.CASHBACK_ADMIN_PASSWORD
-  if (!expected || expected.length < 12) {
-    return { ok: false, error: "Admin password is not set (or shorter than 12 characters) on the server." }
+  if (!expected || expected.length < adminRules.minPasswordLength) {
+    return { ok: false, error: "Admin password is not set (or shorter than 6 characters) on the server." }
   }
   const key = await ipKey("admin-fail")
   const windowMin = adminRules.failureWindowMinutes

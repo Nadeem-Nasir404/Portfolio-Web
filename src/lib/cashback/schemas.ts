@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { buyerRules } from "./config"
+
 const dollars = (max: number, label: string) =>
   z
     .string()
@@ -84,7 +86,7 @@ export const email = z
 
 export const newPassword = z
   .string()
-  .min(10, "Use at least 10 characters")
+  .min(buyerRules.minPasswordLength, `Use at least ${buyerRules.minPasswordLength} characters`)
   .max(200, "Password is too long")
 
 export const signupFields = z

@@ -43,7 +43,7 @@ async function Signup() {
             label: "Password",
             type: "password",
             autoComplete: "new-password",
-            hint: "At least 10 characters.",
+            hint: "At least 6 characters.",
           },
           { name: "confirm", label: "Confirm password", type: "password", autoComplete: "new-password" },
         ]}

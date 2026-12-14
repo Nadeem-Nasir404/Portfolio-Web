@@ -19,6 +19,7 @@ export const uploadRules = {
 } as const
 
 export const adminRules = {
+  minPasswordLength: 6,
   sessionDays: 7,
   /** Failed logins allowed per IP in the window before it is locked out. */
   maxFailuresPerIp: 5,
@@ -31,7 +32,7 @@ export type AllowedImageType = (typeof uploadRules.allowedTypes)[number]
 
 export const buyerRules = {
   sessionDays: 30,
-  minPasswordLength: 10,
+  minPasswordLength: 6,
   /** Failed buyer logins allowed per IP, and per email, in the window. */
   maxFailures: 8,
   failureWindowMinutes: 15,
