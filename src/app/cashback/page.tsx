@@ -34,6 +34,8 @@ async function BuyerView() {
   const { entries, summary, paidCents, settings } = await buyerLedger(buyer.id)
   const owed = summary.cashbackDueCents - paidCents
   const rate = summary.upgraded ? settings.upgradedRateBp : settings.baseRateBp
+  const inReview = entries.filter((e) => e.status === "pending")
+  const inReviewCents = inReview.reduce((sum, e) => sum + e.amountPaidCents, 0)
   const firstName = buyer.name.split(/\s+/)[0]
 
   return (
@@ -61,9 +63,9 @@ async function BuyerView() {
           <div className="relative flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-5 backdrop-blur-xl sm:p-6">
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
-                <p className="text-sm text-muted-foreground">Cashback earned</p>
+                <p className="text-sm text-muted-foreground">Owed to you</p>
                 <CountUp
-                  cents={summary.cashbackDueCents}
+                  cents={owed}
                   className="font-serif text-5xl tracking-tight text-primary drop-shadow-[0_0_24px_var(--primary)] md:text-6xl"
                 />
               </div>
@@ -83,30 +85,25 @@ async function BuyerView() {
               </span>
             </div>
             <dl className="relative grid grid-cols-3 gap-2 sm:gap-3">
-              <MiniStat icon={<ReceiptTextIcon />} label="Approved" cents={summary.approvedTotalCents} />
+              <MiniStat icon={<ClockIcon />} label="Pending" cents={inReviewCents} />
+              <MiniStat icon={<ReceiptTextIcon />} label="Earned" cents={summary.cashbackDueCents} />
               <MiniStat icon={<WalletIcon />} label="Paid out" cents={paidCents} />
-              <MiniStat icon={<ClockIcon />} label="Still owed" cents={owed} accent={owed > 0} />
             </dl>
+            {inReview.length > 0 ? (
+              <p className="-mt-3 text-xs text-muted-foreground">
+                {inReview.length} {inReview.length === 1 ? "purchase" : "purchases"} waiting for Nad. Pending shows what you
+                paid, not the cashback.
+              </p>
+            ) : null}
+            {!buyer.payoutAddress ? (
+              <a href="#payout-heading" className="w-fit text-sm font-medium text-primary underline underline-offset-4">
+                Add your payout wallet
+              </a>
+            ) : null}
             <div className="relative">
               <ProgressMeter summary={summary} settings={settings} />
             </div>
           </div>
-        </section>
-      </FadeIn>
-
-      <FadeIn delay={0.09}>
-        <section aria-labelledby="payout-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
-          <div className="flex flex-col gap-1">
-            <h2 id="payout-heading" className="font-serif text-xl">
-              Payout wallet
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {buyer.payoutAddress
-                ? "Your cashback is sent here in USDT."
-                : "Add where to send your USDT, so approved cashback can be paid."}
-            </p>
-          </div>
-          <PayoutForm network={buyer.payoutNetwork} address={buyer.payoutAddress} />
         </section>
       </FadeIn>
 
@@ -147,6 +144,22 @@ async function BuyerView() {
         </section>
       </FadeIn>
 
+      <FadeIn delay={0.2}>
+        <section aria-labelledby="payout-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="payout-heading" className="scroll-mt-28 font-serif text-xl">
+              Payout wallet
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {buyer.payoutAddress
+                ? "Your cashback is sent here in USDT."
+                : "Add where to send your USDT, so approved cashback can be paid."}
+            </p>
+          </div>
+          <PayoutForm network={buyer.payoutNetwork} address={buyer.payoutAddress} />
+        </section>
+      </FadeIn>
+
       <p className="text-xs text-muted-foreground text-pretty">
         Cashback is paid on approved purchases only. A purchase that is refunded, charged back or can&apos;t be matched
         to code NADXBT is rejected. Rates can change until a purchase is paid; the rate shown is based on your
@@ -183,7 +196,7 @@ function HowItWorks() {
     { icon: <WalletIcon />, title: "Get cashback", text: "Once Nad approves it." },
   ]
   return (
-    <ol className="grid grid-cols-3 gap-2">
+    <ol className="grid gap-2 sm:grid-cols-3">
       {steps.map((s, i) => (
         <li key={s.title} className="surface-inset flex flex-col gap-1.5 rounded-2xl p-3">
           <span className="flex items-center gap-2 text-primary [&_svg]:size-4">
@@ -191,7 +204,7 @@ function HowItWorks() {
             <span className="font-mono text-[10px] text-muted-foreground">0{i + 1}</span>
           </span>
           <span className="text-sm leading-tight font-medium">{s.title}</span>
-          <span className="hidden text-xs text-muted-foreground sm:block">{s.text}</span>
+          <span className="text-xs text-muted-foreground">{s.text}</span>
         </li>
       ))}
     </ol>

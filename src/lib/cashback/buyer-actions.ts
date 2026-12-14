@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "node:crypto"
 import { refresh } from "next/cache"
 import { redirect } from "next/navigation"
+import { after } from "next/server"
 
 import { buyerLogout, endAllBuyerSessions, hashPassword, ipKey, sha256, startBuyerSession, verifyOrDummy } from "./auth"
 import { buyerRules, uploadRules } from "./config"
@@ -23,9 +24,11 @@ import {
   type EditableField,
 } from "./data"
 import { takeHit } from "./db"
+import { formatUsd } from "./format"
 import { cleanReceipt, extensionFor, ReceiptError } from "./image"
 import { readReceipt, type ReceiptRead } from "./receipt-reader"
 import { firstErrors, loginFields, payoutFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
+import { pingNewPurchase } from "./discord"
 import { deleteFile, readFileBytes, saveFile, storageMode } from "./storage"
 
 export type AuthState =
@@ -276,6 +279,7 @@ export async function submitEntry(_prev: SubmitState, formData: FormData): Promi
     throw error
   }
 
+  after(() => pingNewPurchase(final.firm, formatUsd(final.amountPaidCents)))
   refresh()
   return {
     status: "success",

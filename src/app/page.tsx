@@ -6,6 +6,7 @@ import { Ticker } from "@/components/fx/ticker"
 import { Hero } from "@/components/hero"
 import { SectionHeading } from "@/components/page-header"
 import { PartnerCard } from "@/components/partner-card"
+import { SavingsCalculator } from "@/components/savings-calculator"
 import { Reveal } from "@/components/reveal"
 import { buttonVariants } from "@/components/ui/button"
 import { firms, links, site, sortByDiscount, tiers } from "@/content/site"
@@ -33,6 +34,14 @@ export default function HomePage() {
     <>
       <Hero />
       <Ticker />
+      <section className="pt-10 md:pt-16">
+        <Container className="flex flex-col gap-8">
+          <SectionHeading eyebrow="Calculator" title="See what the code saves.">
+            Pick a firm, set the price of the challenge you want.
+          </SectionHeading>
+          <SavingsCalculator />
+        </Container>
+      </section>
       <section>
         <Container className="py-8 md:py-10">
           <ol className="grid gap-3 md:grid-cols-3 md:gap-4">

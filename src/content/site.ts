@@ -12,9 +12,8 @@
  * - Affiliate work: late September 2026
  * - Vanta and GOAT partnerships: December 2026
  *
- * TODO: personal referral URLs are not available yet.
- * `referralUrl` defaults to the official site. Replace it per firm
- * when Nad's own link is ready. Do not invent a URL.
+ * `referralUrl` is Nad's own link for that firm. `officialUrl` is the firm's site.
+ * Do not invent a URL.
  *
  * TODO: After deploy, set NEXT_PUBLIC_SITE_URL to the production domain
  * so canonical URLs and the sitemap use that host.
@@ -152,10 +151,7 @@ export type Firm = {
   xUrl: string | null
   /** Official website. Null when it could not be confirmed. */
   officialUrl: string | null
-  /**
-   * TODO: replace with Nad's personal referral URL.
-   * Defaults to the official site until that link exists.
-   */
+  /** Nad's referral link. */
   referralUrl: string
   /** Path under /public. Null uses a monogram, never a made-up mark. */
   logo: string | null
@@ -179,7 +175,7 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://www.goatfundedperpetuals.com/",
-    referralUrl: "https://www.goatfundedperpetuals.com/",
+    referralUrl: "https://app.goatfundedtrader.com/sign-up?referral_id=825f80b0b32f",
     logo: "/logos/goat.png",
     perk: "10% off",
     code: "NADXBT",
@@ -196,12 +192,12 @@ export const firms: Firm[] = [
     xHandle: "VantaTrading",
     xUrl: links.vanta,
     officialUrl: "https://www.vantatrading.io/",
-    referralUrl: "https://www.vantatrading.io/",
+    referralUrl: "https://vantatrading.io/?ref=nadxbt",
     logo: "/logos/vanta.png",
     perk: "DM me for perks",
     code: null,
     refCode: null,
-    cta: "dm",
+    cta: "visit",
     note: "No public discount. DM me for the perks.",
   },
   {
@@ -213,12 +209,12 @@ export const firms: Firm[] = [
     xHandle: "HypernovaX",
     xUrl: links.hypernova,
     officialUrl: "https://hypernova.xyz/",
-    referralUrl: "https://hypernova.xyz/",
+    referralUrl: "https://hn.xyz/r/nadxbt",
     logo: "/logos/hypernova.png",
     perk: "DM me for perks",
     code: null,
     refCode: null,
-    cta: "dm",
+    cta: "visit",
     note: "S tier on my list: real money behind every payout, reserve, zero denied payouts. No public code.",
   },
   {
@@ -230,7 +226,7 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://www.vestmarkets.com/",
-    referralUrl: "https://www.vestmarkets.com/",
+    referralUrl: "https://next.vestmarkets.com/r/f9nadxbt",
     logo: "/logos/vest.png",
     perk: "10% off evaluations · 5% off Instant",
     code: "NADXBT",
@@ -247,7 +243,7 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://www.bungee.exchange/funded-perps",
-    referralUrl: "https://www.bungee.exchange/funded-perps",
+    referralUrl: "https://bungee.exchange/dashboard/evaluations?ref=NADXBT",
     logo: null,
     perk: "15% off",
     code: "NADXBT",
@@ -264,7 +260,7 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://myfundedperpetuals.com/",
-    referralUrl: "https://myfundedperpetuals.com/",
+    referralUrl: "https://myfundedperpetuals.com/@NADXBT",
     logo: "/logos/myfundedperps.png",
     perk: "25% off",
     code: "NADXBT",
@@ -281,13 +277,13 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://www.propr.xyz/",
-    referralUrl: "https://www.propr.xyz/",
+    referralUrl: "https://app.propr.xyz/r/NADXBT",
     logo: "/logos/propr.png",
     perk: "30% off first purchase",
     code: null,
     refCode: null,
-    cta: "dm",
-    note: "30% off your first purchase through my link. DM me and I'll send it.",
+    cta: "visit",
+    note: "30% off your first purchase through my link.",
   },
   {
     id: "breakout",
@@ -298,13 +294,13 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://www.breakoutprop.com/",
-    referralUrl: "https://www.breakoutprop.com/",
+    referralUrl: "https://www.breakoutprop.com/join/nadxbt",
     logo: "/logos/breakout.png",
     perk: "5% off",
     code: null,
     refCode: null,
-    cta: "dm",
-    note: "5% off through my link. DM me and I'll send it.",
+    cta: "visit",
+    note: "5% off through my link.",
   },
   {
     id: "o2",
@@ -315,7 +311,7 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://o2.app/",
-    referralUrl: "https://o2.app/",
+    referralUrl: "https://trade.o2.app/?ref=NADXBT",
     logo: "/logos/o2.png",
     perk: "15% off first account · 5% off after",
     code: "NADXBT",
@@ -332,7 +328,7 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://www.iceberg.cash/",
-    referralUrl: "https://www.iceberg.cash/",
+    referralUrl: "https://www.iceberg.cash/?ref=NADXBT",
     logo: "/logos/iceberg.png",
     perk: "5% off",
     code: "NADXBT",
@@ -349,7 +345,7 @@ export const firms: Firm[] = [
     xHandle: null,
     xUrl: null,
     officialUrl: "https://northbook.xyz/",
-    referralUrl: "https://northbook.xyz/",
+    referralUrl: "https://app.northbook.xyz/r/NADXBT",
     logo: "/logos/northbook.png",
     perk: "10% off first purchase",
     code: "NADXBT",

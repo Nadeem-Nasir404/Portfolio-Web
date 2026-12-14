@@ -1,6 +1,6 @@
 "use client"
 
-import { CheckIcon, RotateCcwIcon, WalletIcon, XIcon } from "lucide-react"
+import { CheckIcon, RotateCcwIcon, Trash2Icon, WalletIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
 import { FirmMark } from "../_components/firm-mark"
@@ -186,6 +186,21 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
             {e.status !== "pending" && !e.paidAt ? (
               <Button type="submit" name="action" value="pending" size="sm" variant="ghost">
                 <RotateCcwIcon aria-hidden /> Back to pending
+              </Button>
+            ) : null}
+            {!e.paidAt ? (
+              <Button
+                type="submit"
+                name="action"
+                value="delete"
+                size="sm"
+                variant="ghost"
+                className="ml-auto text-destructive"
+                onClick={(event) => {
+                  if (!window.confirm("Delete this entry and its receipt? This can't be undone.")) event.preventDefault()
+                }}
+              >
+                <Trash2Icon aria-hidden /> Delete
               </Button>
             ) : null}
           </form>
