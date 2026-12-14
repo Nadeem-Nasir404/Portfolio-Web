@@ -1,57 +1,49 @@
 /**
  * 1-step plan of each firm, item by item. Official sources only unless a cell says otherwise.
- * Sources: Nad's verification sheet of 8 December 2026 (seven firms) and reads of the
- * official sites on 14 December 2026 (Vanta, MyFundedPerps, Iceberg and $10K prices).
+ * Source: Nad's research sheet of 14 December 2026 (firm sites, docs and official X accounts),
+ * plus earlier reads of the same official pages where the sheet is silent.
  * `null` means the firm does not state it anywhere we could read. Never fill it from memory.
- * o2 is left out: nothing on its site could be read.
  */
 export const checkedOn = "14 December 2026"
 
-/** nad: from Nad's own X post, not confirmed by the firm. math: we calculated it. */
-export type Tag = "nad" | "math"
+/** tested: we tried the code at checkout. conflict: the firm's own pages disagree. */
+export type Tag = "tested" | "conflict"
 
 export type Cell = {
   text: string
-  /** Set only when the cell is one number that can be ranked. */
+  /** Set only when the cell is one number that can be ranked. Infinity means no limit at all. */
   value?: number
   short?: string
+  /** Second line, such as a sale price. */
+  note?: string
   source?: string
   tag?: Tag
 } | null
 
-export const groups = [
-  { id: "price", label: "Price" },
-  { id: "payouts", label: "Payouts" },
-  { id: "rules", label: "Trading rules" },
-  { id: "access", label: "Limits and access" },
-] as const
-
-export type GroupId = (typeof groups)[number]["id"]
-
 export const rows = [
-  { id: "price", group: "price", label: "List price", hint: "What you pay once", prefer: "low" },
-  { id: "code", group: "price", label: "With my code", hint: "Discount you get" },
-  { id: "refund", group: "price", label: "Refund and reset", hint: "Money back or retry" },
-  { id: "fees", group: "price", label: "Trading fees" },
-  { id: "payoutFee", group: "payouts", label: "Payout fee" },
-  { id: "minPayout", group: "payouts", label: "Minimum payout", prefer: "low" },
-  { id: "maxPayout", group: "payouts", label: "Maximum payout" },
-  { id: "frequency", group: "payouts", label: "How often", hint: "When you can withdraw" },
-  { id: "speed", group: "payouts", label: "Processing time" },
-  { id: "method", group: "payouts", label: "Method and chain" },
-  { id: "target", group: "rules", label: "Profit target", hint: "Profit needed to pass", prefer: "low" },
-  { id: "split", group: "rules", label: "Profit split and scaling", hint: "Your share of profit" },
-  { id: "daily", group: "rules", label: "Daily loss limit", hint: "Most you can lose in a day", prefer: "high" },
-  { id: "drawdown", group: "rules", label: "Max drawdown", hint: "Most you can lose in total", prefer: "high" },
-  { id: "leverage", group: "rules", label: "Max leverage" },
-  { id: "news", group: "rules", label: "News and weekend" },
-  { id: "bots", group: "rules", label: "Bots and copy trading" },
-  { id: "days", group: "rules", label: "Min days and consistency" },
-  { id: "breach", group: "rules", label: "Rules that can breach you" },
-  { id: "capital", group: "access", label: "Max account and capital" },
-  { id: "kyc", group: "access", label: "KYC and countries" },
-  { id: "pakistan", group: "access", label: "Pakistan", hint: "Can you join from Pakistan" },
-  { id: "status", group: "access", label: "Open now?" },
+  { id: "price", label: "Price", hint: "List price, paid once", prefer: "low" },
+  { id: "code", label: "Discount codes", hint: "What I could test" },
+  { id: "refund", label: "Refund and reset", hint: "Money back or retry" },
+  { id: "fees", label: "Trading fees" },
+  { id: "payoutFee", label: "Payout fee" },
+  { id: "minPayout", label: "Minimum payout", prefer: "low" },
+  { id: "maxPayout", label: "Maximum payout" },
+  { id: "frequency", label: "How often you get paid" },
+  { id: "speed", label: "Processing time" },
+  { id: "method", label: "Method and chain" },
+  { id: "target", label: "Profit target", hint: "Profit needed to pass", prefer: "low" },
+  { id: "split", label: "Profit split", hint: "Your share of profit", prefer: "high" },
+  { id: "daily", label: "Daily loss limit", hint: "Most you can lose in a day", prefer: "high" },
+  { id: "drawdown", label: "Max loss", hint: "Most you can lose in total", prefer: "high" },
+  { id: "leverage", label: "Max leverage" },
+  { id: "news", label: "News and weekend" },
+  { id: "bots", label: "Bots and copy trading" },
+  { id: "days", label: "Min days and inactivity" },
+  { id: "breach", label: "Rules that end your account" },
+  { id: "capital", label: "Max account size" },
+  { id: "kyc", label: "ID check and countries" },
+  { id: "pakistan", label: "Pakistan", hint: "Can you join from Pakistan" },
+  { id: "status", label: "Open now?" },
 ] as const
 
 export type RowId = (typeof rows)[number]["id"]
@@ -65,414 +57,596 @@ export const sizes: { id: Size; label: string }[] = (["5k", "10k", "25k", "50k",
 export type FirmRules = {
   id: string
   plan: string
-  /** A size missing here has no price we could read. */
-  price: Partial<Record<Size, Cell>>
+  /** blocked: the firm says no. open: not on its banned list. unknown: no full list published. */
+  pk: "blocked" | "open" | "unknown"
+  /** You cannot buy without an invite. */
+  invite?: true
+  /** Your own bot is allowed. Left out when banned or not stated. */
+  bots?: true
+  /** The things most likely to surprise a buyer, in plain words. */
+  warn: string[]
+  price: Record<Size, Cell>
   cells: Record<Exclude<RowId, "price">, Cell>
 }
 
-/** Short form for the overview table. */
-const s = (short: string, cell: Cell): Cell => cell && { ...cell, short }
+const c = (text: string, source?: string, value?: number, extra?: { short?: string; note?: string; tag?: Tag }): Cell => ({
+  text,
+  source,
+  value,
+  ...extra,
+})
 
-const c = (text: string, source?: string, value?: number, tag?: Tag): Cell => ({ text, source, value, tag })
+const usd = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0 })}`
 
-const breakout = {
-  price: "https://www.breakoutprop.com/pricing/",
-  help: "https://intercom.help/breakoutprop/en/articles/",
-  rules: "https://www.breakoutprop.com/okf/program-rules.md",
-  x: "https://x.com/breakoutprop/status/2126775638644166841",
+/** One price list in size order. A null entry is a size the firm does not sell. */
+function prices(source: string, list: (number | [number, number, string?] | null)[], saleWith = ""): FirmRules["price"] {
+  return Object.fromEntries(
+    sizes.map((size, i) => {
+      const entry = list[i]
+      if (entry == null) return [size.id, c("Not sold", source)]
+      const [full, sale, label = saleWith] = Array.isArray(entry) ? entry : [entry]
+      return [size.id, c(usd(full), source, full, { note: sale === undefined ? undefined : `${usd(sale)} ${label}` })]
+    }),
+  ) as FirmRules["price"]
 }
-const bungee = {
-  products: "https://dtf.socket.tech/v1/products",
-  markets: "https://dtf.socket.tech/v1/markets",
-  book: "https://app.bungee.exchange/funded-perps",
-  x: "https://x.com/BungeeExchange/status/2117912522359541768",
-}
-const propr = {
-  rules: "https://www.propr.xyz/rules",
-  payouts: "https://www.propr.xyz/faq/payouts",
-  facts: "https://www.propr.xyz/facts",
-  post: "https://x.com/NadTrades_/status/2113783329757823267",
-}
-const goatHelp = "https://help.goatfundedperpetuals.com/en/articles/"
-const goatList = "https://gft.tradetechsolutions.app/checkout/list/products/?workspace=perpetuals"
-const north = {
-  site: "https://northbook.xyz/",
-  rules: "https://northbook.xyz/rulebook/rules",
-  x: "https://x.com/northbookprop/status/2125197749595557945",
-}
-const hyper = {
-  rules: "https://hypernova.xyz/docs/rulebook",
-  payouts: "https://hypernova.xyz/docs/payouts",
-  faq: "https://hypernova.xyz/docs/faq",
-  fees: "https://hypernova.xyz/docs/trading-fees",
-  terms: "https://hypernova.xyz/docs/terms-of-use",
+
+const goat = {
+  plans: "https://www.goatfundedperpetuals.com/#plans",
+  rules: "https://help.goatfundedperpetuals.com/trading-rules.html",
+  payouts: "https://help.goatfundedperpetuals.com/payouts.html",
+  start: "https://help.goatfundedperpetuals.com/get-started.html",
+  terms: "https://www.goatfundedperpetuals.com/legal/terms-and-conditions",
+  refund: "https://www.goatfundedperpetuals.com/legal/refund-policy",
+  checkout: "https://app.goatfundedtrader.com/checkout?workspace=perpetuals&product_id=74&variant_id=892",
 }
 const vestDocs = "https://docs.vestmarkets.com/"
 const vest = {
-  catalog: "https://api-gateway.hz.vestmarkets.com/v3/payments/catalog",
-  claim: `${vestDocs}vest-capital/claiming-profit`,
-  loss: `${vestDocs}vest-capital/loss-limits`,
-  news: `${vestDocs}trading/temporary-leverage-limits-tll`,
+  site: "https://www.vestmarkets.com/",
+  overview: `${vestDocs}vest-capital/overview.md`,
+  claim: `${vestDocs}vest-capital/claiming-profit.md`,
+  loss: `${vestDocs}vest-capital/loss-limits.md`,
+  tiers: `${vestDocs}vest-capital/account-tiers.md`,
+  leverage: `${vestDocs}trading/cross-margin-and-leverage.md`,
+  funding: `${vestDocs}trading/funding-mechanism.md`,
+  withdraw: `${vestDocs}platform/withdrawals.md`,
+  refund: `${vestDocs}resources/terms-and-privacy-policies/refund-policy.md`,
   terms: "https://next.vestmarkets.com/prop-terms-of-service",
 }
+const hyper = {
+  rules: "https://hypernova.xyz/docs/rulebook",
+  payouts: "https://hypernova.xyz/docs/payouts.md",
+  faq: "https://hypernova.xyz/docs/faq.md",
+  fees: "https://hypernova.xyz/docs/trading-fees.md",
+  terms: "https://hypernova.xyz/docs/terms-of-use",
+  markets: "https://hypernova.xyz/markets",
+}
 const vanta = {
+  pricing: "https://www.vantatrading.io/pricing",
   rules: "https://www.vantatrading.io/rules",
   faq: "https://www.vantatrading.io/faq",
-  home: "https://vantatrading.io/",
-  tos: "https://www.vantatrading.io/terms-of-service",
+  refund: "https://www.vantatrading.io/refund-statement",
+  terms: "https://www.vantatrading.io/terms-of-service",
 }
-const mfp = { home: "https://myfundedperpetuals.com/", faq: "https://myfundedperpetuals.com/faq" }
+const bungee = {
+  home: "https://www.bungee.exchange/funded-perps",
+  rules: "https://www.bungee.exchange/funded-perps/rules",
+  faq: "https://www.bungee.exchange/funded-perps/faq",
+  assets: "https://www.bungee.exchange/funded-perps/assets",
+}
+const mfp = {
+  pricing: "https://myfundedperpetuals.com/#pricing",
+  faq: "https://myfundedperpetuals.com/faq",
+  terms: "https://myfundedperpetuals.com/terms",
+  refund: "https://myfundedperpetuals.com/refund-policy",
+  markets: "https://myfundedperpetuals.com/markets",
+  elite: "https://docs.myfundedperpetuals.com/guides/elite-accounts.md",
+}
+const propr = { home: "https://www.propr.xyz/", rules: "https://www.propr.xyz/rules" }
+const breakoutHelp = "https://intercom.help/breakoutprop/en/articles/"
+const breakout = {
+  home: "https://www.breakoutprop.com/",
+  rules: "https://www.breakoutprop.com/program-rules/",
+  agreement: "https://www.breakoutprop.com/breakout-evaluation-agreement/",
+  fees: `${breakoutHelp}11644082-what-are-the-trading-fees-in-the-breakout-evaluation`,
+  refunds: `${breakoutHelp}11644116-does-breakout-offer-refunds`,
+  leverage: `${breakoutHelp}11644138-what-is-the-available-leverage`,
+  news: `${breakoutHelp}11644117-can-i-trade-during-news-events-on-a-breakout-evaluation`,
+  banned: `${breakoutHelp}11644090-what-trading-practices-are-prohibited-during-the-breakout-evaluation`,
+  allocation: `${breakoutHelp}11647204-what-is-the-maximum-allocation-available`,
+  payouts: `${breakoutHelp}11647224-when-can-i-request-a-payout-from-my-funded-account`,
+  method: `${breakoutHelp}11647229-what-payout-methods-are-available`,
+  min: `${breakoutHelp}11647230-what-is-the-minimum-payout-amount`,
+  kyc: `${breakoutHelp}11644111-what-are-the-kyc-requirements-for-a-breakout-evaluation`,
+  countries: `${breakoutHelp}11644118-which-countries-are-ineligible-for-breakout-services`,
+}
+const iceDocs = "https://docs.iceberg.cash/"
 const ice = {
-  home: "https://iceberg.cash/",
-  plans: "https://docs.iceberg.cash/account-plans",
-  loss: "https://docs.iceberg.cash/loss-limits",
-  markets: "https://docs.iceberg.cash/markets",
-  payouts: "https://docs.iceberg.cash/payout-requests",
-  step: "https://docs.iceberg.cash/one-step-unlimited",
+  home: "https://www.iceberg.cash/",
+  plans: `${iceDocs}account-plans`,
+  step: `${iceDocs}one-step-unlimited`,
+  loss: `${iceDocs}loss-limits`,
+  markets: `${iceDocs}markets`,
+  payouts: `${iceDocs}payout-requests`,
+  referrals: `${iceDocs}referrals`,
 }
+const north = {
+  home: "https://northbook.xyz/",
+  rules: "https://northbook.xyz/rulebook/rules",
+  how: "https://northbook.xyz/rulebook/how-it-works",
+}
+const o2Docs = "https://docs.o2.app/"
+const o2 = {
+  pricing: `${o2Docs}turbo/pricing.html`,
+  rules: `${o2Docs}turbo/challenges/rules.html`,
+  faq: `${o2Docs}turbo/challenges/faq.html`,
+  profits: `${o2Docs}turbo/profits.html`,
+  risk: `${o2Docs}turbo/risk.html`,
+  fees: `${o2Docs}fee-structure.html`,
+  money: `${o2Docs}deposits-withdrawals.html`,
+  terms: "https://trade.o2.app/terms-of-use",
+  affiliates: "https://o2.app/affiliates",
+}
+
+const untested = "Not tested: checkout needs a login, wallet or invite"
 
 export const firmRules: FirmRules[] = [
   {
+    id: "goat",
+    plan: "1 Step Classic",
+    pk: "open",
+    bots: true,
+    warn: [
+      "No refunds",
+      "Using a VPN or VPS breaks the rules",
+      "Profit from trades within 5 minutes of red news is capped at 1%",
+      "The help page shows lower prices than the checkout",
+    ],
+    price: prices(
+      goat.plans,
+      [
+        [64.44, 50.26, "with NADXBT"],
+        [131.11, 104.89],
+        [308.89, 247.11],
+        [553.33, 442.66],
+        [1097.78, 878.22],
+        null,
+      ],
+      "on sale",
+    ),
+    cells: {
+      code: c("NADXBT takes 22% off (tested on $5K: $64.44 to $50.26). Public code GFP20 is 20%", goat.checkout, undefined, {
+        tag: "tested",
+      }),
+      refund: c("No refunds. One reset at 2% under your price, within 14 days of failing", goat.refund),
+      fees: c("Crypto 0.045% a side, plus 0.0015% an hour maintenance", goat.rules),
+      payoutFee: c("Help page says 3%, terms say network fee only", goat.payouts, undefined, { tag: "conflict" }),
+      minPayout: c("$40", goat.payouts, 40),
+      maxPayout: c("No cap per request", goat.payouts),
+      frequency: c("Every 24h after funding, no weekend requests", goat.payouts),
+      speed: c("Within 24h", goat.payouts),
+      method: c("USDC or USDT, Rise, Skrill, bank in 8 African countries. Chain not stated", goat.payouts),
+      target: c("10%", goat.rules, 10),
+      split: c("80% (90% paid add-on)", goat.plans, 80),
+      daily: c("3% of balance, resets 5 PM EST (3 AM PKT)", goat.rules, 3),
+      drawdown: c("6% static", goat.rules, 6),
+      leverage: c("BTC, ETH 10x, SOL 5x with boost (8x, 8x, 3x without). Most others 2x", goat.rules),
+      news: c("News allowed with a 1% profit cap near red news. Weekend rule not stated", goat.rules),
+      bots: c("Only bots you own the code for, no HFT. Pages disagree on copy trading", goat.terms, undefined, { tag: "conflict" }),
+      days: c("No minimum days or consistency rule. Inactive accounts can be closed", goat.terms),
+      breach: c("Hedging even on one account, VPN, VPS or proxy, account sharing, funding arbitrage", goat.terms),
+      capital: c("$100K per account, $500K in evaluations, $200K funded", goat.rules),
+      kyc: c("ID check at first payout (terms say any time)", goat.start),
+      pakistan: c("Not restricted. Funded capital capped at $100K", goat.rules),
+      status: c("Open", goat.plans),
+    },
+  },
+  {
+    id: "vest",
+    plan: "1-Step, 10% target / 6% max loss / 80% split",
+    pk: "open",
+    warn: [
+      "No daily limit, but 6% total loss ends the account",
+      "Card refund only within 3 days with no trade. Crypto is never refunded",
+      "You may be asked for ID before you can buy",
+      "Vest's own pages disagree on max size and profit split",
+    ],
+    price: prices(vest.site, [90, 180, 430, 850, 1790, null]),
+    cells: {
+      code: c("NADXBT takes 10% off 1-Step ($1,790 to $1,611) and 5% off Instant", vest.site, undefined, { tag: "tested" }),
+      refund: c("Card refund within 3 days if no trade. Crypto non-refundable. Reset not stated", vest.refund),
+      fees: c("Maker and taker not stated. Funding charged hourly", vest.funding),
+      payoutFee: c("No fee beyond your split", vest.claim),
+      minPayout: c("Claim minimum not stated, withdrawal minimum 1 USDC", vest.claim),
+      maxPayout: c("No claim cap, withdrawals up to $50K per 24h", vest.withdraw),
+      frequency: c("Any time", vest.claim),
+      speed: c("Claim 24h, then withdrawal 24h", vest.claim),
+      method: c("USDC on Base or Arbitrum", vest.withdraw),
+      target: c("10% (5 to 20% selectable)", vest.site, 10),
+      split: c("80% (70 to 95% selectable, pages disagree)", vest.overview, 80, { tag: "conflict" }),
+      daily: c("No daily loss limit", vest.loss, Infinity, { short: "None" }),
+      drawdown: c("6% static (7% or 8% selectable)", vest.loss, 6),
+      leverage: c("BTC 25x, ETH 15x, SOL 10x, HYPE 5x", vest.leverage),
+      news: c("Crypto trades 24/7. News rule not stated", vest.overview),
+      bots: c("No API. Copy trading not stated", vest.overview),
+      days: c("No time limit. Minimum days and inactivity not stated", vest.overview),
+      breach: c("Self-matching, VPN to dodge limits, several identities, latency arbitrage", vest.terms),
+      capital: c("$100K largest. 10 funded and 100 evaluation accounts", vest.tiers),
+      kyc: c("ID may be required before buying. Bans Cuba, North Korea, Iran, Russia, Syria, Philippines", vest.terms),
+      pakistan: c("Not on the banned list", vest.terms),
+      status: c("Open", vest.site),
+    },
+  },
+  {
     id: "hypernova",
     plan: "Low risk",
-    price: {
-      "5k": c("$60", hyper.rules, 60),
-      "10k": c("$110", hyper.rules, 110),
-      "25k": c("$275", hyper.rules, 275),
-      "50k": c("$500", hyper.rules, 500),
-      "100k": c("$1,000", hyper.rules, 1000),
-      "200k": c("$1,950", hyper.rules, 1950),
-    },
+    pk: "unknown",
+    invite: true,
+    bots: true,
+    warn: [
+      "Private beta: you need an invite",
+      "Fee is not refunded and there is no reset",
+      "Payouts are capped at $10,000 a day",
+      "Leverage: one page says 10x, another 5x",
+    ],
+    price: prices(hyper.rules, [60, 110, 275, 500, 1000, 1950]),
     cells: {
-      code: c("No public discount code. A wallet history discount exists, percent not stated", "https://x.com/HypernovaX/status/2120928045095886988"),
-      refund: c("No resets, you buy again. Refund not stated", hyper.faq),
-      fees: c("Crypto maker 0.015%, taker 0.045%", hyper.fees),
-      payoutFee: c("None, Hypernova pays gas", hyper.payouts),
+      code: c("Sign-up needs a referral code, so not tested. A wallet history discount exists", hyper.faq),
+      refund: c("Non-refundable once activated. No resets", hyper.terms),
+      fees: c("Crypto maker 0.015%, taker 0.045%, hourly funding", hyper.fees),
+      payoutFee: c("None", hyper.payouts),
       minPayout: c("No minimum", hyper.payouts, 0),
       maxPayout: c("$10,000 a day (beta cap)", hyper.payouts),
-      frequency: c("Any time, one round trip trade between payouts", hyper.payouts),
-      speed: c("Average 6.4s click to wallet (November, 1,621 payouts)", "https://x.com/HypernovaX/status/2127839224544043131"),
+      frequency: c("Any time with no open positions, one round trip between payouts", hyper.payouts),
+      speed: c("About 5 seconds", hyper.payouts),
       method: c("USDC on Arbitrum", hyper.payouts),
       target: c("10%", hyper.rules, 10),
-      split: c("80% (90% with +15% add-on). Scaling not stated", hyper.faq),
-      daily: c("3% of prior day closing balance, on equity, 00:00 UTC", hyper.rules, 3),
+      split: c("80% (90% with +15% add-on)", hyper.faq, 80),
+      daily: c("3% of prior day close, on equity, 00:00 UTC", hyper.rules, 3),
       drawdown: c("6% static", hyper.rules, 6),
-      leverage: c("BTC, ETH, SOL 10x. Alts not stated", hyper.faq),
+      leverage: c("BTC, ETH, SOL 10x on markets page, 5x on home page", hyper.markets, undefined, { tag: "conflict" }),
       news: c("News and weekend holding allowed", hyper.rules),
-      bots: c("Bots allowed. Copy and signals banned", hyper.rules),
-      days: c("None stated", hyper.rules),
-      breach: c("Cross-account hedging, strategy switching, VPN from a banned country", hyper.rules),
-      capital: c("$300K combined, $200K per account", hyper.faq),
-      kyc: c("KYC before funded agreement and payouts. OFAC list countries blocked", hyper.terms),
-      pakistan: c("Not on the banned list", hyper.terms),
-      status: c("Private beta, code needed", hyper.faq),
-    },
-  },
-  {
-    id: "propr",
-    plan: "Classic 1-Step",
-    price: {
-      "5k": c("$60", propr.rules, 60),
-      "10k": c("$110", propr.rules, 110),
-      "25k": c("$275", propr.rules, 275),
-      "50k": c("$495", propr.rules, 495),
-      "100k": c("$999", propr.rules, 999),
-      "200k": c("$1,998", propr.rules, 1998),
-    },
-    cells: {
-      code: c("15% off through my link", propr.post, undefined, "nad"),
-      refund: c("Non-refundable once activated. No resets", propr.rules),
-      fees: c("Hyperliquid maker and taker at cost, exact percent not stated", propr.rules),
-      payoutFee: c("No withdrawal fee", propr.payouts),
-      minPayout: c("$20", propr.payouts, 20),
-      maxPayout: c("No cap, full sweep", propr.payouts),
-      frequency: c("On demand", propr.payouts),
-      speed: c("Within 24h. Median 7h 4m (last 7 days, 593 payouts)", propr.facts),
-      method: c("USDC onchain, chain not stated", propr.payouts),
-      target: c("10%", propr.rules, 10),
-      split: c("80%. No scaling", propr.rules),
-      daily: c("3% of start of day balance, on equity, 00:00 UTC", propr.rules, 3),
-      drawdown: c("6% static", propr.rules, 6),
-      leverage: c("BTC, ETH, SOL 10x. Other crypto 2x", propr.rules),
-      news: c("No news or weekend limits", propr.rules),
-      bots: c("Bots and copy trading allowed", propr.rules),
-      days: c("None", propr.rules),
-      breach: c("Hedging across accounts or correlated, shared device or IP, account cycling, VPN from a banned country", propr.rules),
-      capital: c("$200K in challenges, $300K funded", propr.rules),
-      kyc: c("KYC before the funded account", propr.rules),
-      pakistan: c("RESTRICTED", propr.rules),
-      status: c("Open", propr.rules),
-    },
-  },
-  {
-    id: "myfundedperps",
-    plan: "Elite ($10K). No Elite at $100K",
-    price: {
-      "5k": c("$54", mfp.home, 54),
-      "10k": c("$105", mfp.home, 105),
-      "25k": c("$274", mfp.home, 274),
-      "50k": c("$545", mfp.home, 545),
-      "100k": c("Not sold", mfp.home),
-      "200k": c("Not sold", mfp.home),
-    },
-    cells: {
-      code: c("Firm's public code is ELITE: 25% off the first two buys, then 20%", mfp.home),
-      refund: c("48h refund if no trades, minus $25. Crypto is non-refundable", mfp.faq),
-      fees: c("0.03% crypto, maker and taker (0.01% with add-on)", mfp.faq),
-      payoutFee: null,
-      minPayout: c("$50 before split", mfp.faq, 50),
-      maxPayout: c("$100,000 lifetime across accounts, per request not stated", mfp.faq),
-      frequency: c("Any time, one request at a time", mfp.faq),
-      speed: null,
-      method: c("Cash to a Rise account, or store credit", mfp.faq),
-      target: c("10% (Select is 9%)", mfp.faq, 10),
-      split: c("80% (90% at checkout). Scaling not stated", mfp.faq),
-      daily: c("Optional 3% of starting balance, resets midnight New York", mfp.faq, 3),
-      drawdown: c("5% static (Select 3%)", mfp.faq, 5),
-      leverage: c("BTC 20x, total exposure capped at 40x", mfp.faq),
-      news: c("Free in evaluation. Funded news fills get flagged. 24/7 markets can be held over weekends", mfp.faq),
-      bots: c("Bots via the official API. Copying other people banned", mfp.faq),
-      days: c("None. Fails after 30 days with no trade in evaluation", mfp.faq),
-      breach: c("Cross-account hedging, account or device sharing, VPN to hide location, HFT, account cycling", mfp.faq),
-      capital: c("$100K evaluations per plan, $300K funded total", mfp.faq),
-      kyc: c("Sumsub ID check after passing", mfp.faq),
-      pakistan: c("RESTRICTED: cannot register, buy, trade or get paid", mfp.faq),
-      status: c("Open (Elite and Select)", mfp.faq),
+      bots: c("Your own bots and API allowed. Copy trading banned", hyper.rules),
+      days: c("No minimum days, consistency or inactivity rule", hyper.rules),
+      breach: c("Hedging across accounts, shared IP or device, several identities, VPN to dodge limits", hyper.rules),
+      capital: c("$200K per account, $300K combined", hyper.faq),
+      kyc: c("ID check before funding. Banned list gives examples only (Iran, Russia, Syria and more)", hyper.terms),
+      pakistan: c("Not stated, full banned list not published", hyper.terms),
+      status: c("Private beta, invite only", hyper.faq),
     },
   },
   {
     id: "vanta",
     plan: "Classic, 100% split, 3% daily",
-    price: {
-      "10k": c("$127", vanta.rules, 127),
-      "100k": c("$1,099", vanta.rules, 1099),
-    },
+    pk: "open",
+    bots: true,
+    warn: [
+      "Max loss is 5%, tighter than most",
+      "No refund once the account opens, and no reset",
+      "Account closes after 60 days with no trade",
+      "Payout fee, minimum and speed are not stated",
+    ],
+    price: prices(
+      vanta.pricing,
+      [
+        [67, 50],
+        [127, 95],
+        [303, 227],
+        [577, 432],
+        [1099, 824],
+        null,
+      ],
+      "with VANTA25",
+    ),
     cells: {
-      code: c("Public codes on the site: VANTA25 25% off, VANTA35 35% off with crypto", vanta.home),
-      refund: c("Refund only before the account opens. You can start a new one any time", vanta.tos),
-      fees: c("Crypto 0.03% per trade, spreads from Hyperliquid", vanta.rules),
+      code: c("Public codes: VANTA25 25% off, VANTA35 35% off Classic paid in crypto. NADXBT not tested", vanta.pricing),
+      refund: c("No refund once the account opens. No reset", vanta.refund),
+      fees: c("Crypto 0.03% per trade, funding follows Hyperliquid", vanta.rules),
       payoutFee: null,
-      minPayout: c("No minimum", vanta.rules, 0),
-      maxPayout: c("No cap stated", vanta.rules),
-      frequency: c("Weekly", vanta.rules),
+      minPayout: null,
+      maxPayout: c("No limit stated", vanta.rules),
+      frequency: c("Weekly, from the day you pass", vanta.rules),
       speed: null,
-      method: c("USDC or Vanta Network alpha rewards, chain not stated", vanta.rules),
+      method: c("USDC or alpha rewards, chain not stated", vanta.rules),
       target: c("10%", vanta.rules, 10),
-      split: c("60 to 100%, chosen at purchase. Scales to a bigger account after passing", vanta.rules),
-      daily: s("3 or 5%", c("3% or 5% on equity, UTC day", vanta.rules)),
+      split: c("100% on this price. A 60% version costs about half. Scales up to $1M", vanta.pricing, 100),
+      daily: c("3% or 5% (chosen), on equity, UTC day", vanta.rules, 3, { short: "3 or 5%" }),
       drawdown: c("5% static", vanta.rules, 5),
-      leverage: c("BTC, ETH 7x. SOL, XRP, DOGE 4x. Others 1.5x", vanta.rules),
+      leverage: c("BTC, ETH 7x. SOL, DOGE, XRP 4x. Others 1.5x", vanta.rules),
       news: c("News and weekend holding allowed", vanta.rules),
-      bots: c("Own bots allowed. Signals and copy trading banned", vanta.rules),
-      days: c("None. One trade needed every 60 days", vanta.rules),
-      breach: c("VPN to get around country blocks, duplicate profiles, mirrored or opposing own accounts", vanta.tos),
-      capital: c("$100K per account, no limit on active Classic accounts", vanta.rules),
-      kyc: c("No ID to start, ID check at scaled account. Blocks sanctioned countries", vanta.tos),
-      pakistan: null,
-      status: c("Open", vanta.home),
+      bots: c("Your own bots allowed. Third-party copy trading banned", vanta.rules),
+      days: c("No minimum days. Closes after 60 days idle", vanta.rules),
+      breach: c("Opposing own accounts, VPN around country blocks, more than one profile", vanta.terms),
+      capital: c("$100K evaluation, unlimited Classic accounts. Scales up to $1M", vanta.rules),
+      kyc: c("No ID to start, ID check at scaled account. Blocks sanctioned countries", vanta.terms),
+      pakistan: c("Not named (only sanctioned countries are blocked)", vanta.terms),
+      status: c("Open", vanta.pricing),
     },
   },
   {
     id: "bungee",
     plan: "1-Step Classic",
-    price: {
-      "10k": c("$90", bungee.products, 90),
-      "25k": c("$240", bungee.products, 240),
-      "50k": c("$450", bungee.products, 450),
-      "100k": c("$900", bungee.products, 900),
-      "5k": c("Not sold", bungee.products),
-      "200k": c("Not sold", bungee.products),
-    },
+    pk: "open",
+    warn: [
+      "Bots, HFT and copy trading are banned",
+      "Minimum payout is $150, the highest here",
+      "Payouts go to a Bungee wallet first",
+      "Accounts are simulated, and you pay in USDC on Base",
+    ],
+    price: prices(bungee.home, [null, 90, 240, 450, 900, null]),
     cells: {
-      code: c("10% off with NADXBT", bungee.products),
-      refund: c("No resets. Refund not stated", bungee.book),
-      fees: c("0.015% maker and taker, funding paid hourly", bungee.markets),
-      payoutFee: c("No fee stated", bungee.book),
-      minPayout: c("$150 after split", bungee.book, 150),
-      maxPayout: c("No dollar cap, one claim per 24h", bungee.book),
-      frequency: c("Once per 24h", bungee.book),
-      speed: c("Target 1 business day, not guaranteed", bungee.book),
-      method: c("USDC on Base or BNB Chain", bungee.book),
-      target: c("10%", bungee.products, 10),
-      split: c("80%. Scaling not stated", bungee.products),
-      daily: c("3% of settled balance at 00:00 UTC, on equity", bungee.book, 3),
-      drawdown: c("6% static", bungee.book, 6),
-      leverage: c("BTC 10x, ETH 5x, SOL, XRP 3x, most others 2x", bungee.markets),
-      news: c("News not stated (trading around news can count as scalping). Weekend not stated", bungee.book),
-      bots: c("Bots, HFT, scalping and copy trading banned", bungee.book),
-      days: c("No minimum days", bungee.products),
-      breach: c("Opposite positions across accounts, scalping, HFT, bots", bungee.book),
-      capital: c("$300K evaluations, $110K funded", bungee.book),
-      kyc: c("KYC after passing. Country list not stated", bungee.book),
-      pakistan: null,
-      status: c("Open", bungee.x),
+      code: c("A referral code gives a discount. NADXBT not tested", bungee.faq),
+      refund: c("No reset. Refund not stated", bungee.rules),
+      fees: c("0.015% maker and taker, hourly funding (you never receive it)", bungee.rules),
+      payoutFee: null,
+      minPayout: c("$150 after split", bungee.faq, 150),
+      maxPayout: c("No cap, one claim per 24h", bungee.faq),
+      frequency: c("Once per 24h", bungee.faq),
+      speed: c("Target 1 business day", bungee.faq),
+      method: c("Bungee Wallet, then USDC on Base or BNB Chain", bungee.faq),
+      target: c("10%", bungee.rules, 10),
+      split: c("80%", bungee.rules, 80),
+      daily: c("3% of settled balance, on equity, 00:00 UTC", bungee.rules, 3),
+      drawdown: c("6% static", bungee.rules, 6),
+      leverage: c("BTC 10x, ETH 5x, SOL 3x, others 2 to 3x (home page says up to 5x)", bungee.assets, undefined, {
+        tag: "conflict",
+      }),
+      news: c("News and weekend trading allowed", bungee.rules),
+      bots: c("Bots, API and HFT banned. Copy trading needs approval", bungee.rules),
+      days: c("No minimum days or consistency rule", bungee.rules),
+      breach: c("Hedging across accounts, latency tricks, sharing, several identities", bungee.rules),
+      capital: c("$300K in purchases, $110K funded", bungee.faq),
+      kyc: c("ID check after passing. 34 countries blocked", bungee.faq),
+      pakistan: c("Not on the banned list", bungee.faq),
+      status: c("Open. $5K and $200K coming soon", bungee.home),
     },
   },
   {
-    id: "goat",
-    plan: "1 Step Classic",
-    price: {
-      "5k": c("$64.44 (help page: $58)", goatList, 64.44),
-      "10k": c("$131.11 (help page: $118)", goatList, 131.11),
-      "25k": c("$308.89 (help page: $278)", goatList, 308.89),
-      "50k": c("$553.33 (help page: $498)", goatList, 553.33),
-      "100k": c("$1,097.78 (help page: $988)", goatList, 1097.78),
-      "200k": c("Not sold", goatList),
-    },
+    id: "myfundedperps",
+    plan: "Elite, 3% daily, 80% split",
+    pk: "blocked",
+    warn: [
+      "Blocks Pakistan in its Terms",
+      "$100,000 lifetime payout cap",
+      "Closes after 30 days with no trade (7 days when funded)",
+      "Nothing bigger than $50K",
+    ],
+    price: prices(
+      mfp.pricing,
+      [
+        [54, 40],
+        [105, 78],
+        [274, 205],
+        [545, 408],
+        null,
+        null,
+      ],
+      "with ELITE",
+    ),
     cells: {
-      code: c("22% off (NADXBT works at checkout, percent not shown)", "https://x.com/GoatFundedPerps/status/2128944168873734524", undefined, "nad"),
-      refund: c("No refund. One reset at 2% under what you paid, within 14 days", `${goatHelp}18451900-can-i-get-a-refund-or-reset-my-account`),
-      fees: c("Taker 0.045% a side, maker not stated, 0.0015% an hour maintenance", `${goatHelp}18450646-trading-and-maintenance-fees`),
-      payoutFee: c("3%", `${goatHelp}18450655-how-payouts-work`),
-      minPayout: c("$40", `${goatHelp}18450655-how-payouts-work`, 40),
-      maxPayout: c("No cap", `${goatHelp}18450655-how-payouts-work`),
-      frequency: c("Every 24h after funding, no weekend requests", `${goatHelp}18450655-how-payouts-work`),
-      speed: c("Paid within 24h", `${goatHelp}18450655-how-payouts-work`),
-      method: c("Rise, crypto, Skrill, bank in some African countries", `${goatHelp}18450655-how-payouts-work`),
-      target: c("10% on closed balance", `${goatHelp}18450640-classic-challenge-rules`, 10),
-      split: c("80% (90% for 20% more)", `${goatHelp}18450640-classic-challenge-rules`),
-      daily: c("3% of balance at 5 PM EST (3 AM PKT)", `${goatHelp}18450640-classic-challenge-rules`, 3),
-      drawdown: c("6% static", `${goatHelp}18450640-classic-challenge-rules`, 6),
-      leverage: c("Boosted: BTC, ETH 10x, other crypto 2x", `${goatHelp}18450645-leverage-and-maximum-position-size`),
-      news: c("1% profit cap per news release. Weekend not stated", `${goatHelp}18450647-is-news-trading-allowed`),
-      bots: c("Copy trading allowed, bots only with your own source code", `${goatHelp}18450649-copy-trading-eas-and-automation`),
-      days: c("None", `${goatHelp}18470077-is-there-a-consistency-rule-minimum-trading-days-or-an-equity-based-daily-drawdown`),
-      breach: c("Any VPN or VPS, hedging even inside one account", `${goatHelp}18453153-vpns-vpss-and-ip-address-changes`),
-      capital: c("$500K evaluations, $200K funded", `${goatHelp}18450652-maximum-allocation`),
-      kyc: c("KYC at first payout", `${goatHelp}18451901-identity-verification-kyc`),
-      pakistan: c("Allowed, funded capped at $100K", `${goatHelp}18450652-maximum-allocation`),
-      status: c("Open", goatList),
+      code: c("Public code ELITE: 25% off the first two buys, then 20%. NADXBT not tested", mfp.pricing),
+      refund: c("Within 48h if unused, minus $25. Crypto never. Reset price not stated", mfp.refund),
+      fees: c("0.03% per fill on crypto, plus hourly swap (rates not stated)", mfp.faq),
+      payoutFee: null,
+      minPayout: c("$50 before split (home page says $100)", mfp.faq, 50, { tag: "conflict" }),
+      maxPayout: c("$100,000 lifetime", mfp.faq),
+      frequency: c("On demand, one request at a time", mfp.faq),
+      speed: null,
+      method: c("Rise account, or store credit with 5% extra", mfp.faq),
+      target: c("10%", mfp.elite, 10),
+      split: c("80% (90% at checkout, home page says up to 95%)", mfp.elite, 80),
+      daily: c("3% of starting balance from start of day equity, midnight New York", mfp.elite, 3),
+      drawdown: c("5% static", mfp.elite, 5),
+      leverage: c("Docs say BTC 20x, markets page says 10x (ETH 8x, SOL 5x)", mfp.markets, undefined, { tag: "conflict" }),
+      news: c("Free in evaluation, restricted once funded", mfp.faq),
+      bots: c("Only approved API partners. Abusive bots and copying other traders banned", mfp.faq),
+      days: c("No minimum days. 30 days idle fails evaluation, 7 days fails funded", mfp.faq),
+      breach: c("Hedging across accounts, VPN, shared devices", mfp.terms),
+      capital: c("$100K in Elite evaluations, $300K total", mfp.faq),
+      kyc: c("Sumsub ID check before funding or payout", mfp.faq),
+      pakistan: c("Blocked: cannot register, buy, trade or get paid", mfp.terms),
+      status: c("Open", mfp.pricing),
+    },
+  },
+  {
+    id: "propr",
+    plan: "Classic 1-Step",
+    pk: "blocked",
+    bots: true,
+    warn: [
+      "Blocks Pakistan (30 countries on the list)",
+      "Fee is not refunded once activated, no reset",
+      "Pages disagree on minimum payout: $20 or $50",
+    ],
+    price: prices(propr.rules, [60, 110, 275, 495, 999, 1998]),
+    cells: {
+      code: c("Public code MAX4 works on the Max plan only. NADXBT not tested", propr.home),
+      refund: c("Non-refundable once activated. No resets", propr.rules),
+      fees: c("Hyperliquid fees at cost plus funding, percent not stated", propr.rules),
+      payoutFee: c("No withdrawal fee", propr.rules),
+      minPayout: c("$20 (changelog says $50)", propr.rules, 20, { tag: "conflict" }),
+      maxPayout: c("No cap, sweeps everything", propr.rules),
+      frequency: c("On demand", propr.rules),
+      speed: c("Within 24h. Home page median 9h 46m", propr.home),
+      method: c("USDC, chain not stated", propr.rules),
+      target: c("10%", propr.rules, 10),
+      split: c("80%", propr.rules, 80),
+      daily: c("3% of start of day balance, on equity, 00:00 UTC", propr.rules, 3),
+      drawdown: c("6% static", propr.rules, 6),
+      leverage: c("BTC, ETH, SOL 10x. Others 2x", propr.rules),
+      news: c("No news limit, weekends allowed", propr.rules),
+      bots: c("Bots and copy trading allowed", propr.rules),
+      days: c("No minimum days or consistency rule. Inactivity not stated", propr.rules),
+      breach: c("Hedging, coordinated trading, sharing, same household or IP, VPN from a banned country", propr.rules),
+      capital: c("$200K in challenges, $300K funded", propr.rules),
+      kyc: c("ID and selfie before funding", propr.rules),
+      pakistan: c("Blocked", propr.rules),
+      status: c("Open", propr.home),
     },
   },
   {
     id: "breakout",
     plan: "1-Step Classic",
+    pk: "open",
+    warn: [
+      "Price page would not load when I checked",
+      "Pages disagree on fees, leverage and daily loss",
+      "Paid only in USDC on Ethereum",
+      "Suspended after 90 days with no trade",
+    ],
     price: {
-      "100k": c("$800", breakout.price, 800),
+      "5k": c("Page did not load", breakout.home),
+      "10k": c("Page did not load", breakout.home),
+      "25k": c("Page did not load", breakout.home),
+      "50k": c("Page did not load", breakout.home),
+      "100k": c("$800", breakout.home, 800, { note: "read 8 Dec" }),
+      "200k": c("Not sold", breakout.home),
     },
     cells: {
-      code: c("5% referral discount", breakout.x),
-      refund: c("No refunds. Reset fee not stated", `${breakout.help}11644116-does-breakout-offer-refunds`),
-      fees: c("0.04% per order on crypto plus swap fee", `${breakout.help}11644082-what-are-the-trading-fees-in-the-breakout-evaluation`),
+      code: c(untested, breakout.home),
+      refund: c("Non-refundable. No reset", breakout.refunds),
+      fees: c("0.04% per order and 0.033% a day swap (agreement says 0.035% and 0.09%)", breakout.fees, undefined, {
+        tag: "conflict",
+      }),
       payoutFee: null,
-      minPayout: c("$50 after split", `${breakout.help}11647230-what-is-the-minimum-payout-amount`, 50),
+      minPayout: c("$50 after split", breakout.min, 50),
       maxPayout: null,
-      frequency: c("Any time, positions must be closed", `${breakout.help}11647224-when-can-i-request-a-payout-from-my-funded-account`),
-      speed: c("Approval can take 12 to 24h, usually quicker", `${breakout.help}11647224-when-can-i-request-a-payout-from-my-funded-account`),
-      method: c("USDC on Ethereum (ERC-20) only", `${breakout.help}11647229-what-payout-methods-are-available`),
-      target: c("10%", breakout.price, 10),
-      split: c("80% (90% with paid upgrade). Scaling not stated", breakout.price),
-      daily: c("3% of balance on equity, resets 00:30 UTC", breakout.rules, 3),
+      frequency: c("Any time with no open positions", breakout.payouts),
+      speed: c("Approval 12 to 24h", breakout.payouts),
+      method: c("USDC on Ethereum (ERC-20) only", breakout.method),
+      target: c("10%", breakout.rules, 10),
+      split: c("80% (90% add-on). Pages also say up to 95%", breakout.rules, 80, { tag: "conflict" }),
+      daily: c("3% of balance, open trades excluded, 00:30 UTC (rules page says 4%)", breakout.rules, 3, { tag: "conflict" }),
       drawdown: c("6% static", breakout.rules, 6),
-      leverage: c("BTC 10x, ETH and majors 5x, SOL, XRP, BNB 2x", `${breakout.help}11644138-what-is-the-available-leverage`),
-      news: c("News and weekend holding allowed", `${breakout.help}11644117-can-i-trade-during-news-events-on-a-breakout-evaluation`),
-      bots: c("Copy trading banned, bots not stated", `${breakout.help}11647201-what-trading-practices-are-prohibited-in-my-funded-account`),
-      days: c("None stated", breakout.rules),
-      breach: c("Hedging across accounts, shared household or IP, strategy switching, pass services", `${breakout.help}11647201-what-trading-practices-are-prohibited-in-my-funded-account`),
-      capital: c("$200K funded, several evaluations allowed", `${breakout.help}11647204-what-is-the-maximum-allocation-available`),
-      kyc: c("Sumsub KYC before funded account and payouts", `${breakout.help}11647237-what-are-the-kyc-requirements-for-funded-accounts`),
-      pakistan: c("Not on the banned list", `${breakout.help}11644118-which-countries-are-ineligible-for-breakout-services`),
-      status: c("Open", breakout.price),
+      leverage: c("Help says BTC 10x, ETH 5x, SOL 2x. Rules say BTC, ETH 5x", breakout.leverage, undefined, { tag: "conflict" }),
+      news: c("News and weekend holding allowed", breakout.news),
+      bots: c("Copy and signals banned. Bots not stated", breakout.banned),
+      days: c("No minimum days or time limit. Suspended after 90 days idle", breakout.banned),
+      breach: c("Hedging across accounts, shared household or IP, sharing, latency tricks, changing style once funded", breakout.banned),
+      capital: c("$100K Classic account, $200K funded", breakout.allocation),
+      kyc: c("ID check after passing", breakout.kyc),
+      pakistan: c("Not on the banned list", breakout.countries),
+      status: c("Open", breakout.home),
     },
   },
   {
     id: "iceberg",
     plan: "1-Step Unlimited",
-    price: {
-      "5k": c("$47", ice.plans, 47),
-      "10k": c("$92", ice.plans, 92),
-      "25k": c("$237", ice.plans, 237),
-      "50k": c("$427", ice.plans, 427),
-      "100k": c("$857", ice.plans, 857),
-      "200k": c("Not sold", ice.plans),
-    },
+    pk: "unknown",
+    warn: [
+      "No refund",
+      "Hedging with another prop firm also breaks the rules",
+      "Payout speed depends on money in the pool",
+      "No country list published",
+    ],
+    price: prices(ice.plans, [47, 92, 237, 427, 857, null]),
     cells: {
-      code: c("5% off your first buy through my link", ice.home),
-      refund: c("Non-refundable. No paid reset stated", ice.loss),
-      fees: c("Maker 0.015%, taker 0.045%, plus hourly funding", ice.markets),
-      payoutFee: c("Only the 20% split is stated, wallet fees not given", "https://docs.iceberg.cash/usdc-checkout"),
+      code: c("5% off first buy with a referral. NADXBT not tested", ice.referrals),
+      refund: c("Non-refundable. Reset not stated", ice.step),
+      fees: c("Maker 0.015%, taker 0.045%, hourly funding", ice.markets),
+      payoutFee: c("No separate fee", ice.payouts),
       minPayout: c("$25 before split", ice.payouts, 25),
-      maxPayout: c("No 5% cap", ice.payouts),
-      frequency: c("On demand, no cooldown", ice.payouts),
-      speed: c("Not stated, depends on pool funds", ice.payouts),
-      method: c("USDC on Arbitrum One, or account credit", ice.payouts),
-      target: c("10% net", ice.step, 10),
-      split: c("80%. Scaling not stated", ice.step),
-      daily: c("3% of UTC opening balance, on equity, 00:00 UTC", ice.loss, 3),
+      maxPayout: c("No maximum", ice.payouts),
+      frequency: c("On demand", ice.payouts),
+      speed: c("Depends on pool funds", ice.payouts),
+      method: c("USDC on Arbitrum, or account credit", ice.payouts),
+      target: c("10% net, open trades included", ice.step, 10),
+      split: c("80%", ice.step, 80),
+      daily: c("3% of UTC opening balance, on equity", ice.loss, 3),
       drawdown: c("6% static", ice.loss, 6),
-      leverage: c("BTC, ETH, SOL 10x, most alts 2x", ice.markets),
-      news: c("News, overnight and weekend holding allowed", ice.loss),
-      bots: c("Copying between users banned, bots not stated", ice.loss),
-      days: c("None", ice.loss),
-      breach: c("Hedging (also across other prop firms), shared device or IP, wash trading, strategy switching", ice.loss),
+      leverage: c("BTC, ETH, SOL 10x. Others 2x", ice.markets),
+      news: c("News and weekend holding allowed", ice.loss),
+      bots: c("Copying between users banned. Bots not stated", ice.loss),
+      days: c("No minimum days or consistency rule", ice.loss),
+      breach: c("Hedging (also across firms), latency, wash trading, sharing, same IP, changing strategy once funded", ice.loss),
       capital: c("$200K funded combined", ice.plans),
-      kyc: c("Timing and countries not stated", ice.home),
-      pakistan: null,
+      kyc: c("No ID check required. Countries not stated", ice.home),
+      pakistan: c("Not stated, no country list published", ice.home),
       status: c("Open", ice.plans),
     },
   },
   {
     id: "northbook",
     plan: "1-Step Classic",
-    price: {
-      "100k": c("$990", north.site, 990),
-    },
+    pk: "open",
+    invite: true,
+    warn: [
+      "Invite-only beta",
+      "Fee is not refunded (a paid add-on can return it)",
+      "Leverage per coin is not published",
+      "Nothing bigger than $100K",
+    ],
+    price: prices(
+      north.home,
+      [
+        [60, 54],
+        [105, 94.5],
+        [265, 238.5],
+        [495, 445.5],
+        [990, 891],
+        null,
+      ],
+      "with BETA10",
+    ),
     cells: {
-      code: c("Public code BETA10 is 10% off. NADXBT 20% is from my post", north.x),
-      refund: c("Non-refundable once activated. No resets", north.rules),
-      fees: c("Maker 0.008%, taker 0.035%", north.rules),
-      payoutFee: c("None listed", north.rules),
+      code: c("Public code BETA10 is 10% off. NADXBT not tested", north.home),
+      refund: c("Non-refundable. Optional add-on returns the fee with your first payout. No reset", north.rules),
+      fees: c("Maker 0.008%, taker 0.035%, plus funding", north.rules),
+      payoutFee: c("No withdrawal fee", north.rules),
       minPayout: c("$10", north.rules, 10),
-      maxPayout: c("Full profit sweep, cap not stated", north.rules),
-      frequency: c("On demand, 14 day lock if a payout is rejected", north.rules),
-      speed: null,
-      method: c("USDC onchain, chain not stated", north.rules),
+      maxPayout: c("Full profit sweep, no partials", north.rules),
+      frequency: c("On demand", north.rules),
+      speed: c("Settles on-chain right away", north.how),
+      method: c("USDC, chain not stated", north.rules),
       target: c("10%", north.rules, 10),
-      split: c("80% (90% add-on). Scaling not stated", north.rules),
-      daily: c("3% of start of day balance, 00:00 UTC", north.rules, 3),
+      split: c("80% (90% add-on)", north.rules, 80),
+      daily: c("3% of start of day balance, on equity, 00:00 UTC", north.rules, 3),
       drawdown: c("6% static", north.rules, 6),
-      leverage: c("Per pair caps in the terminal, numbers not stated", north.rules),
+      leverage: c("Not stated per coin, never above Hyperliquid", north.rules),
       news: c("News and weekend holding allowed", north.rules),
-      bots: c("Bots and copy trading allowed, HFT banned", north.rules),
-      days: c("None, no consistency rule", north.rules),
-      breach: c("Cross-account hedging", north.rules),
-      capital: c("$200K", north.rules),
-      kyc: c("KYC before payout, only OFAC countries blocked", north.rules),
-      pakistan: c("Not listed", north.rules),
-      status: c("Invite-only beta", north.x),
+      bots: c("Bots not named, HFT banned. Copy trading allowed", north.rules),
+      days: c("No minimum days, time limit or consistency rule", north.rules),
+      breach: c("Cross-account hedging, group trading, sharing, account cycling, wash trading", north.rules),
+      capital: c("$100K per account, $200K combined", north.rules),
+      kyc: c("ID check before payout. Blocks sanctioned countries only", north.rules),
+      pakistan: c("Not named (only sanctioned countries are blocked)", north.rules),
+      status: c("Beta, invite only", north.home),
     },
   },
   {
-    id: "vest",
-    plan: "1-Step Customizer, 10% / 6% / 80%",
-    price: {
-      "5k": c("$90 (listed as Silver plan)", vest.catalog, 90),
-      "10k": c("$180 (listed as Gold plan)", vest.catalog, 180),
-      "100k": c("$1,790", vest.catalog, 1790),
-    },
+    id: "o2",
+    plan: "Turbo Challenge (sizes $2.5K, $5K, $10K, $20K)",
+    pk: "unknown",
+    bots: true,
+    warn: [
+      "Long and short only on BTC, ETH and gold. Other coins long only, no SOL",
+      "Funded accounts need 9% profit and 5x volume every 30 days or may close",
+      "Funded max loss is 4%, not 6%",
+      "Biggest account is $20K",
+    ],
+    price: prices(o2.pricing, [30, 60, null, null, null, null]),
     cells: {
-      code: c("10% off", "https://x.com/NadTrades_/status/2125003651207020687", undefined, "nad"),
-      refund: c("Card refund in 3 days if no trade, crypto non-refundable", `${vestDocs}resources/terms-and-privacy-policies/refund-policy`),
-      fees: c("Maker 0%, taker 0.01% on crypto", "https://docs.vestmarkets.com/trading/markets"),
-      payoutFee: c("No claim or withdrawal fee", vest.claim),
-      minPayout: c("$1", vest.claim, 1),
-      maxPayout: c("No claim cap, withdrawals $50K per 24h", vest.claim),
-      frequency: c("Any time", vest.claim),
-      speed: c("Claim 24h plus withdrawal 24h", vest.claim),
-      method: c("USDC on Base or Arbitrum", `${vestDocs}platform/withdrawals`),
-      target: c("10%", vest.catalog, 10),
-      split: c("80%. Scaling not stated", vest.catalog),
-      daily: s("None", c("No daily limit (optional soft limit)", vest.loss)),
-      drawdown: c("6% static", vest.loss, 6),
-      leverage: c("Docs: BTC 25x, ETH 15x. Catalog says 5x, they disagree", `${vestDocs}trading/cross-margin-and-leverage`),
-      news: c("Both allowed, leverage cut for a while", vest.news),
-      bots: c("No API, scalping allowed, copy not stated", `${vestDocs}trading/markets`),
-      days: c("None stated", `${vestDocs}vest-capital/overview`),
-      breach: c("VPN to dodge limits, collusion, multiple identities, self-matching", vest.terms),
-      capital: c("10 funded, 100 evaluations", `${vestDocs}vest-capital/account-tiers`),
-      kyc: c("KYC needed before buying 100K. Bans Cuba, North Korea, Iran, Russia, Syria, Philippines", vest.terms),
-      pakistan: c("Not listed", vest.terms),
-      status: c("Open", vest.catalog),
+      code: c("Invited traders get 10% off the first account. NADXBT not tested", o2.affiliates),
+      refund: c("Fees not refundable. No reset", o2.terms),
+      fees: c("Maker 0.01%, taker 0.025%, no funding", o2.fees),
+      payoutFee: null,
+      minPayout: c("No minimum", o2.profits, 0),
+      maxPayout: null,
+      frequency: c("Any time with all positions closed", o2.profits),
+      speed: c("Not stated (no manual review)", o2.profits),
+      method: c("USDC, can be bridged to Base or Ethereum", o2.money),
+      target: c("9%", o2.rules, 9),
+      split: c("100%", o2.profits, 100),
+      daily: c("3% of account size, 00:00 UTC", o2.risk, 3),
+      drawdown: c("6% static in challenge, 4% once funded", o2.risk, 6),
+      leverage: c("Up to 3x in challenge, 1x funded", o2.rules),
+      news: null,
+      bots: c("Bots through the public API", o2.faq),
+      days: c("No minimum days. Funded accounts have monthly targets", o2.rules),
+      breach: c("Wash trading, VPN", o2.terms),
+      capital: c("$20K. One Turbo and one challenge per wallet", o2.pricing),
+      kyc: c("Phone check and self-declaration. Banned list mentioned but not published", o2.terms),
+      pakistan: c("Not stated, banned list not published", o2.terms),
+      status: c("Open, beta", o2.pricing),
     },
   },
 ]
@@ -484,25 +658,37 @@ export function best(values: (number | undefined | null)[], prefer: "low" | "hig
   return prefer === "low" ? Math.min(...known) : Math.max(...known)
 }
 
-export type View = { firms: string[]; size: Size; all: boolean; diff: boolean }
+export const filters = [
+  { id: "pk", label: "Hide firms that block Pakistan", fits: (f: FirmRules) => f.pk !== "blocked" },
+  { id: "open", label: "No invite needed", fits: (f: FirmRules) => !f.invite },
+  { id: "bots", label: "My bot is allowed", fits: (f: FirmRules) => f.bots === true },
+] as const
 
-export const defaultView: View = { firms: ["hypernova", "propr", "goat"], size: "10k", all: false, diff: false }
+export type FilterId = (typeof filters)[number]["id"]
+
+export const fits = (firm: FirmRules, only: FilterId[]) => filters.every((f) => !only.includes(f.id) || f.fits(firm))
+
+export type View = { firms: string[]; size: Size; all: boolean; diff: boolean; only: FilterId[] }
+
+export const defaultView: View = { firms: ["goat", "vest", "hypernova"], size: "10k", all: false, diff: false, only: [] }
 
 /** Rows shown before "All details" is switched on. */
 export const keyRows: RowId[] = ["price", "code", "target", "daily", "drawdown", "split", "frequency", "pakistan", "status"]
 
-const known = <T extends string>(list: string | null, allowed: readonly T[]) =>
-  (list?.split(",") ?? []).filter((x): x is T => (allowed as readonly string[]).includes(x))
+const known = <T extends string>(list: string | null, allowed: readonly T[]) => [
+  ...new Set((list?.split(",") ?? []).filter((x): x is T => (allowed as readonly string[]).includes(x))),
+]
 
 /** Reads a shared link. Anything unknown falls back to the default. */
 export function parseView(search: string): View {
   const q = new URLSearchParams(search)
   const picked = known(q.get("firms"), firmRules.map((f) => f.id))
   return {
-    firms: picked.length ? [...new Set(picked)] : defaultView.firms,
+    firms: picked.length ? picked : defaultView.firms,
     size: sizes.find((size) => size.id === q.get("size"))?.id ?? defaultView.size,
     all: q.get("all") === "1",
     diff: q.get("diff") === "1",
+    only: known(q.get("only"), filters.map((f) => f.id)),
   }
 }
 
@@ -510,5 +696,6 @@ export function viewQuery(view: View) {
   const q = new URLSearchParams({ firms: view.firms.join(","), size: view.size })
   if (view.all) q.set("all", "1")
   if (view.diff) q.set("diff", "1")
+  if (view.only.length) q.set("only", view.only.join(","))
   return `?${q}`
 }

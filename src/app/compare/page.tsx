@@ -18,8 +18,9 @@ export default function ComparePage() {
       </PageHeader>
       <CompareTable />
       <p className="mt-6 max-w-3xl text-sm text-muted-foreground text-pretty">
-        Checked on official sites between 8 and {checkedOn}, except where a cell says it is from my own post. Rules
-        and prices change, so check the firm&apos;s page before you buy. o2 is not compared yet.
+        Checked on each firm&apos;s own site and docs on {checkedOn}. A few items come from an earlier read this
+        month. Rules and prices change, so check the firm&apos;s page before you buy. Links marked &quot;my link&quot; can
+        earn me a commission.
       </p>
     </Container>
   )
