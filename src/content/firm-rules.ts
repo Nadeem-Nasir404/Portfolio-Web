@@ -241,7 +241,7 @@ export const firmRules: FirmRules[] = [
     nad: { off: 10, verified: true },
     plan: "1-Step, 10% target / 6% max loss / 80% split",
     warn: [
-      "No daily limit, but 6% total loss ends the account",
+      "No daily limit, but hitting the total loss limit ends the account",
       "Card refunds within 3 days if unused. No crypto refunds",
       "ID may be required before purchase",
       "Official pages differ on maximum size and profit split",
@@ -626,49 +626,9 @@ export const firmRules: FirmRules[] = [
   },
 ]
 
-/** The price cell after code NADXBT, or the list cell when there is no code or no price. */
-export function priceCell(firm: FirmRules, size: Size, withCode: boolean): Cell {
-  const cell = firm.price[size]
-  if (!withCode || !firm.nad || cell?.value === undefined) return cell
-  const { off, verified, first, then } = firm.nad
-  const value = Math.round(cell.value * (100 - off)) / 100
-  const note = `${cell.text} list, ${off}% off${first ? " first purchase" : ""}${then ? `, ${then}% after` : ""}${verified ? "" : " (not verified at checkout)"}`
-  return { ...cell, text: usd(value), value, note, tag: verified ? "tested" : undefined }
-}
-
 /** The best ranked value among the picked cells, or null when there is nothing to rank. */
 export function best(values: (number | undefined | null)[], prefer: "low" | "high") {
   const known = values.filter((v): v is number => typeof v === "number")
   if (known.length < 2 || new Set(known).size < 2) return null
   return prefer === "low" ? Math.min(...known) : Math.max(...known)
-}
-
-export type View = { firms: string[]; size: Size; all: boolean; code: boolean }
-
-export const defaultView: View = { firms: ["goat", "vest", "hypernova"], size: "10k", all: false, code: false }
-
-/** Rows shown before "All details" is switched on. */
-export const keyRows: RowId[] = ["price", "code", "target", "daily", "drawdown", "split", "frequency"]
-
-const known = <T extends string>(list: string | null, allowed: readonly T[]) => [
-  ...new Set((list?.split(",") ?? []).filter((x): x is T => (allowed as readonly string[]).includes(x))),
-]
-
-/** Reads a shared link. Anything unknown falls back to the default. */
-export function parseView(search: string): View {
-  const q = new URLSearchParams(search)
-  const picked = known(q.get("firms"), firmRules.map((f) => f.id))
-  return {
-    firms: picked.length ? picked : defaultView.firms,
-    size: sizes.find((size) => size.id === q.get("size"))?.id ?? defaultView.size,
-    all: q.get("all") === "1",
-    code: q.get("code") === "1",
-  }
-}
-
-export function viewQuery(view: View) {
-  const q = new URLSearchParams({ firms: view.firms.join(","), size: view.size })
-  if (view.all) q.set("all", "1")
-  if (view.code) q.set("code", "1")
-  return `?${q}`
 }

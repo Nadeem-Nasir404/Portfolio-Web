@@ -1,0 +1,268 @@
+/**
+ * Every plan each firm sells, from its own site and docs, read on 15 December 2026.
+ * `null` means the firm does not publish it. Never fill it from memory.
+ */
+import { firmRules, sizes, type Size } from "./firm-rules.ts"
+
+export const plansCheckedOn = "15 December 2026"
+
+export type PlanType = "instant" | "1-step" | "2-step"
+type Prices = (number | null)[]
+
+export type Plan = {
+  id: string
+  firm: string
+  name: string
+  type: PlanType
+  /** List price in USD per entry of `sizes`. null: not sold, or not published. */
+  prices: Prices
+  /** Profit target in percent. 0: no target. */
+  target: number | null
+  targetNote?: string
+  /** Daily loss limit in percent. 0: no daily limit. */
+  daily: number | null
+  /** What the daily limit is measured from. */
+  basis: "balance" | "equity" | null
+  drawdown: number | null
+  drawdownType: "static" | "trailing" | null
+  /** Trader's share in percent. */
+  split: number | null
+  /** Used when the firm's discount on this plan differs from its usual one. */
+  off?: number
+  source: string
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+const unpublished: Prices = [null, null, null, null, null, null]
+
+function plan(firm: string, name: string, type: PlanType, rest: Omit<Plan, "id" | "firm" | "name" | "type">): Plan {
+  return { id: `${firm}-${slug(name)}`, firm, name, type, ...rest }
+}
+
+/** Target, daily limit, drawdown. Most 1-step plans are balance-based and static. */
+function rules(
+  target: number | null,
+  daily: number | null,
+  drawdown: number | null,
+  split: number | null,
+  more: Partial<Pick<Plan, "basis" | "drawdownType" | "targetNote" | "off">> = {},
+) {
+  return { target, daily, drawdown, split, basis: "balance" as Plan["basis"], drawdownType: "static" as Plan["drawdownType"], ...more }
+}
+
+const goat = "https://help.goatfundedperpetuals.com/trading-rules.html"
+const vest = "https://docs.vestmarkets.com/vest-capital/account-tiers.md"
+const hyper = "https://hypernova.xyz/docs/rulebook"
+const vanta = "https://www.vantatrading.io/rules"
+const bungee = "https://www.bungee.exchange/funded-perps"
+const mfp = "https://myfundedperpetuals.com/faq"
+const propr = "https://www.propr.xyz/rules"
+const breakout = "https://intercom.help/breakoutprop/en/articles/11643732-what-types-of-breakout-evaluations-can-i-purchase"
+const iceberg = "https://docs.iceberg.cash/account-plans"
+const northbook = "https://northbook.xyz/rulebook/rules"
+const o2 = "https://docs.o2.app/turbo/pricing.html"
+
+export const plans: Plan[] = [
+  plan("goat", "Classic", "1-step", {
+    prices: [64.44, 131.11, 308.89, 553.33, 1097.78, null],
+    ...rules(10, 3, 6, 80),
+    source: goat,
+  }),
+  plan("goat", "Turbo", "1-step", { prices: unpublished, ...rules(null, 3, 3, null), source: goat }),
+  plan("goat", "Goat", "1-step", {
+    prices: unpublished,
+    ...rules(null, 2, 3, null, { drawdownType: "trailing" }),
+    source: goat,
+  }),
+
+  plan("vest", "1-Step", "1-step", {
+    prices: [90, 180, 430, 850, 1790, null],
+    ...rules(10, 0, 6, 80, { basis: null, targetNote: "5 to 20% selectable" }),
+    source: vest,
+  }),
+  plan("vest", "Instant", "instant", {
+    prices: [200, 400, 1000, 2000, 4000, null],
+    ...rules(0, 0, 4, 95, { basis: null, drawdownType: null, off: 5 }),
+    source: vest,
+  }),
+
+  plan("hypernova", "Tight risk", "1-step", { prices: [25, 50, 120, 200, 400, 800], ...rules(9, 3, 3, 80), source: hyper }),
+  plan("hypernova", "Low risk", "1-step", { prices: [60, 110, 275, 500, 1000, 1950], ...rules(10, 3, 6, 80), source: hyper }),
+  plan("hypernova", "Medium risk", "1-step", { prices: [80, 150, 365, 675, 1350, 2700], ...rules(10, 4, 7, 80), source: hyper }),
+
+  plan("vanta", "Classic 3% daily", "1-step", { prices: [67, 127, 303, 577, 1099, null], ...rules(10, 3, 5, 100), source: vanta }),
+  plan("vanta", "Classic 5% daily", "1-step", { prices: [79, 150, 358, 682, 1299, null], ...rules(10, 5, 5, 100), source: vanta }),
+  plan("vanta", "Instant", "instant", {
+    prices: unpublished,
+    ...rules(0, 3, 5, 80, { basis: "equity", drawdownType: "trailing" }),
+    source: "https://www.vantatrading.io/instant-funded",
+  }),
+
+  plan("bungee", "Classic", "1-step", { prices: [null, 90, 240, 450, 900, null], ...rules(10, 3, 6, 80), source: bungee }),
+  plan("bungee", "Pro", "1-step", { prices: [null, 70, 165, 300, 600, null], ...rules(12, 3, 5, 80), source: bungee }),
+  plan("bungee", "Turbo", "1-step", { prices: [null, 45, 100, 190, 360, null], ...rules(9, 3, 3, 80), source: bungee }),
+
+  plan("myfundedperps", "Elite 3% daily", "1-step", {
+    prices: [54, 105, 274, 545, null, null],
+    ...rules(10, 3, 5, 80, { basis: "equity" }),
+    source: mfp,
+  }),
+  plan("myfundedperps", "Elite no daily limit", "1-step", {
+    prices: unpublished,
+    ...rules(10, 0, 5, 80, { basis: null }),
+    source: mfp,
+  }),
+  plan("myfundedperps", "Select", "1-step", { prices: unpublished, ...rules(9, 3, 3, 80, { basis: "equity" }), source: mfp }),
+  plan("myfundedperps", "Direct", "instant", { prices: unpublished, ...rules(0, 0, 4, 95, { basis: null }), source: mfp }),
+
+  plan("propr", "Classic 1-Step", "1-step", { prices: [60, 110, 275, 495, 999, 1998], ...rules(10, 3, 6, 80), source: propr }),
+  plan("propr", "Turbo 1-Step", "1-step", { prices: [25, 50, 125, 245, 450, 899], ...rules(9, 3, 3, 80), source: propr }),
+  plan("propr", "Pro 1-Step", "1-step", { prices: [45, 85, 185, 355, 699, 1399], ...rules(12, 3, 5, 80), source: propr }),
+  plan("propr", "1-Step Max", "1-step", { prices: [49, 95, 249, 495, null, null], ...rules(10, 3, 5, 80), source: propr }),
+  plan("propr", "Classic 2-Step", "2-step", {
+    prices: [50, 100, 250, 450, 749, 1499],
+    ...rules(10, 5, 8, 80, { drawdownType: "trailing", targetNote: "5% then 10%" }),
+    source: propr,
+  }),
+
+  plan("breakout", "1-Step Classic", "1-step", { prices: [null, null, null, null, 800, null], ...rules(10, 3, 6, 80), source: breakout }),
+  plan("breakout", "1-Step Pro", "1-step", { prices: unpublished, ...rules(12, 3, 5, null, { drawdownType: null }), source: breakout }),
+  plan("breakout", "1-Step Turbo", "1-step", { prices: unpublished, ...rules(9, 3, 3, null, { drawdownType: null }), source: breakout }),
+
+  plan("iceberg", "1-Step Unlimited", "1-step", { prices: [47, 92, 237, 427, 857, null], ...rules(10, 3, 6, 80), source: iceberg }),
+  plan("iceberg", "1-Step Pro", "1-step", { prices: [35, 69, 157, 297, 597, null], ...rules(12, 3, 5, 80), source: iceberg }),
+  plan("iceberg", "1-Step RWA", "1-step", { prices: [39, 79, 179, 339, 679, null], ...rules(12, 3, 5, 80), source: iceberg }),
+  plan("iceberg", "1-Step Turbo", "1-step", { prices: [19, 49, 119, 219, 399, null], ...rules(9, 3, 3, 80), source: iceberg }),
+  plan("iceberg", "Instant Funding", "instant", { prices: [167, 337, 767, null, null, null], ...rules(0, 3, 6, 80), source: iceberg }),
+
+  plan("northbook", "1-Step Base", "1-step", { prices: unpublished, ...rules(9, 3, 3, 80), source: northbook }),
+  plan("northbook", "1-Step Classic", "1-step", { prices: [60, 105, 265, 495, 990, null], ...rules(10, 3, 6, 80), source: northbook }),
+  plan("northbook", "1-Step Prime", "1-step", { prices: unpublished, ...rules(10, 3, 8, 80), source: northbook }),
+
+  plan("o2", "Turbo Challenge", "1-step", {
+    prices: [30, 60, null, null, null, null],
+    ...rules(9, 3, 6, 100, { basis: "equity" }),
+    source: "https://docs.o2.app/turbo/challenges/rules.html",
+  }),
+  plan("o2", "Turbo Instant", "instant", {
+    prices: [150, 250, null, null, null, null],
+    ...rules(9, null, 4, 100, { basis: null, targetNote: "every 30 days" }),
+    source: o2,
+  }),
+]
+
+/** Firm-wide facts the filters need. The wording and sources are in firm-rules. */
+export const traits: Record<
+  string,
+  { kyc: "none" | "later"; news: "yes" | "limited" | null; payout: "instant" | "24h" | null; allocation: number | null }
+> = {
+  goat: { kyc: "later", news: "limited", payout: "24h", allocation: 200_000 },
+  vest: { kyc: "later", news: null, payout: null, allocation: null },
+  hypernova: { kyc: "later", news: "yes", payout: "instant", allocation: 300_000 },
+  vanta: { kyc: "later", news: "yes", payout: null, allocation: Infinity },
+  bungee: { kyc: "later", news: "yes", payout: "24h", allocation: 110_000 },
+  myfundedperps: { kyc: "later", news: "limited", payout: null, allocation: 300_000 },
+  propr: { kyc: "later", news: "yes", payout: "24h", allocation: 300_000 },
+  breakout: { kyc: "later", news: "yes", payout: "24h", allocation: 200_000 },
+  iceberg: { kyc: "none", news: "yes", payout: null, allocation: 200_000 },
+  northbook: { kyc: "later", news: "yes", payout: "instant", allocation: 200_000 },
+  o2: { kyc: "none", news: null, payout: "instant", allocation: null },
+}
+
+export type Offer = { code: string; percent: number; condition?: string } | null
+
+export type PlanPrice = {
+  list: number
+  /** What the buyer pays with the discount switched on. Same as list without one. */
+  pay: number
+  off: number
+  verified: boolean
+  note: string
+}
+
+/** The code to show for a plan: a running offer's own code covers 1-step (Classic) plans only. */
+export function codeFor(p: Plan, offer: Offer, base: string | null) {
+  return offer && p.type === "1-step" ? offer.code : base
+}
+
+/** The price of a plan at one size, or null when it isn't published. */
+export function planPrice(p: Plan, size: Size, withCode: boolean, offer: Offer = null): PlanPrice | null {
+  const list = p.prices[sizes.findIndex((s) => s.id === size)]
+  if (list == null) return null
+  const nad = firmRules.find((f) => f.id === p.firm)?.nad
+  let off = withCode && nad ? (p.off ?? nad.off) : 0
+  let note = off && nad?.first ? "first purchase" : ""
+  let verified = off > 0 && Boolean(nad?.verified) && p.off === undefined
+  // A running offer wins when it takes off more. Vanta's covers its Classic plans only.
+  if (withCode && offer && offer.percent > off && p.type === "1-step") {
+    off = offer.percent
+    note = `with ${offer.code}${offer.condition ? ", paid in crypto" : ""}`
+    verified = false
+  }
+  return { list, pay: Math.round(list * (100 - off)) / 100, off, verified, note }
+}
+
+export const filterDefs = [
+  { id: "type", label: "Account type", options: [["instant", "Instant"], ["1-step", "1-Step"], ["2-step", "2-Step"]] },
+  { id: "drawdown", label: "Drawdown", options: [["static", "Static"], ["trailing", "Trailing"]] },
+  { id: "daily", label: "Daily loss", options: [["balance", "Balance-based"], ["equity", "Equity-based"], ["none", "No daily limit"]] },
+  { id: "payout", label: "Payout speed", options: [["instant", "Instant"], ["24h", "Within 24h"]] },
+  { id: "kyc", label: "KYC", options: [["none", "No KYC"], ["later", "KYC required"]] },
+  { id: "news", label: "News trading", options: [["yes", "Allowed"], ["limited", "With limits"]] },
+  { id: "capital", label: "Max allocation", options: [["100000", "$100K+"], ["200000", "$200K+"], ["300000", "$300K+"]] },
+] as const
+
+export type FilterId = (typeof filterDefs)[number]["id"]
+export type Filters = Partial<Record<FilterId, string>>
+
+export function matches(p: Plan, f: Filters) {
+  const t = traits[p.firm]
+  if (f.type && p.type !== f.type) return false
+  if (f.drawdown && p.drawdownType !== f.drawdown) return false
+  if (f.daily && (f.daily === "none" ? p.daily !== 0 : p.basis !== f.daily)) return false
+  // "Within 24h" includes the instant ones.
+  if (f.payout && t.payout !== f.payout && !(f.payout === "24h" && t.payout === "instant")) return false
+  if (f.kyc && t.kyc !== f.kyc) return false
+  if (f.news && t.news !== f.news) return false
+  if (f.capital && !(t.allocation !== null && t.allocation >= Number(f.capital))) return false
+  return true
+}
+
+export type Mode = "table" | "grid" | "side"
+export type View = { mode: Mode; size: Size; code: boolean; filters: Filters; picked: string[] }
+
+export const maxPicked = 3
+export const defaultView: View = {
+  mode: "table",
+  size: "10k",
+  code: false,
+  filters: {},
+  picked: [],
+}
+
+/** Reads a shared link. Anything unknown falls back to the default. */
+export function parseView(search: string): View {
+  const q = new URLSearchParams(search)
+  const filters: Filters = {}
+  for (const def of filterDefs) {
+    const value = q.get(def.id)
+    if (def.options.some(([id]) => id === value)) filters[def.id] = value!
+  }
+  const picked = [...new Set(q.get("plans")?.split(",") ?? [])]
+    .filter((id) => plans.some((p) => p.id === id))
+    .slice(0, maxPicked)
+  const mode = q.get("view")
+  return {
+    mode: mode === "grid" || mode === "side" ? mode : "table",
+    size: sizes.find((s) => s.id === q.get("size"))?.id ?? defaultView.size,
+    code: q.get("code") === "1",
+    filters,
+    picked: picked.length ? picked : defaultView.picked,
+  }
+}
+
+export function viewQuery(view: View) {
+  const q = new URLSearchParams({ view: view.mode, size: view.size, plans: view.picked.join(","), ...view.filters })
+  if (view.code) q.set("code", "1")
+  return `?${q}`
+}

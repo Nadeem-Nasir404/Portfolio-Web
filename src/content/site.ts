@@ -250,7 +250,7 @@ export const firms: Firm[] = [
     xUrl: null,
     officialUrl: "https://www.bungee.exchange/funded-perps",
     referralUrl: "https://bungee.exchange/dashboard/evaluations?ref=NADXBT",
-    logo: null,
+    logo: "/logos/bungee.png",
     perk: "10% off",
     code: "NADXBT",
     refCode: null,
