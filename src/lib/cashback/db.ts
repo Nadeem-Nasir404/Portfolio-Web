@@ -1,0 +1,121 @@
+import "server-only"
+
+import postgres from "postgres"
+
+import { cashbackDefaults } from "./config"
+
+type Sql = postgres.Sql
+
+const globalForDb = globalThis as unknown as {
+  cashbackSql?: Sql
+  cashbackSchema?: Promise<void>
+}
+
+function connectionString() {
+  const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL
+  if (!url) throw new Error("DATABASE_URL is not set")
+  return url
+}
+
+function client(): Sql {
+  if (!globalForDb.cashbackSql) {
+    globalForDb.cashbackSql = postgres(connectionString(), {
+      max: 3,
+      idle_timeout: 20,
+      connect_timeout: 10,
+      // Neon's pooled URL runs PgBouncer in transaction mode.
+      prepare: false,
+      onnotice: () => {},
+    })
+  }
+  return globalForDb.cashbackSql
+}
+
+const schema = /* sql */ `
+create table if not exists cb_buyers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null,
+  password_hash text not null,
+  status text not null default 'pending' check (status in ('pending','active','disabled')),
+  reset_token_hash text,
+  reset_expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists cb_buyers_email_idx on cb_buyers (lower(email));
+
+create table if not exists cb_entries (
+  id uuid primary key default gen_random_uuid(),
+  buyer_id uuid not null references cb_buyers(id) on delete cascade,
+  purchase_date date not null,
+  firm text not null,
+  account_size_cents bigint not null,
+  amount_paid_cents bigint not null,
+  order_id text not null,
+  receipt_path text not null,
+  receipt_type text not null,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  reviewed_at timestamptz,
+  paid_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists cb_entries_buyer_idx on cb_entries (buyer_id, purchase_date, created_at);
+create unique index if not exists cb_entries_order_idx on cb_entries (lower(firm), lower(order_id));
+
+create table if not exists cb_settings (
+  id int primary key default 1 check (id = 1),
+  base_rate_bp int not null,
+  upgraded_rate_bp int not null,
+  threshold_cents bigint not null,
+  updated_at timestamptz not null default now()
+);
+insert into cb_settings (id, base_rate_bp, upgraded_rate_bp, threshold_cents)
+values (1, ${cashbackDefaults.baseRateBp}, ${cashbackDefaults.upgradedRateBp}, ${cashbackDefaults.thresholdCents})
+on conflict (id) do nothing;
+
+create table if not exists cb_sessions (
+  id_hash text primary key,
+  kind text not null check (kind in ('admin','buyer')),
+  buyer_id uuid references cb_buyers(id) on delete cascade,
+  expires_at timestamptz not null
+);
+
+create table if not exists cb_hits (
+  key text not null,
+  at timestamptz not null default now()
+);
+create index if not exists cb_hits_idx on cb_hits (key, at);
+`
+
+/** Returns the SQL client after creating the tables once per process. */
+export async function db(): Promise<Sql> {
+  const sql = client()
+  if (!globalForDb.cashbackSchema) {
+    globalForDb.cashbackSchema = sql.unsafe(schema).then(
+      () => undefined,
+      (error) => {
+        globalForDb.cashbackSchema = undefined
+        throw error
+      },
+    )
+  }
+  await globalForDb.cashbackSchema
+  return sql
+}
+
+/** Records a hit and reports whether the key is still under the limit. */
+export async function underLimit(key: string, max: number, windowMinutes: number) {
+  const sql = await db()
+  const [{ count }] = await sql<{ count: number }[]>`
+    select count(*)::int as count from cb_hits
+    where key = ${key} and at > now() - make_interval(mins => ${windowMinutes})
+  `
+  return count < max
+}
+
+export async function recordHit(key: string) {
+  const sql = await db()
+  await sql`insert into cb_hits (key) values (${key})`
+  // Keep the table small.
+  if (Math.random() < 0.05) await sql`delete from cb_hits where at < now() - interval '2 days'`
+}

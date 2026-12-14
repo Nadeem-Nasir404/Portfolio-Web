@@ -1,0 +1,106 @@
+import { z } from "zod"
+
+const dollars = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[$,\s]/g, ""))
+    .pipe(
+      z
+        .string()
+        .regex(/^\d+(\.\d{1,2})?$/, `Enter ${label} as a number, like 99.50`)
+        .transform((v) => Math.round(Number(v) * 100))
+        .pipe(
+          z
+            .number()
+            .int()
+            .positive(`${label[0].toUpperCase()}${label.slice(1)} must be more than 0`)
+            .max(max * 100, `${label[0].toUpperCase()}${label.slice(1)} looks too high`),
+        ),
+    )
+
+function isRealDate(v: string) {
+  const d = new Date(`${v}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v
+}
+
+export const purchaseDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the purchase date")
+  .refine(isRealDate, "Pick a real date")
+  .refine((v) => v >= "2020-01-01", "That date is too far back")
+  .refine((v) => {
+    // Allow one day ahead for buyers in time zones ahead of UTC.
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
+    return v <= tomorrow
+  }, "The date can't be in the future")
+
+export const entryFields = z.object({
+  purchaseDate,
+  firm: z.string().trim().min(1, "Enter the firm").max(80, "Firm name is too long"),
+  accountSize: dollars(10_000_000, "account size"),
+  amountPaid: dollars(100_000, "amount paid"),
+  orderId: z
+    .string()
+    .trim()
+    .min(1, "Enter the order ID")
+    .max(100, "Order ID is too long")
+    .regex(/^[\x20-\x7E]+$/, "Order ID has characters we can't read"),
+})
+
+export type EntryFieldErrors = Partial<Record<keyof z.input<typeof entryFields> | "receipt", string>>
+
+export const uuid = z.uuid()
+
+export const settingsFields = z
+  .object({
+    baseRate: z.coerce.number().min(0).max(100),
+    upgradedRate: z.coerce.number().min(0).max(100),
+    threshold: dollars(100_000_000, "threshold"),
+  })
+  .transform((v) => ({
+    baseRateBp: Math.round(v.baseRate * 100),
+    upgradedRateBp: Math.round(v.upgradedRate * 100),
+    thresholdCents: v.threshold,
+  }))
+
+export const buyerName = z.string().trim().min(1, "Enter a name").max(80, "Name is too long")
+
+export function firstErrors<T extends string>(error: z.ZodError): Partial<Record<T, string>> {
+  const out: Partial<Record<T, string>> = {}
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form") as T
+    if (!out[key]) out[key] = issue.message
+  }
+  return out
+}
+
+export const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(200, "Email is too long")
+  .pipe(z.email("Enter a valid email"))
+
+export const newPassword = z
+  .string()
+  .min(10, "Use at least 10 characters")
+  .max(200, "Password is too long")
+
+export const signupFields = z
+  .object({
+    name: buyerName,
+    email,
+    password: newPassword,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don't match" })
+
+export const loginFields = z.object({
+  email,
+  password: z.string().min(1, "Enter your password").max(200),
+})
+
+export const resetFields = z
+  .object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/), password: newPassword, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don't match" })
