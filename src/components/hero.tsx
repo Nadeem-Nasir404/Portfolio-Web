@@ -283,7 +283,7 @@ function CandleField() {
       aria-hidden
       viewBox="0 0 800 170"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-44 w-full opacity-60"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-60"
     >
       <defs>
         <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1">
