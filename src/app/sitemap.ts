@@ -6,7 +6,7 @@ import { getSiteUrl } from "@/lib/site-url"
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = getSiteUrl()
   const lastModified = site.contentUpdated
-  const paths = ["", "/about", "/deals", "/tier-list", "/lab", "/contact"]
+  const paths = ["", "/about", "/deals", "/compare", "/tier-list", "/lab", "/contact"]
 
   return paths.map((path) => ({
     url: `${origin}${path || "/"}`,
