@@ -413,3 +413,8 @@
     transform: translateX(100%);
   }
 }
+
+/* The signed-in admin dashboard is its own app shell. */
+html[data-admin] [data-site-chrome] {
+  display: none !important;
+}

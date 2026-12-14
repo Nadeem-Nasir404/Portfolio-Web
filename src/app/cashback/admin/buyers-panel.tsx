@@ -10,7 +10,7 @@ import { resetLinkAction, updateBuyerAction, type FormState } from "@/lib/cashba
 import { formatUsd } from "@/lib/cashback/format"
 import { cn } from "@/lib/utils"
 
-type AdminBuyer = {
+export type AdminBuyer = {
   id: string
   name: string
   email: string
@@ -31,7 +31,7 @@ const statusStyle = {
 } as const
 
 const order = { pending: 0, active: 1, disabled: 2 } as const
-const PAGE = 6
+const PAGE = 12
 
 export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
   const [query, setQuery] = useState("")
@@ -56,7 +56,7 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
         Buyers sign up at <SignupLink />. New accounts wait here for approval.
       </p>
       {buyers.length > PAGE ? (
-        <label className="relative">
+        <label className="relative max-w-sm">
           <span className="sr-only">Search buyers</span>
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -68,10 +68,10 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
           />
         </label>
       ) : null}
-      <ul className="flex flex-col gap-3">
+      <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
         {visible.map((b) => (
           <li key={b.id}>
-            <Card size="sm">
+            <Card size="sm" className="h-full">
               <CardContent className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-3">

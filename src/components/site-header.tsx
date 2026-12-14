@@ -32,8 +32,8 @@ export function SiteHeader() {
 
   return (
     <>
-      <div className="h-[4.75rem]" aria-hidden />
-      <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5">
+      <div data-site-chrome className="h-[4.75rem]" aria-hidden />
+      <header data-site-chrome className="fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-full border bg-background/70 px-2 shadow-lg backdrop-blur-xl sm:px-3">
           <Link
             href="/"
