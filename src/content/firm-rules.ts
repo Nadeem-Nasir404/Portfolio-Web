@@ -14,6 +14,7 @@ export type Cell = {
   text: string
   /** Set only when the cell is one number that can be ranked. */
   value?: number
+  short?: string
   source?: string
   tag?: Tag
 } | null
@@ -28,20 +29,20 @@ export const groups = [
 export type GroupId = (typeof groups)[number]["id"]
 
 export const rows = [
-  { id: "price", group: "price", label: "List price", prefer: "low" },
-  { id: "code", group: "price", label: "With my code" },
-  { id: "refund", group: "price", label: "Refund and reset" },
+  { id: "price", group: "price", label: "List price", hint: "What you pay once", prefer: "low" },
+  { id: "code", group: "price", label: "With my code", hint: "Discount you get" },
+  { id: "refund", group: "price", label: "Refund and reset", hint: "Money back or retry" },
   { id: "fees", group: "price", label: "Trading fees" },
   { id: "payoutFee", group: "payouts", label: "Payout fee" },
   { id: "minPayout", group: "payouts", label: "Minimum payout", prefer: "low" },
   { id: "maxPayout", group: "payouts", label: "Maximum payout" },
-  { id: "frequency", group: "payouts", label: "How often" },
+  { id: "frequency", group: "payouts", label: "How often", hint: "When you can withdraw" },
   { id: "speed", group: "payouts", label: "Processing time" },
   { id: "method", group: "payouts", label: "Method and chain" },
-  { id: "target", group: "rules", label: "Profit target", prefer: "low" },
-  { id: "split", group: "rules", label: "Profit split and scaling" },
-  { id: "daily", group: "rules", label: "Daily loss limit", prefer: "high" },
-  { id: "drawdown", group: "rules", label: "Max drawdown", prefer: "high" },
+  { id: "target", group: "rules", label: "Profit target", hint: "Profit needed to pass", prefer: "low" },
+  { id: "split", group: "rules", label: "Profit split and scaling", hint: "Your share of profit" },
+  { id: "daily", group: "rules", label: "Daily loss limit", hint: "Most you can lose in a day", prefer: "high" },
+  { id: "drawdown", group: "rules", label: "Max drawdown", hint: "Most you can lose in total", prefer: "high" },
   { id: "leverage", group: "rules", label: "Max leverage" },
   { id: "news", group: "rules", label: "News and weekend" },
   { id: "bots", group: "rules", label: "Bots and copy trading" },
@@ -49,24 +50,28 @@ export const rows = [
   { id: "breach", group: "rules", label: "Rules that can breach you" },
   { id: "capital", group: "access", label: "Max account and capital" },
   { id: "kyc", group: "access", label: "KYC and countries" },
-  { id: "pakistan", group: "access", label: "Pakistan" },
+  { id: "pakistan", group: "access", label: "Pakistan", hint: "Can you join from Pakistan" },
   { id: "status", group: "access", label: "Open now?" },
 ] as const
 
 export type RowId = (typeof rows)[number]["id"]
 
-export type Size = "10k" | "100k"
-export const sizes: { id: Size; label: string }[] = [
-  { id: "10k", label: "$10K" },
-  { id: "100k", label: "$100K" },
-]
+export type Size = "5k" | "10k" | "25k" | "50k" | "100k" | "200k"
+export const sizes: { id: Size; label: string }[] = (["5k", "10k", "25k", "50k", "100k", "200k"] as const).map((id) => ({
+  id,
+  label: `$${id.toUpperCase()}`,
+}))
 
 export type FirmRules = {
   id: string
   plan: string
-  price: Record<Size, Cell>
+  /** A size missing here has no price we could read. */
+  price: Partial<Record<Size, Cell>>
   cells: Record<Exclude<RowId, "price">, Cell>
 }
+
+/** Short form for the overview table. */
+const s = (short: string, cell: Cell): Cell => cell && { ...cell, short }
 
 const c = (text: string, source?: string, value?: number, tag?: Tag): Cell => ({ text, source, value, tag })
 
@@ -130,7 +135,14 @@ export const firmRules: FirmRules[] = [
   {
     id: "hypernova",
     plan: "Low risk",
-    price: { "10k": c("$110", hyper.rules, 110), "100k": c("$1,000", hyper.rules, 1000) },
+    price: {
+      "5k": c("$60", hyper.rules, 60),
+      "10k": c("$110", hyper.rules, 110),
+      "25k": c("$275", hyper.rules, 275),
+      "50k": c("$500", hyper.rules, 500),
+      "100k": c("$1,000", hyper.rules, 1000),
+      "200k": c("$1,950", hyper.rules, 1950),
+    },
     cells: {
       code: c("No public discount code. A wallet history discount exists, percent not stated", "https://x.com/HypernovaX/status/2120928045095886988"),
       refund: c("No resets, you buy again. Refund not stated", hyper.faq),
@@ -159,7 +171,14 @@ export const firmRules: FirmRules[] = [
   {
     id: "propr",
     plan: "Classic 1-Step",
-    price: { "10k": c("$110", propr.rules, 110), "100k": c("$999", propr.rules, 999) },
+    price: {
+      "5k": c("$60", propr.rules, 60),
+      "10k": c("$110", propr.rules, 110),
+      "25k": c("$275", propr.rules, 275),
+      "50k": c("$495", propr.rules, 495),
+      "100k": c("$999", propr.rules, 999),
+      "200k": c("$1,998", propr.rules, 1998),
+    },
     cells: {
       code: c("15% off through my link", propr.post, undefined, "nad"),
       refund: c("Non-refundable once activated. No resets", propr.rules),
@@ -189,8 +208,12 @@ export const firmRules: FirmRules[] = [
     id: "myfundedperps",
     plan: "Elite ($10K). No Elite at $100K",
     price: {
-      "10k": c("$105 (homepage sale $78)", mfp.home, 105),
-      "100k": c("No Elite at this size. $100K 1-step is Select, price not stated", mfp.faq),
+      "5k": c("$54", mfp.home, 54),
+      "10k": c("$105", mfp.home, 105),
+      "25k": c("$274", mfp.home, 274),
+      "50k": c("$545", mfp.home, 545),
+      "100k": c("Not sold", mfp.home),
+      "200k": c("Not sold", mfp.home),
     },
     cells: {
       code: c("Firm's public code is ELITE: 25% off the first two buys, then 20%", mfp.home),
@@ -220,7 +243,10 @@ export const firmRules: FirmRules[] = [
   {
     id: "vanta",
     plan: "Classic, 100% split, 3% daily",
-    price: { "10k": c("$127 ($64 at 60% split)", vanta.rules, 127), "100k": c("$1,099 ($549 at 60% split)", vanta.rules, 1099) },
+    price: {
+      "10k": c("$127", vanta.rules, 127),
+      "100k": c("$1,099", vanta.rules, 1099),
+    },
     cells: {
       code: c("Public codes on the site: VANTA25 25% off, VANTA35 35% off with crypto", vanta.home),
       refund: c("Refund only before the account opens. You can start a new one any time", vanta.tos),
@@ -233,7 +259,7 @@ export const firmRules: FirmRules[] = [
       method: c("USDC or Vanta Network alpha rewards, chain not stated", vanta.rules),
       target: c("10%", vanta.rules, 10),
       split: c("60 to 100%, chosen at purchase. Scales to a bigger account after passing", vanta.rules),
-      daily: c("3% or 5% on equity, UTC day", vanta.rules),
+      daily: s("3 or 5%", c("3% or 5% on equity, UTC day", vanta.rules)),
       drawdown: c("5% static", vanta.rules, 5),
       leverage: c("BTC, ETH 7x. SOL, XRP, DOGE 4x. Others 1.5x", vanta.rules),
       news: c("News and weekend holding allowed", vanta.rules),
@@ -249,7 +275,14 @@ export const firmRules: FirmRules[] = [
   {
     id: "bungee",
     plan: "1-Step Classic",
-    price: { "10k": c("$90", bungee.products, 90), "100k": c("$900", bungee.products, 900) },
+    price: {
+      "10k": c("$90", bungee.products, 90),
+      "25k": c("$240", bungee.products, 240),
+      "50k": c("$450", bungee.products, 450),
+      "100k": c("$900", bungee.products, 900),
+      "5k": c("Not sold", bungee.products),
+      "200k": c("Not sold", bungee.products),
+    },
     cells: {
       code: c("10% off with NADXBT", bungee.products),
       refund: c("No resets. Refund not stated", bungee.book),
@@ -278,7 +311,14 @@ export const firmRules: FirmRules[] = [
   {
     id: "goat",
     plan: "1 Step Classic",
-    price: { "10k": c("$131.11 (help page: $118)", goatList, 131.11), "100k": c("$1,097.78 (help page: $988)", goatList, 1097.78) },
+    price: {
+      "5k": c("$64.44 (help page: $58)", goatList, 64.44),
+      "10k": c("$131.11 (help page: $118)", goatList, 131.11),
+      "25k": c("$308.89 (help page: $278)", goatList, 308.89),
+      "50k": c("$553.33 (help page: $498)", goatList, 553.33),
+      "100k": c("$1,097.78 (help page: $988)", goatList, 1097.78),
+      "200k": c("Not sold", goatList),
+    },
     cells: {
       code: c("22% off (NADXBT works at checkout, percent not shown)", "https://x.com/GoatFundedPerps/status/2128944168873734524", undefined, "nad"),
       refund: c("No refund. One reset at 2% under what you paid, within 14 days", `${goatHelp}18451900-can-i-get-a-refund-or-reset-my-account`),
@@ -307,7 +347,9 @@ export const firmRules: FirmRules[] = [
   {
     id: "breakout",
     plan: "1-Step Classic",
-    price: { "10k": null, "100k": c("$800", breakout.price, 800) },
+    price: {
+      "100k": c("$800", breakout.price, 800),
+    },
     cells: {
       code: c("5% referral discount", breakout.x),
       refund: c("No refunds. Reset fee not stated", `${breakout.help}11644116-does-breakout-offer-refunds`),
@@ -336,7 +378,14 @@ export const firmRules: FirmRules[] = [
   {
     id: "iceberg",
     plan: "1-Step Unlimited",
-    price: { "10k": c("$92", ice.plans, 92), "100k": c("$857 (homepage says coming soon)", ice.plans, 857) },
+    price: {
+      "5k": c("$47", ice.plans, 47),
+      "10k": c("$92", ice.plans, 92),
+      "25k": c("$237", ice.plans, 237),
+      "50k": c("$427", ice.plans, 427),
+      "100k": c("$857", ice.plans, 857),
+      "200k": c("Not sold", ice.plans),
+    },
     cells: {
       code: c("5% off your first buy through my link", ice.home),
       refund: c("Non-refundable. No paid reset stated", ice.loss),
@@ -365,7 +414,9 @@ export const firmRules: FirmRules[] = [
   {
     id: "northbook",
     plan: "1-Step Classic",
-    price: { "10k": null, "100k": c("$990 (from site code, not checkout)", north.site, 990) },
+    price: {
+      "100k": c("$990", north.site, 990),
+    },
     cells: {
       code: c("Public code BETA10 is 10% off. NADXBT 20% is from my post", north.x),
       refund: c("Non-refundable once activated. No resets", north.rules),
@@ -394,7 +445,11 @@ export const firmRules: FirmRules[] = [
   {
     id: "vest",
     plan: "1-Step Customizer, 10% / 6% / 80%",
-    price: { "10k": null, "100k": c("$1,790", vest.catalog, 1790) },
+    price: {
+      "5k": c("$90 (listed as Silver plan)", vest.catalog, 90),
+      "10k": c("$180 (listed as Gold plan)", vest.catalog, 180),
+      "100k": c("$1,790", vest.catalog, 1790),
+    },
     cells: {
       code: c("10% off", "https://x.com/NadTrades_/status/2125003651207020687", undefined, "nad"),
       refund: c("Card refund in 3 days if no trade, crypto non-refundable", `${vestDocs}resources/terms-and-privacy-policies/refund-policy`),
@@ -407,7 +462,7 @@ export const firmRules: FirmRules[] = [
       method: c("USDC on Base or Arbitrum", `${vestDocs}platform/withdrawals`),
       target: c("10%", vest.catalog, 10),
       split: c("80%. Scaling not stated", vest.catalog),
-      daily: c("No daily limit (optional soft limit)", vest.loss),
+      daily: s("None", c("No daily limit (optional soft limit)", vest.loss)),
       drawdown: c("6% static", vest.loss, 6),
       leverage: c("Docs: BTC 25x, ETH 15x. Catalog says 5x, they disagree", `${vestDocs}trading/cross-margin-and-leverage`),
       news: c("Both allowed, leverage cut for a while", vest.news),
@@ -429,15 +484,12 @@ export function best(values: (number | undefined | null)[], prefer: "low" | "hig
   return prefer === "low" ? Math.min(...known) : Math.max(...known)
 }
 
-export type View = { firms: string[]; size: Size; groups: GroupId[]; diff: boolean; sort: boolean }
+export type View = { firms: string[]; size: Size; all: boolean; diff: boolean }
 
-export const defaultView: View = {
-  firms: ["hypernova", "propr", "goat"],
-  size: "10k",
-  groups: groups.map((g) => g.id),
-  diff: false,
-  sort: false,
-}
+export const defaultView: View = { firms: ["hypernova", "propr", "goat"], size: "10k", all: false, diff: false }
+
+/** Rows shown before "All details" is switched on. */
+export const keyRows: RowId[] = ["price", "code", "target", "daily", "drawdown", "split", "frequency", "pakistan", "status"]
 
 const known = <T extends string>(list: string | null, allowed: readonly T[]) =>
   (list?.split(",") ?? []).filter((x): x is T => (allowed as readonly string[]).includes(x))
@@ -446,19 +498,17 @@ const known = <T extends string>(list: string | null, allowed: readonly T[]) =>
 export function parseView(search: string): View {
   const q = new URLSearchParams(search)
   const picked = known(q.get("firms"), firmRules.map((f) => f.id))
-  const shown = known(q.get("show"), defaultView.groups)
   return {
     firms: picked.length ? [...new Set(picked)] : defaultView.firms,
-    size: q.get("size") === "100k" ? "100k" : "10k",
-    groups: shown.length ? shown : defaultView.groups,
+    size: sizes.find((size) => size.id === q.get("size"))?.id ?? defaultView.size,
+    all: q.get("all") === "1",
     diff: q.get("diff") === "1",
-    sort: q.get("sort") === "price",
   }
 }
 
 export function viewQuery(view: View) {
-  const q = new URLSearchParams({ firms: view.firms.join(","), size: view.size, show: view.groups.join(",") })
+  const q = new URLSearchParams({ firms: view.firms.join(","), size: view.size })
+  if (view.all) q.set("all", "1")
   if (view.diff) q.set("diff", "1")
-  if (view.sort) q.set("sort", "price")
   return `?${q}`
 }

@@ -14,7 +14,7 @@ export default function ComparePage() {
   return (
     <Container className="pb-20">
       <PageHeader eyebrow="Compare" title="Firms side by side.">
-        1-step plans. Pick the firms, the account size and what to show. Each value links to where it was read.
+        Every 1-step plan in one place. Pick a size, see who is cheapest, then compare the ones you like.
       </PageHeader>
       <CompareTable />
       <p className="mt-6 max-w-3xl text-sm text-muted-foreground text-pretty">

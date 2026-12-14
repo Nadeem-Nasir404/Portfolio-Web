@@ -14,13 +14,13 @@ test("every firm appears once, has every row, and links https sources", () => {
   assert.equal(new Set(firmRules.map((f) => f.id)).size, firmRules.length)
   for (const firm of firmRules) {
     for (const row of rows) if (row.id !== "price") assert.ok(row.id in firm.cells, `${firm.id} ${row.id}`)
-    for (const cell of [...Object.values(firm.cells), ...Object.values(firm.price)])
+    for (const cell of [...Object.values(firm.cells), ...Object.values(firm.price ?? {})])
       if (cell?.source) assert.match(cell.source, /^https:\/\//)
   }
 })
 
 test("a shared link round trips and junk falls back", () => {
-  const view = { ...defaultView, firms: ["vanta", "goat"], size: "100k" as const, diff: true, sort: true }
+  const view = { ...defaultView, firms: ["vanta", "goat"], size: "200k" as const, all: true, diff: true }
   assert.deepEqual(parseView(viewQuery(view)), view)
-  assert.deepEqual(parseView("?firms=nope&size=5&show=x"), defaultView)
+  assert.deepEqual(parseView("?firms=nope&size=5"), defaultView)
 })
