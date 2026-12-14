@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils"
 import { CountUp, FadeIn } from "./_components/motion"
 import { ProgressMeter } from "./_components/progress-meter"
 import { PurchasesList } from "./purchases-list"
-import { SubmitForm } from "./submit-form"
+import { AddPurchase } from "./add-purchase"
+import type { Favorite } from "./manual-form"
 
 export default function BuyerPage() {
   return (
@@ -46,7 +47,7 @@ async function BuyerView() {
           </div>
           <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">Hey {firstName}</h1>
           <p className="max-w-xl text-muted-foreground text-pretty">
-            Drop the receipt for each purchase made with code NADXBT. It counts once Nad approves it.
+            Add each purchase made with code NADXBT. It counts once Nad approves it.
           </p>
         </header>
       </FadeIn>
@@ -103,11 +104,11 @@ async function BuyerView() {
               Add purchases
             </h2>
             <p className="text-sm text-muted-foreground">
-              One receipt per purchase. Add several at once, we read each one for you.
+              Pick the firm, date and amount, then attach the receipt. One purchase at a time.
             </p>
           </div>
           {entries.length === 0 ? <HowItWorks /> : null}
-          <SubmitForm buyerId={buyer.id} mode={storageMode()} />
+          <AddPurchase buyerId={buyer.id} mode={storageMode()} favorites={favoritesFrom(entries)} />
         </section>
       </FadeIn>
 
@@ -142,10 +143,30 @@ async function BuyerView() {
   )
 }
 
+/** The buyer's most-bought firm + size combos, most used first, then most recent. */
+function favoritesFrom(
+  entries: { firm: string; accountSizeCents: number; purchaseDate: string; status: string }[],
+): Favorite[] {
+  const map = new Map<string, Favorite & { last: string }>()
+  for (const e of entries) {
+    if (!e.firm || e.status === "rejected") continue
+    const key = `${e.firm.toLowerCase()}|${e.accountSizeCents}`
+    const hit = map.get(key)
+    if (hit) {
+      hit.count += 1
+      if (e.purchaseDate > hit.last) hit.last = e.purchaseDate
+    } else map.set(key, { firm: e.firm, accountSizeCents: e.accountSizeCents, count: 1, last: e.purchaseDate })
+  }
+  return [...map.values()]
+    .sort((a, b) => b.count - a.count || (a.last < b.last ? 1 : -1))
+    .slice(0, 4)
+    .map(({ firm, accountSizeCents, count }) => ({ firm, accountSizeCents, count }))
+}
+
 function HowItWorks() {
   const steps = [
     { icon: <ReceiptTextIcon />, title: "Buy with NADXBT", text: "Use the code at checkout." },
-    { icon: <ScanTextIcon />, title: "Drop the receipt", text: "We read the details." },
+    { icon: <ScanTextIcon />, title: "Add it here", text: "Firm, amount and the receipt." },
     { icon: <WalletIcon />, title: "Get cashback", text: "Once Nad approves it." },
   ]
   return (

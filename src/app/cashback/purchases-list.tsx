@@ -47,7 +47,7 @@ export function PurchasesList({ entries }: { entries: Purchase[] }) {
         </span>
         <p className="font-medium">No purchases yet</p>
         <p className="max-w-xs text-sm text-muted-foreground">
-          Drop your first receipt above. It shows up here as pending until Nad approves it.
+          Add your first purchase above. It shows up here as pending until Nad approves it.
         </p>
       </div>
     )
