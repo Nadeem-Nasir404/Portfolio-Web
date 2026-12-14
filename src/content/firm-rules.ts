@@ -56,6 +56,11 @@ export const sizes: { id: Size; label: string }[] = (["5k", "10k", "25k", "50k",
 export type FirmRules = {
   id: string
   plan: string
+  /**
+   * What code NADXBT takes off. Left out when the firm has no NADXBT code.
+   * verified: seen at checkout. first: first purchase only.
+   */
+  nad?: { off: number; verified?: true; first?: true }
   /** You cannot buy without an invite. */
   invite?: true
   /** The things most likely to surprise a buyer, in plain words. */
@@ -187,6 +192,7 @@ const untested = "Not verified: checkout requires an account"
 export const firmRules: FirmRules[] = [
   {
     id: "goat",
+    nad: { off: 22, verified: true },
     plan: "1 Step Classic",
     warn: [
       "No refunds",
@@ -234,6 +240,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "vest",
+    nad: { off: 10, verified: true },
     plan: "1-Step, 10% target / 6% max loss / 80% split",
     warn: [
       "No daily limit, but 6% total loss ends the account",
@@ -348,6 +355,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "bungee",
+    nad: { off: 15 },
     plan: "1-Step Classic",
     warn: [
       "Bots, HFT and copy trading are banned",
@@ -384,6 +392,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "myfundedperps",
+    nad: { off: 25 },
     plan: "Elite, 3% daily, 80% split",
     warn: [
       "$100,000 lifetime payout cap",
@@ -503,6 +512,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "iceberg",
+    nad: { off: 5 },
     plan: "1-Step Unlimited",
     warn: [
       "Non-refundable fee",
@@ -537,6 +547,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "northbook",
+    nad: { off: 10, first: true },
     plan: "1-Step Classic",
     invite: true,
     warn: [
@@ -583,6 +594,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "o2",
+    nad: { off: 15, first: true },
     plan: "Turbo Challenge (sizes $2.5K, $5K, $10K, $20K)",
     warn: [
       "Shorting limited to BTC, ETH and gold. SOL not listed",
@@ -617,6 +629,16 @@ export const firmRules: FirmRules[] = [
   },
 ]
 
+/** The price cell after code NADXBT, or the list cell when there is no code or no price. */
+export function priceCell(firm: FirmRules, size: Size, withCode: boolean): Cell {
+  const cell = firm.price[size]
+  if (!withCode || !firm.nad || cell?.value === undefined) return cell
+  const { off, verified, first } = firm.nad
+  const value = Math.round(cell.value * (100 - off)) / 100
+  const note = `${cell.text} list, ${off}% off${first ? " first purchase" : ""}${verified ? "" : " (not verified at checkout)"}`
+  return { ...cell, text: usd(value), value, note, tag: verified ? "tested" : undefined }
+}
+
 /** The best ranked value among the picked cells, or null when there is nothing to rank. */
 export function best(values: (number | undefined | null)[], prefer: "low" | "high") {
   const known = values.filter((v): v is number => typeof v === "number")
@@ -624,9 +646,9 @@ export function best(values: (number | undefined | null)[], prefer: "low" | "hig
   return prefer === "low" ? Math.min(...known) : Math.max(...known)
 }
 
-export type View = { firms: string[]; size: Size; all: boolean }
+export type View = { firms: string[]; size: Size; all: boolean; code: boolean }
 
-export const defaultView: View = { firms: ["goat", "vest", "hypernova"], size: "10k", all: false }
+export const defaultView: View = { firms: ["goat", "vest", "hypernova"], size: "10k", all: false, code: false }
 
 /** Rows shown before "All details" is switched on. */
 export const keyRows: RowId[] = ["price", "code", "target", "daily", "drawdown", "split", "frequency"]
@@ -643,11 +665,13 @@ export function parseView(search: string): View {
     firms: picked.length ? picked : defaultView.firms,
     size: sizes.find((size) => size.id === q.get("size"))?.id ?? defaultView.size,
     all: q.get("all") === "1",
+    code: q.get("code") === "1",
   }
 }
 
 export function viewQuery(view: View) {
   const q = new URLSearchParams({ firms: view.firms.join(","), size: view.size })
   if (view.all) q.set("all", "1")
+  if (view.code) q.set("code", "1")
   return `?${q}`
 }
