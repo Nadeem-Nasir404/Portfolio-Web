@@ -50,7 +50,21 @@ export const entryFields = z.object({
     .regex(/^[\x20-\x7E]+$/, "Order ID has characters we can't read"),
 })
 
-export type EntryFieldErrors = Partial<Record<keyof z.input<typeof entryFields> | "receipt", string>>
+/** Empty strings mean "leave it to the AI read or the admin". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), schema.optional())
+
+/** Buyer submission: only the date is required, the rest comes from the receipt. */
+export const submitFields = z.object({
+  readId: z.uuid("Add your receipt first"),
+  purchaseDate,
+  firm: optional(entryFields.shape.firm),
+  accountSize: optional(entryFields.shape.accountSize),
+  amountPaid: optional(entryFields.shape.amountPaid),
+  orderId: optional(entryFields.shape.orderId),
+})
+
+export type EntryFieldErrors = Partial<Record<keyof z.input<typeof entryFields> | "receipt" | "readId", string>>
 
 export const uuid = z.uuid()
 
@@ -77,12 +91,7 @@ export function firstErrors<T extends string>(error: z.ZodError): Partial<Record
   return out
 }
 
-export const email = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(200, "Email is too long")
-  .pipe(z.email("Enter a valid email"))
+export const email = z.string().trim().toLowerCase().max(200, "Email is too long").pipe(z.email("Enter a valid email"))
 
 export const newPassword = z
   .string()
@@ -96,7 +105,10 @@ export const signupFields = z
     password: newPassword,
     confirm: z.string(),
   })
-  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don't match" })
+  .refine((v) => v.password === v.confirm, {
+    path: ["confirm"],
+    message: "Passwords don't match",
+  })
 
 export const loginFields = z.object({
   email,
@@ -104,5 +116,12 @@ export const loginFields = z.object({
 })
 
 export const resetFields = z
-  .object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/), password: newPassword, confirm: z.string() })
-  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don't match" })
+  .object({
+    token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+    password: newPassword,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, {
+    path: ["confirm"],
+    message: "Passwords don't match",
+  })

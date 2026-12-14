@@ -3,14 +3,19 @@
 import { CheckIcon, RotateCcwIcon, WalletIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 
+import { FirmMark } from "../_components/firm-mark"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { updateEntryAction } from "@/lib/cashback/admin-actions"
 import { formatDate, formatRate, formatUsd } from "@/lib/cashback/format"
+import type { BuyerEdits } from "@/lib/cashback/data"
 import type { EntryStatus } from "@/lib/cashback/rates"
+import type { ReceiptRead } from "@/lib/cashback/receipt-reader"
 import { cn } from "@/lib/utils"
 
 import { StatusBadge } from "../_components/status-badge"
+import { EditDetails, ReadFlags } from "./entry-review"
 
 export type AdminEntry = {
   id: string
@@ -26,6 +31,16 @@ export type AdminEntry = {
   cashbackCents: number
   paidAt: string | null
   createdAt: string
+  aiRead: ReceiptRead | null
+  buyerEdits: BuyerEdits | null
+}
+
+function missingOf(e: AdminEntry) {
+  const missing: string[] = []
+  if (!e.firm) missing.push("firm")
+  if (!(e.amountPaidCents > 0)) missing.push("amount")
+  if (!e.orderId) missing.push("order ID")
+  return missing
 }
 
 const filters = ["pending", "approved", "rejected", "all"] as const
@@ -92,6 +107,7 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
 
 function EntryCard({ entry: e }: { entry: AdminEntry }) {
   const receipt = `/cashback/admin/receipt/${e.id}`
+  const missing = missingOf(e)
   return (
     <Card size="sm" className="h-full">
       <CardContent className="flex gap-3">
@@ -100,7 +116,7 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
           target="_blank"
           rel="noreferrer"
           className="block size-24 shrink-0 overflow-hidden rounded-lg border bg-muted sm:size-28"
-          aria-label={`Open receipt for order ${e.orderId}`}
+          aria-label={`Open receipt from ${e.buyerName}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
           <img src={receipt} alt="" loading="lazy" className="size-full object-cover object-top" />
@@ -108,18 +124,25 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate font-medium">
-                {e.buyerName} · {e.firm}
+              <p className="flex items-center gap-2 truncate font-medium">
+                {e.firm ? <FirmMark name={e.firm} className="size-6 rounded-md text-[9px]" /> : null}
+                {e.buyerName} · {e.firm || "Firm unknown"}
               </p>
               <p className="text-xs text-muted-foreground">
-                {formatDate(e.purchaseDate)} · {formatUsd(e.accountSizeCents)} ·{" "}
-                <span className="font-mono">#{e.orderId}</span>
+                {formatDate(e.purchaseDate)} · {e.accountSizeCents > 0 ? formatUsd(e.accountSizeCents) : "size unknown"}{" "}
+                · <span className="font-mono">{e.orderId ? `#${e.orderId}` : "no order ID"}</span>
               </p>
             </div>
             <StatusBadge status={e.status} />
           </div>
           <p className="text-sm">
-            Paid <span className="font-medium">{formatUsd(e.amountPaidCents)}</span>
+            {e.amountPaidCents > 0 ? (
+              <>
+                Paid <span className="font-medium">{formatUsd(e.amountPaidCents)}</span>
+              </>
+            ) : (
+              <span className="text-amber-300">Amount needed</span>
+            )}
             <span className="text-muted-foreground">
               {" "}
               · {formatRate(e.rateBp)} → {formatUsd(Math.round((e.amountPaidCents * e.rateBp) / 10_000))}
@@ -129,10 +152,19 @@ function EntryCard({ entry: e }: { entry: AdminEntry }) {
             {formatUsd(e.approvedBeforeCents)} approved before this
             {e.paidAt ? ` · paid ${new Date(e.paidAt).toLocaleDateString()}` : ""}
           </p>
+          <ReadFlags aiRead={e.aiRead} buyerEdits={e.buyerEdits} missing={missing} />
+          {!e.paidAt ? <EditDetails entry={e} startOpen={missing.length > 0 && e.status === "pending"} /> : null}
           <form action={updateEntryAction} className="flex flex-wrap gap-1.5">
             <input type="hidden" name="id" value={e.id} />
             {e.status !== "approved" ? (
-              <Button type="submit" name="action" value="approve" size="sm">
+              <Button
+                type="submit"
+                name="action"
+                value="approve"
+                size="sm"
+                disabled={missing.length > 0}
+                title={missing.length ? `Fill in the ${missing.join(", ")} first` : undefined}
+              >
                 <CheckIcon aria-hidden /> Approve
               </Button>
             ) : null}
