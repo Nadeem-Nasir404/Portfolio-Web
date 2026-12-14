@@ -426,3 +426,14 @@
     transform: none;
   }
 }
+
+/* Cashback progress bar shimmer */
+@keyframes cb-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}

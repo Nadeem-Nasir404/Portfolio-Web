@@ -1,16 +1,17 @@
-import { FirmMark } from "./_components/firm-mark"
+import { CheckIcon, ClockIcon, LogOutIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
 import { Container } from "@/components/container"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
 import { buyerLedger, currentBuyer } from "@/lib/cashback/data"
-import { formatDate, formatRate, formatUsd } from "@/lib/cashback/format"
+import { formatRate } from "@/lib/cashback/format"
 import { storageMode } from "@/lib/cashback/storage"
+import { cn } from "@/lib/utils"
 
+import { CountUp, FadeIn } from "./_components/motion"
 import { ProgressMeter } from "./_components/progress-meter"
-import { StatusBadge } from "./_components/status-badge"
+import { PurchasesList } from "./purchases-list"
 import { SubmitForm } from "./submit-form"
 
 export default function BuyerPage() {
@@ -30,124 +31,107 @@ async function BuyerView() {
 
   const { entries, summary, paidCents, settings } = await buyerLedger(buyer.id)
   const owed = summary.cashbackDueCents - paidCents
-  const pending = entries.filter((e) => e.status === "pending").length
+  const rate = summary.upgraded ? settings.upgradedRateBp : settings.baseRateBp
+  const firstName = buyer.name.split(/\s+/)[0]
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3 pt-10 md:pt-14">
-        <div className="flex items-center justify-between gap-3">
-          <p className="truncate font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
-            Private · {buyer.name}
+      <FadeIn>
+        <header className="flex flex-col gap-3 pt-10 md:pt-14">
+          <div className="flex items-center justify-between gap-3">
+            <p className="truncate font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
+              Private cashback
+            </p>
+            <SignOut />
+          </div>
+          <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">Hey {firstName}</h1>
+          <p className="max-w-xl text-muted-foreground text-pretty">
+            Drop the receipt for each purchase made with code NADXBT. It counts once Nad approves it.
           </p>
-          <SignOut />
-        </div>
-        <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">Your cashback</h1>
-        <p className="max-w-xl text-muted-foreground text-pretty">
-          Upload each purchase made with code NADXBT. It counts toward your cashback once it&apos;s approved.
-        </p>
-      </header>
+        </header>
+      </FadeIn>
 
-      <Card>
-        <CardContent className="flex flex-col gap-5">
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Stat label="Approved purchases" value={formatUsd(summary.approvedTotalCents)} />
-            <Stat label="Cashback earned" value={formatUsd(summary.cashbackDueCents)} accent />
-            <Stat label="Paid out" value={formatUsd(paidCents)} />
-            <Stat label="Still owed" value={formatUsd(owed)} />
-          </dl>
-          <ProgressMeter summary={summary} settings={settings} />
-        </CardContent>
-      </Card>
+      <FadeIn delay={0.06}>
+        <section
+          aria-label="Your totals"
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/35 via-primary/10 to-transparent p-px shadow-[0_30px_80px_-45px] shadow-primary/60"
+        >
+          <div className="relative flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-5 backdrop-blur-xl sm:p-6">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-primary/20 blur-3xl"
+            />
+            <div className="relative flex flex-wrap items-start justify-between gap-4">
+              <div className="flex flex-col gap-1">
+                <p className="text-sm text-muted-foreground">Cashback earned</p>
+                <CountUp
+                  cents={summary.cashbackDueCents}
+                  className="font-serif text-5xl tracking-tight text-primary drop-shadow-[0_0_24px_var(--primary)] md:text-6xl"
+                />
+              </div>
+              <span
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium",
+                  summary.upgraded
+                    ? "border-primary/50 bg-primary/15 text-primary"
+                    : "border-border bg-background/40 text-foreground",
+                )}
+              >
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/60 motion-reduce:hidden" />
+                  <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                </span>
+                Earning {formatRate(rate)}
+              </span>
+            </div>
+            <dl className="relative grid grid-cols-3 gap-2 sm:gap-3">
+              <MiniStat icon={<ReceiptTextIcon />} label="Approved" cents={summary.approvedTotalCents} />
+              <MiniStat icon={<WalletIcon />} label="Paid out" cents={paidCents} />
+              <MiniStat icon={<ClockIcon />} label="Still owed" cents={owed} accent={owed > 0} />
+            </dl>
+            <div className="relative">
+              <ProgressMeter summary={summary} settings={settings} />
+            </div>
+          </div>
+        </section>
+      </FadeIn>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="font-serif text-xl">Submit a purchase</h2>
-          </CardTitle>
-          <CardDescription>One receipt per purchase. Drop it in and we fill in the details for you.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <FadeIn delay={0.12}>
+        <section aria-labelledby="submit-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="submit-heading" className="font-serif text-xl">
+              Add purchases
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              One receipt per purchase. Add several at once, we read each one for you.
+            </p>
+          </div>
+          {entries.length === 0 ? <HowItWorks /> : null}
           <SubmitForm buyerId={buyer.id} mode={storageMode()} />
-        </CardContent>
-      </Card>
+        </section>
+      </FadeIn>
 
-      <section aria-labelledby="entries-heading" className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-3">
+      <FadeIn delay={0.18}>
+        <section aria-labelledby="entries-heading" className="flex flex-col gap-3">
           <h2 id="entries-heading" className="font-serif text-xl">
             Your purchases
           </h2>
-          <p className="text-xs text-muted-foreground">
-            {entries.length} total{pending ? ` · ${pending} pending` : ""}
-          </p>
-        </div>
-        {entries.length === 0 ? (
-          <Card>
-            <CardContent className="text-sm text-muted-foreground">
-              Nothing yet. Your first receipt will show up here as pending.
-            </CardContent>
-          </Card>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {entries.map((e) => (
-              <li key={e.id}>
-                <Card size="sm">
-                  <CardContent className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
-                    <div className="flex min-w-0 items-start gap-3">
-                      {e.firm ? <FirmMark name={e.firm} /> : null}
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{e.firm || "Firm being checked"}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDate(e.purchaseDate)}
-                          {e.accountSizeCents > 0 ? ` · ${formatUsd(e.accountSizeCents)} account` : ""}
-                          {e.orderId ? (
-                            <>
-                              {" · "}
-                              <span className="font-mono">#{e.orderId}</span>
-                            </>
-                          ) : null}
-                        </p>
-                      </div>
-                    </div>
-                    <StatusBadge status={e.status} className="self-start" />
-                    <p className="text-sm">
-                      {e.amountPaidCents > 0 ? (
-                        <>
-                          Paid <span className="font-medium">{formatUsd(e.amountPaidCents)}</span>
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Amount being checked</span>
-                      )}
-                    </p>
-                    <p className="text-right text-sm">
-                      {e.status === "approved" ? (
-                        <>
-                          <span className="font-medium text-primary">{formatUsd(e.cashbackCents)}</span>{" "}
-                          <span className="text-xs text-muted-foreground">at {formatRate(e.rateBp)}</span>
-                        </>
-                      ) : e.status === "pending" ? (
-                        <span className="text-xs text-muted-foreground">Waiting for review</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Not eligible</span>
-                      )}
-                    </p>
-                    <div className="col-span-2 flex items-center justify-between gap-3 pt-1 text-xs">
-                      <a
-                        href={`/cashback/receipt/${e.id}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary underline-offset-4 hover:underline"
-                      >
-                        View receipt
-                      </a>
-                      {e.paidAt ? <span className="text-primary">Cashback paid</span> : null}
-                    </div>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <PurchasesList
+            entries={entries.map((e) => ({
+              id: e.id,
+              firm: e.firm,
+              purchaseDate: e.purchaseDate,
+              accountSizeCents: e.accountSizeCents,
+              amountPaidCents: e.amountPaidCents,
+              orderId: e.orderId,
+              status: e.status,
+              rateBp: e.rateBp,
+              cashbackCents: e.cashbackCents,
+              paidAt: e.paidAt,
+            }))}
+          />
+        </section>
+      </FadeIn>
 
       <p className="text-xs text-muted-foreground text-pretty">
         Cashback is paid on approved purchases only. A purchase that is refunded, charged back or can&apos;t be matched
@@ -158,47 +142,111 @@ async function BuyerView() {
   )
 }
 
+function HowItWorks() {
+  const steps = [
+    { icon: <ReceiptTextIcon />, title: "Buy with NADXBT", text: "Use the code at checkout." },
+    { icon: <ScanTextIcon />, title: "Drop the receipt", text: "We read the details." },
+    { icon: <WalletIcon />, title: "Get cashback", text: "Once Nad approves it." },
+  ]
+  return (
+    <ol className="grid grid-cols-3 gap-2">
+      {steps.map((s, i) => (
+        <li key={s.title} className="surface-inset flex flex-col gap-1.5 rounded-2xl p-3">
+          <span className="flex items-center gap-2 text-primary [&_svg]:size-4">
+            {s.icon}
+            <span className="font-mono text-[10px] text-muted-foreground">0{i + 1}</span>
+          </span>
+          <span className="text-sm leading-tight font-medium">{s.title}</span>
+          <span className="hidden text-xs text-muted-foreground sm:block">{s.text}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function SignOut() {
   return (
     <form action={buyerLogoutAction}>
       <button
         type="submit"
-        className="min-h-9 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        className="flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
-        Sign out
+        <LogOutIcon className="size-3.5" aria-hidden /> Sign out
       </button>
     </form>
   )
 }
 
 function AwaitingApproval({ name }: { name: string }) {
+  const steps = [
+    { label: "Account created", done: true },
+    { label: "Nad approves it", done: false, active: true },
+    { label: "Start adding receipts", done: false },
+  ]
   return (
-    <div className="flex flex-col gap-6 pt-10 md:pt-14">
+    <FadeIn className="flex flex-col gap-6 pt-10 md:pt-14">
       <div className="flex items-center justify-between gap-3">
         <p className="truncate font-mono text-xs font-medium tracking-[0.3em] text-primary uppercase">
           Private · {name}
         </p>
         <SignOut />
       </div>
-      <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">Account created</h1>
-      <Card>
-        <CardContent className="flex flex-col gap-2 text-pretty">
-          <p className="font-medium">Waiting for approval</p>
-          <p className="text-sm text-muted-foreground">
-            Nad checks new accounts by hand. Once yours is approved, this page lets you upload receipts and track your
-            cashback. Come back and sign in with the same email.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+      <h1 className="text-gradient font-serif text-4xl tracking-tight text-balance md:text-5xl">
+        You&apos;re almost in
+      </h1>
+      <div className="surface flex flex-col gap-5 rounded-3xl p-5 sm:p-6">
+        <ol className="flex flex-col gap-4">
+          {steps.map((s) => (
+            <li key={s.label} className="flex items-center gap-3">
+              <span
+                className={cn(
+                  "relative flex size-8 shrink-0 items-center justify-center rounded-full border",
+                  s.done && "border-primary bg-primary text-primary-foreground",
+                  s.active && "border-primary text-primary",
+                  !s.done && !s.active && "text-muted-foreground",
+                )}
+              >
+                {s.done ? <CheckIcon className="size-4" /> : null}
+                {s.active ? (
+                  <>
+                    <span className="absolute inset-0 animate-ping rounded-full border border-primary/60 motion-reduce:hidden" />
+                    <ClockIcon className="size-4" />
+                  </>
+                ) : null}
+              </span>
+              <span className={cn("font-medium", !s.done && !s.active && "text-muted-foreground")}>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-sm text-muted-foreground text-pretty">
+          Nad checks new accounts by hand. Once yours is approved, come back and sign in with the same email to add
+          receipts and track your cashback.
+        </p>
+      </div>
+    </FadeIn>
   )
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function MiniStat({
+  icon,
+  label,
+  cents,
+  accent,
+}: {
+  icon: React.ReactNode
+  label: string
+  cents: number
+  accent?: boolean
+}) {
   return (
-    <div className="flex flex-col gap-1">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={`font-serif text-xl tracking-tight md:text-2xl ${accent ? "text-primary" : ""}`}>{value}</dd>
+    <div className="surface-inset flex min-w-0 flex-col gap-1 rounded-2xl p-3">
+      <dt className="flex items-center gap-1.5 text-[11px] text-muted-foreground [&_svg]:size-3.5">
+        {icon}
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className={cn("truncate font-serif text-lg tracking-tight sm:text-xl", accent && "text-primary")}>
+        <CountUp cents={cents} />
+      </dd>
     </div>
   )
 }
@@ -208,8 +256,8 @@ function BuyerSkeleton() {
     <div className="flex animate-pulse flex-col gap-6 pt-10 md:pt-14" aria-busy="true">
       <div className="h-4 w-40 rounded bg-muted" />
       <div className="h-10 w-64 rounded bg-muted" />
-      <div className="h-40 rounded-2xl bg-muted/60" />
-      <div className="h-96 rounded-2xl bg-muted/60" />
+      <div className="h-56 rounded-3xl bg-muted/60" />
+      <div className="h-72 rounded-3xl bg-muted/60" />
     </div>
   )
 }

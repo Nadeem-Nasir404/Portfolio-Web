@@ -1,4 +1,4 @@
-import { DownloadIcon } from "lucide-react"
+import { ClockIcon, DownloadIcon, InboxIcon, LogOutIcon, ReceiptTextIcon, UserPlusIcon, WalletIcon } from "lucide-react"
 import { Suspense } from "react"
 
 import { Container } from "@/components/container"
@@ -7,10 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { adminLoginAction, adminLogoutAction } from "@/lib/cashback/admin-actions"
 import { isAdmin } from "@/lib/cashback/auth"
 import { adminLedger } from "@/lib/cashback/data"
-import { formatUsd } from "@/lib/cashback/format"
+import { cn } from "@/lib/utils"
 
 import { AuthForm } from "../_components/auth-form"
 import { AuthShell, AuthSkeleton } from "../_components/auth-shell"
+import { CountUp, FadeIn } from "../_components/motion"
 import { BuyersPanel } from "./buyers-panel"
 import { EntriesPanel } from "./entries-panel"
 import { SettingsForm } from "./settings-form"
@@ -26,7 +27,12 @@ export default function AdminPage() {
 async function AdminGate() {
   if (!(await isAdmin())) {
     return (
-      <AuthShell eyebrow="Private" title="Admin">
+      <AuthShell
+        eyebrow="Private"
+        title="Admin"
+        intro="Review receipts, approve buyers and track payouts."
+        showPerks={false}
+      >
         <AuthForm
           action={adminLoginAction}
           submitLabel="Sign in"
@@ -66,19 +72,31 @@ async function Dashboard() {
             </a>
             <form action={adminLogoutAction}>
               <button type="submit" className={buttonVariants({ variant: "ghost", size: "lg" })}>
-                Sign out
+                <LogOutIcon aria-hidden /> Sign out
               </button>
             </form>
           </div>
         </header>
 
-        <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          <Stat label="Entries to review" value={String(pendingEntries)} accent={pendingEntries > 0} />
-          <Stat label="Accounts to approve" value={String(pendingBuyers)} accent={pendingBuyers > 0} />
-          <Stat label="Approved purchases" value={formatUsd(approvedCents)} />
-          <Stat label="Cashback owed" value={formatUsd(dueCents - paidCents)} accent />
-          <Stat label="Cashback paid" value={formatUsd(paidCents)} />
-        </dl>
+        <FadeIn>
+          <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <Stat icon={<InboxIcon />} label="Entries to review" accent={pendingEntries > 0} wide>
+              {pendingEntries}
+            </Stat>
+            <Stat icon={<UserPlusIcon />} label="Accounts to approve" accent={pendingBuyers > 0}>
+              {pendingBuyers}
+            </Stat>
+            <Stat icon={<ReceiptTextIcon />} label="Approved purchases">
+              <CountUp cents={approvedCents} />
+            </Stat>
+            <Stat icon={<ClockIcon />} label="Cashback owed" accent={dueCents - paidCents > 0}>
+              <CountUp cents={dueCents - paidCents} />
+            </Stat>
+            <Stat icon={<WalletIcon />} label="Cashback paid">
+              <CountUp cents={paidCents} />
+            </Stat>
+          </dl>
+        </FadeIn>
 
         <section aria-labelledby="entries-heading" className="flex flex-col gap-4">
           <h2 id="entries-heading" className="font-serif text-2xl">
@@ -87,7 +105,7 @@ async function Dashboard() {
           <EntriesPanel entries={entries} />
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
           <section aria-labelledby="buyers-heading" className="flex flex-col gap-4">
             <h2 id="buyers-heading" className="font-serif text-2xl">
               Buyers
@@ -112,8 +130,8 @@ async function Dashboard() {
               <CardHeader>
                 <CardTitle>Rates and threshold</CardTitle>
                 <CardDescription>
-                  Each entry&apos;s rate is recalculated from these values and the buyer&apos;s approved
-                  purchases dated before it.
+                  Each entry&apos;s rate is recalculated from these values and the buyer&apos;s approved purchases dated
+                  before it.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -131,11 +149,39 @@ async function Dashboard() {
   )
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function Stat({
+  icon,
+  label,
+  accent,
+  wide,
+  children,
+}: {
+  icon: React.ReactNode
+  label: string
+  accent?: boolean
+  wide?: boolean
+  children: React.ReactNode
+}) {
   return (
-    <div className="surface flex flex-col gap-1 rounded-2xl p-4">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={`font-serif text-2xl tracking-tight ${accent ? "text-primary" : ""}`}>{value}</dd>
+    <div
+      className={cn(
+        "surface relative flex min-w-0 flex-col gap-2 overflow-hidden rounded-2xl p-4",
+        wide && "col-span-2 md:col-span-1",
+        accent && "border-primary/40 shadow-[0_0_30px_-12px] shadow-primary/60",
+      )}
+    >
+      <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span
+          className={cn(
+            "flex size-7 items-center justify-center rounded-lg bg-muted/60 [&_svg]:size-3.5",
+            accent && "bg-primary/15 text-primary",
+          )}
+        >
+          {icon}
+        </span>
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className={cn("truncate font-serif text-2xl tracking-tight", accent && "text-primary")}>{children}</dd>
     </div>
   )
 }
