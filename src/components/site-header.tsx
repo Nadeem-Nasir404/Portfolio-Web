@@ -149,7 +149,7 @@ function MobileLink({
   reduce,
   children,
 }: {
-  href: "/" | "/about" | "/deals" | "/tier-list" | "/lab" | "/insights" | "/contact"
+  href: "/" | "/about" | "/deals" | "/tier-list" | "/lab" | "/insights" | "/contact" | "/cashback"
   current: boolean
   onNavigate: () => void
   reduce: boolean

@@ -60,6 +60,7 @@ export const nav = [
   { href: "/lab", label: "The Lab" },
   { href: "/insights", label: "Insights" },
   { href: "/contact", label: "Contact" },
+  { href: "/cashback", label: "Cashback" },
 ] as const
 
 export const stats = [
