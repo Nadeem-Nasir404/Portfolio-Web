@@ -6,7 +6,7 @@ import { createMetadata } from "@/lib/metadata"
 
 export const metadata = createMetadata({
   title: "Compare prop firms",
-  description: "Fees, targets, drawdown, profit split and payouts side by side, read from each firm's own site.",
+  description: "Price, payouts, rules and limits of 1-step prop firm plans side by side, with sources.",
   path: "/compare",
 })
 
@@ -14,13 +14,12 @@ export default function ComparePage() {
   return (
     <Container className="pb-20">
       <PageHeader eyebrow="Compare" title="Firms side by side.">
-        Main 1-step plan on a $10K account. The highlighted value is the easier or better one among the firms you
-        pick.
+        1-step plans. Pick the firms, the account size and what to show. Each value links to where it was read.
       </PageHeader>
       <CompareTable />
       <p className="mt-6 max-w-3xl text-sm text-muted-foreground text-pretty">
-        Read from each firm&apos;s own site on {checkedOn}. Rules and prices change, so check the firm&apos;s page
-        before you buy. Breakout and o2 are not compared yet.
+        Checked on official sites between 8 and {checkedOn}, except where a cell says it is from my own post. Rules
+        and prices change, so check the firm&apos;s page before you buy. o2 is not compared yet.
       </p>
     </Container>
   )
