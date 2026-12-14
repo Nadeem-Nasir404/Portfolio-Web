@@ -54,6 +54,7 @@ export const links = {
 export const nav = [
   { href: "/about", label: "About" },
   { href: "/deals", label: "Deals" },
+  { href: "/compare", label: "Compare" },
   { href: "/tier-list", label: "Tier list" },
   { href: "/lab", label: "The Lab" },
   { href: "/contact", label: "Contact" },
