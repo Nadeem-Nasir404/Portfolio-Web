@@ -1,12 +1,13 @@
 "use client"
 
 import { ArrowUpRightIcon, BadgeCheckIcon } from "lucide-react"
+import { useSyncExternalStore } from "react"
 
 import { Spotlight } from "@/components/fx/spotlight"
 import { CopyCode } from "@/components/copy-code"
 import { FirmLogo } from "@/components/firm-logo"
 import { FirmOffer } from "@/components/firm-offer"
-import { isLiveUrl, links, type Firm } from "@/content/site"
+import { isLiveUrl, liveOffer, links, type Firm } from "@/content/site"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
@@ -15,6 +16,8 @@ const marketLabel = {
   futures: "Futures",
   cfd: "CFD",
 } as const
+
+const noSubscribe = () => () => {}
 
 /** Pulls a leading figure like "30%" out of a perk so it can be the headline. */
 function splitPerk(perk: string) {
@@ -35,7 +38,10 @@ export function PartnerCard({
   anchor?: boolean
 }) {
   const live = isLiveUrl(firm.referralUrl)
-  const { figure, rest } = splitPerk(firm.perk)
+  // A running offer is decided in the browser, so a built page stops showing it once it ends.
+  const offer = useSyncExternalStore(noSubscribe, () => liveOffer(firm), () => null)
+  const { figure, rest } = splitPerk(offer ? `${offer.percent}% off` : firm.perk)
+  const code = firm.code ?? offer?.code ?? null
 
   return (
     <Spotlight className="rounded-2xl">
@@ -103,16 +109,14 @@ export function PartnerCard({
           <p className="text-sm leading-relaxed text-muted-foreground">{firm.note}</p>
         </div>
 
-        {/* Perforation with notches, like a ticket stub. */}
+        {/* Perforation, like a ticket stub. */}
         <div aria-hidden className="relative h-0">
-          <span className="absolute top-0 -left-px size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background" />
-          <span className="absolute top-0 -right-px size-4 translate-x-1/2 -translate-y-1/2 rounded-full border bg-background" />
           <span className="absolute inset-x-4 top-0 border-t border-dashed border-foreground/15" />
         </div>
 
         <footer className="flex flex-col gap-3 p-5 pt-4">
-          {firm.code ? (
-            <CopyCode code={firm.code} className="w-full justify-between" />
+          {code ? (
+            <CopyCode code={code} className="w-full justify-between" />
           ) : (
             <p className="surface-inset rounded-xl px-3 py-2.5 text-xs text-muted-foreground">
               No public code on this firm.

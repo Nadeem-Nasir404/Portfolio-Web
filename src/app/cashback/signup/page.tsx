@@ -28,7 +28,7 @@ async function Signup() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/cashback/login" className="text-primary underline-offset-4 hover:underline">
+          <Link href="/cashback/login" className="text-primary underline underline-offset-4">
             Sign in
           </Link>
         </>
