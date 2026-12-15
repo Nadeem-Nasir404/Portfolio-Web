@@ -132,9 +132,9 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
         </Empty>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((firm) => (
+          {visible.map((firm, index) => (
             <li key={firm.id} className="min-w-0">
-              <PartnerCard firm={firm} />
+              <PartnerCard firm={firm} primary={index < 3} />
             </li>
           ))}
         </ul>

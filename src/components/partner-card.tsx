@@ -33,9 +33,12 @@ function splitPerk(perk: string) {
 export function PartnerCard({
   firm,
   anchor = true,
+  primary = false,
 }: {
   firm: Firm
   anchor?: boolean
+  /** Solid button for the top deals, outlined for the rest. */
+  primary?: boolean
 }) {
   const live = isLiveUrl(firm.referralUrl)
   // A running offer is decided in the browser, so a built page stops showing it once it ends.
@@ -49,7 +52,7 @@ export function PartnerCard({
         id={anchor ? firm.id : undefined}
         className="group/card surface surface-hover flex h-full scroll-mt-28 flex-col rounded-2xl"
       >
-        <header className="flex items-start gap-3 p-5 pb-4">
+        <header className="flex items-start gap-3 p-4 pb-3 sm:p-5 sm:pb-4">
           <FirmLogo
             firm={firm}
             className="ring-1 ring-foreground/10 transition-transform duration-300 motion-safe:group-hover/card:scale-110 motion-safe:group-hover/card:-rotate-6 shadow-[0_6px_16px_-8px_oklch(0_0_0/45%)]"
@@ -81,10 +84,10 @@ export function PartnerCard({
           {firm.featured ? <Badge>Featured</Badge> : null}
         </header>
 
-        <div className="flex flex-1 flex-col gap-3 px-5 pb-5">
+        <div className="flex flex-1 flex-col gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             {figure ? (
-              <span className="inline-block origin-left font-heading text-6xl leading-none font-black transition duration-300 group-hover/card:text-primary motion-safe:group-hover/card:scale-105">
+              <span className="inline-block origin-left font-heading text-5xl leading-none sm:text-6xl font-black transition duration-300 group-hover/card:text-primary motion-safe:group-hover/card:scale-105">
                 {figure}
               </span>
             ) : null}
@@ -114,7 +117,7 @@ export function PartnerCard({
           <span className="absolute inset-x-4 top-0 border-t border-dashed border-foreground/15" />
         </div>
 
-        <footer className="flex flex-col gap-3 p-5 pt-4">
+        <footer className="flex flex-col gap-3 p-4 pt-3 sm:p-5 sm:pt-4">
           {code ? (
             <CopyCode code={code} className="w-full justify-between" />
           ) : (
@@ -138,7 +141,7 @@ export function PartnerCard({
               </a>
             </Button>
           ) : live ? (
-            <Button asChild size="lg" className="group/cta min-h-10">
+            <Button asChild size="lg" variant={primary ? "default" : "outline"} className="group/cta min-h-10">
               <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer">
                 Open with my link
                 <ArrowUpRightIcon
