@@ -37,7 +37,7 @@ function TierRow({ tier }: { tier: Tier }) {
                     href={firm.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+                    className="inline-block py-1 text-sm text-muted-foreground underline-offset-4 hover:underline"
                   >
                     @{firm.handle}
                   </a>

@@ -84,14 +84,14 @@ export default function HomePage() {
                     href={step.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    className="mt-1 inline-flex min-h-8 w-fit items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
                   >
                     {step.cta} →
                   </a>
                 ) : (
                   <Link
                     href={step.href}
-                    className="mt-1 w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    className="mt-1 inline-flex min-h-8 w-fit items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
                   >
                     {step.cta} →
                   </Link>

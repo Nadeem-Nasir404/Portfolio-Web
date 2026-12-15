@@ -376,7 +376,12 @@ function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
   )
 }
 
+/** A phone would scroll through all 36 cards, so show the first dozen. */
+const gridFirst = 12
+
 function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
+  const [all, setAll] = useState(false)
+  const shown = all ? list : list.slice(0, gridFirst)
   return (
     <div className="flex flex-col gap-4">
       <label className="flex items-center gap-2 self-end text-sm text-muted-foreground">
@@ -394,7 +399,7 @@ function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
         </select>
       </label>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((o) => (
+        {shown.map((o) => (
           <li key={o.plan.id} className="surface surface-hover flex flex-col gap-4 rounded-3xl p-5">
             <div className="flex items-start gap-3">
               <FirmLogo firm={o.firm} />
@@ -426,6 +431,11 @@ function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
           </li>
         ))}
       </ul>
+      {list.length > gridFirst && !all ? (
+        <Button variant="outline" size="lg" className="min-h-12 self-center" onClick={() => setAll(true)}>
+          Show all {list.length} plans
+        </Button>
+      ) : null}
     </div>
   )
 }
@@ -439,7 +449,7 @@ function Warnings({ firm }: { firm: string }) {
       <ul className="flex list-disc flex-col gap-1 pl-4 marker:text-chart-4">{[first, second].filter(Boolean).map(item)}</ul>
       {rest.length ? (
         <details>
-          <summary className={cn("w-fit cursor-pointer text-xs text-muted-foreground", ring)}>{rest.length} more</summary>
+          <summary className={cn("inline-flex min-h-8 w-fit cursor-pointer items-center text-xs text-muted-foreground", ring)}>{rest.length} more</summary>
           <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 marker:text-chart-4">{rest.map(item)}</ul>
         </details>
       ) : null}
@@ -650,7 +660,7 @@ function SourceLink({ href }: { href: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-1 block w-fit text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      className="-mb-1 block w-fit py-2 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
     >
       Source
     </a>
