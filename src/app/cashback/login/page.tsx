@@ -26,7 +26,7 @@ async function Login() {
       footer={
         <>
           New here?{" "}
-          <Link href="/cashback/signup" className="text-primary underline-offset-4 hover:underline">
+          <Link href="/cashback/signup" className="text-primary underline underline-offset-4">
             Create an account
           </Link>
           . Forgot your password? Message Nad for a reset link.

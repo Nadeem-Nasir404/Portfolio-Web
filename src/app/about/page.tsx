@@ -20,7 +20,7 @@ export const metadata: Metadata = createMetadata({
 
 const facts = [
   { label: "Name", value: site.legalName },
-  { label: "Also", value: `${site.shortName} · ${site.name}${site.emoji}` },
+  { label: "Also", value: `${site.shortName} · ${site.name}` },
   { label: "X", value: `@${site.handle}` },
   { label: "Trading", value: site.yearsTradingPhrase },
   { label: "Community", value: `${site.communityLabel} in ${site.brand}` },
@@ -38,8 +38,7 @@ export default function AboutPage() {
         <div className="flex max-w-2xl flex-col gap-5 text-base leading-relaxed text-pretty md:text-lg">
           <p>
             I&apos;m {site.legalName}. Online I&apos;m {site.shortName}, or{" "}
-            {site.name}
-            {site.emoji}.
+            {site.name}.
           </p>
           <p>
             On X I&apos;m @{site.handle}, blue verified, with {site.followersLabel}{" "}

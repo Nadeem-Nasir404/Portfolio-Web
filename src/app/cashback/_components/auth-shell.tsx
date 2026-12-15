@@ -52,8 +52,8 @@ export function AuthShell({
           {showPerks ? (
             <ul className="hidden flex-col gap-3 lg:flex">
               {perks.map(({ icon: Icon, title: t, text }, i) => (
-                <FadeIn key={t} delay={0.1 + i * 0.08}>
-                  <li className="surface flex items-start gap-3 rounded-2xl p-4">
+                <li key={t}>
+                  <FadeIn delay={0.1 + i * 0.08} className="surface flex items-start gap-3 rounded-2xl p-4">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-primary/25">
                       <Icon className="size-5" aria-hidden />
                     </span>
@@ -61,8 +61,8 @@ export function AuthShell({
                       <span className="font-medium">{t}</span>
                       <span className="text-sm text-muted-foreground">{text}</span>
                     </span>
-                  </li>
-                </FadeIn>
+                  </FadeIn>
+                </li>
               ))}
             </ul>
           ) : null}

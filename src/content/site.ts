@@ -203,7 +203,7 @@ export const firms: Firm[] = [
     code: null,
     refCode: null,
     cta: "visit",
-    note: "No public discount. DM me for the perks.",
+    note: "Ask me for other perks.",
     offer: { code: "VANTA35", percent: 35, until: "2026-12-24", condition: "Classic plans paid in crypto" },
   },
   {

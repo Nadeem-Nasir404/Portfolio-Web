@@ -111,9 +111,9 @@ export default function HomePage() {
             code. Largest published discount first.
           </SectionHeading>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {ordered.map((firm) => (
+            {ordered.map((firm, index) => (
               <li key={firm.id} className="min-w-0">
-                <PartnerCard firm={firm} anchor={false} />
+                <PartnerCard firm={firm} anchor={false} primary={index < 3} />
               </li>
             ))}
           </ul>

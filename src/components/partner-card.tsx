@@ -1,12 +1,13 @@
 "use client"
 
 import { ArrowUpRightIcon, BadgeCheckIcon } from "lucide-react"
+import { useSyncExternalStore } from "react"
 
 import { Spotlight } from "@/components/fx/spotlight"
 import { CopyCode } from "@/components/copy-code"
 import { FirmLogo } from "@/components/firm-logo"
 import { FirmOffer } from "@/components/firm-offer"
-import { isLiveUrl, links, type Firm } from "@/content/site"
+import { isLiveUrl, liveOffer, links, type Firm } from "@/content/site"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
@@ -15,6 +16,8 @@ const marketLabel = {
   futures: "Futures",
   cfd: "CFD",
 } as const
+
+const noSubscribe = () => () => {}
 
 /** Pulls a leading figure like "30%" out of a perk so it can be the headline. */
 function splitPerk(perk: string) {
@@ -30,12 +33,18 @@ function splitPerk(perk: string) {
 export function PartnerCard({
   firm,
   anchor = true,
+  primary = false,
 }: {
   firm: Firm
   anchor?: boolean
+  /** Solid button for the top deals, outlined for the rest. */
+  primary?: boolean
 }) {
   const live = isLiveUrl(firm.referralUrl)
-  const { figure, rest } = splitPerk(firm.perk)
+  // A running offer is decided in the browser, so a built page stops showing it once it ends.
+  const offer = useSyncExternalStore(noSubscribe, () => liveOffer(firm), () => null)
+  const { figure, rest } = splitPerk(offer ? `${offer.percent}% off` : firm.perk)
+  const code = firm.code ?? offer?.code ?? null
 
   return (
     <Spotlight className="rounded-2xl">
@@ -43,7 +52,7 @@ export function PartnerCard({
         id={anchor ? firm.id : undefined}
         className="group/card surface surface-hover flex h-full scroll-mt-28 flex-col rounded-2xl"
       >
-        <header className="flex items-start gap-3 p-5 pb-4">
+        <header className="flex items-start gap-3 p-4 pb-3 sm:p-5 sm:pb-4">
           <FirmLogo
             firm={firm}
             className="ring-1 ring-foreground/10 transition-transform duration-300 motion-safe:group-hover/card:scale-110 motion-safe:group-hover/card:-rotate-6 shadow-[0_6px_16px_-8px_oklch(0_0_0/45%)]"
@@ -75,10 +84,10 @@ export function PartnerCard({
           {firm.featured ? <Badge>Featured</Badge> : null}
         </header>
 
-        <div className="flex flex-1 flex-col gap-3 px-5 pb-5">
+        <div className="flex flex-1 flex-col gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             {figure ? (
-              <span className="inline-block origin-left font-heading text-6xl leading-none font-black transition duration-300 group-hover/card:text-primary motion-safe:group-hover/card:scale-105">
+              <span className="inline-block origin-left font-heading text-5xl leading-none sm:text-6xl font-black transition duration-300 group-hover/card:text-primary motion-safe:group-hover/card:scale-105">
                 {figure}
               </span>
             ) : null}
@@ -103,16 +112,14 @@ export function PartnerCard({
           <p className="text-sm leading-relaxed text-muted-foreground">{firm.note}</p>
         </div>
 
-        {/* Perforation with notches, like a ticket stub. */}
+        {/* Perforation, like a ticket stub. */}
         <div aria-hidden className="relative h-0">
-          <span className="absolute top-0 -left-px size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background" />
-          <span className="absolute top-0 -right-px size-4 translate-x-1/2 -translate-y-1/2 rounded-full border bg-background" />
           <span className="absolute inset-x-4 top-0 border-t border-dashed border-foreground/15" />
         </div>
 
-        <footer className="flex flex-col gap-3 p-5 pt-4">
-          {firm.code ? (
-            <CopyCode code={firm.code} className="w-full justify-between" />
+        <footer className="flex flex-col gap-3 p-4 pt-3 sm:p-5 sm:pt-4">
+          {code ? (
+            <CopyCode code={code} className="w-full justify-between" />
           ) : (
             <p className="surface-inset rounded-xl px-3 py-2.5 text-xs text-muted-foreground">
               No public code on this firm.
@@ -134,7 +141,7 @@ export function PartnerCard({
               </a>
             </Button>
           ) : live ? (
-            <Button asChild size="lg" className="group/cta min-h-10">
+            <Button asChild size="lg" variant={primary ? "default" : "outline"} className="group/cta min-h-10">
               <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer">
                 Open with my link
                 <ArrowUpRightIcon

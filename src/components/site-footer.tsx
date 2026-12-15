@@ -1,3 +1,4 @@
+import { FlaskConicalIcon } from "lucide-react"
 import Link from "next/link"
 
 import { Container } from "@/components/container"
@@ -11,9 +12,9 @@ export function SiteFooter() {
       <Container className="flex flex-col gap-8 py-12">
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
           <div className="flex flex-col gap-2 sm:col-span-2">
-            <p className="font-medium">
+            <p className="flex items-center gap-1.5 font-medium">
               {site.name}
-              {site.emoji}
+              <FlaskConicalIcon aria-hidden className="size-4 text-primary" />
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">
               {site.legalName} · {site.brand}
