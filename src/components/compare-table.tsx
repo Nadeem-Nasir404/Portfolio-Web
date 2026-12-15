@@ -1,21 +1,39 @@
 "use client"
 
-import { ArrowUpRightIcon, CheckIcon, Columns3Icon, LayoutGridIcon, PlusIcon, TableIcon, XIcon } from "lucide-react"
-import { useState, useSyncExternalStore, type ReactNode } from "react"
+import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  Columns3Icon,
+  LayoutGridIcon,
+  LinkIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+  TableIcon,
+  XIcon,
+} from "lucide-react"
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react"
 
 import { CopyCode } from "@/components/copy-code"
 import { FirmLogo } from "@/components/firm-logo"
+import { FindFirm } from "@/components/find-firm"
+import { FirmDialog } from "@/components/firm-dialog"
 import { FirmOffer } from "@/components/firm-offer"
+import { Modal } from "@/components/modal"
 import { Button } from "@/components/ui/button"
 import {
   codeFor,
   filterDefs,
   matches,
   maxPicked,
+  misses,
   parseView,
+  pricePresets,
   planPrice,
   plans,
   viewQuery,
+  type FilterId,
+  type Miss,
   type Mode,
   type Plan,
   type View,
@@ -99,11 +117,40 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
+const OpenFirm = createContext<(id: string) => void>(() => {})
+
+/** A firm's logo and name. Opens its full details. */
+function FirmButton({ firm, sub, logoClass, noLogo, nameClass }: { firm: Firm; sub?: ReactNode; logoClass?: string; noLogo?: boolean; nameClass?: string }) {
+  const open = useContext(OpenFirm)
+  return (
+    <button
+      type="button"
+      onClick={() => open(firm.id)}
+      aria-label={`Details about ${firm.name}`}
+      className={cn("flex items-center gap-2 rounded-lg text-left sm:gap-3", ring)}
+    >
+      {noLogo ? null : <FirmLogo firm={firm} className={logoClass} />}
+      <span className="min-w-0">
+        <span className={cn("block leading-5 font-medium underline-offset-4 hover:underline", nameClass)}>{firm.name}</span>
+        {sub}
+      </span>
+    </button>
+  )
+}
+
+const actionButton = cn(
+  "flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors hover:border-primary/40",
+  ring,
+)
+
 export function CompareTable() {
   // The link's own query is the starting view; the server renders the default.
   const search = useSyncExternalStore(noSubscribe, () => window.location.search, () => "")
   const [chosen, setChosen] = useState<View | null>(null)
   const [sort, setSort] = useState<SortId>("price")
+  const [panel, setPanel] = useState<"filters" | "quiz" | null>(null)
+  const [firmId, setFirmId] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const view = chosen ?? parseView(search)
 
   const change = (patch: Partial<View>) => {
@@ -123,7 +170,8 @@ export function CompareTable() {
   const priceOf = ({ plan, firm }: Option) =>
     planPrice(plan, view.size, view.code, inBrowser ? liveOffer(firm) : null)
 
-  const shown = options.filter((o) => matches(o.plan, view.filters))
+  const priceFor = (o: Option) => priceOf(o)?.pay ?? null
+  const shown = options.filter((o) => matches(o.plan, view.filters, priceFor(o), view.max))
   // Unpublished values always go last.
   const rank = (o: Option) => {
     if (sort === "price") return priceOf(o)?.pay ?? Infinity
@@ -138,10 +186,66 @@ export function CompareTable() {
   })
 
   const picked = view.picked.flatMap((id) => options.find((o) => o.plan.id === id) ?? [])
-  const activeFilters = Object.keys(view.filters).length
+  const toggleFilter = (id: FilterId, value: string) => {
+    const now = view.filters[id] ?? []
+    const next = now.includes(value) ? now.filter((v) => v !== value) : [...now, value]
+    const filters = { ...view.filters }
+    if (next.length) filters[id] = next
+    else delete filters[id]
+    change({ filters })
+  }
+  const chips = [
+    ...filterDefs.flatMap((def) =>
+      (view.filters[def.id] ?? []).map((value) => ({
+        key: `${def.id}-${value}`,
+        label: `${def.label}: ${def.options.find(([id]) => id === value)?.[1] ?? value}`,
+        remove: () => toggleFilter(def.id, value),
+      })),
+    ),
+    ...(view.max !== null ? [{ key: "max", label: `Up to ${usd(view.max)}`, remove: () => change({ max: null }) }] : []),
+  ]
+  const activeFilters = chips.length
+  const clearAll = () => change({ filters: {}, max: null })
+  const missLabel = (id: Miss) =>
+    id === "price"
+      ? `price over ${usd(view.max ?? 0)}`
+      : `${filterDefs.find((d) => d.id === id)!.label}: ${(view.filters[id] ?? [])
+          .map((v) => filterDefs.find((d) => d.id === id)!.options.find(([o]) => o === v)?.[1] ?? v)
+          .join(" or ")}`
+  const drop = (id: Miss) => {
+    if (id === "price") change({ max: null })
+    else {
+      const filters = { ...view.filters }
+      delete filters[id]
+      change({ filters })
+    }
+  }
+  // Nothing fits everything: show what misses only one choice, or two if no plan gets that close.
+  const near = (() => {
+    if (shown.length) return null
+    const scored = options.map((o) => ({ o, m: misses(o.plan, view.filters, priceFor(o), view.max) }))
+    const fewest = Math.min(...scored.map((x) => x.m.length))
+    if (fewest > 2) return null
+    const list = scored
+      .filter((x) => x.m.length === fewest)
+      .sort((a, b) => (priceFor(a.o) ?? Infinity) - (priceFor(b.o) ?? Infinity) || a.o.firm.priority - b.o.firm.priority)
+    const drops = [...new Set(list.flatMap((x) => x.m))].map((id) => ({ id, count: list.filter((x) => x.m.includes(id)).length }))
+    return { fewest, list: list.slice(0, 12), total: list.length, drops }
+  })()
+  const copyLink = async () => {
+    haptic()
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}${viewQuery(view)}`)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // The address bar already holds the same link.
+    }
+  }
   const sizeLabel = sizes.find((s) => s.id === view.size)!.label
 
   return (
+    <OpenFirm.Provider value={setFirmId}>
     <div className="flex flex-col gap-8">
       <section aria-label="Controls" className="surface flex flex-col gap-5 rounded-3xl p-4 sm:p-6">
         <div className="flex flex-col gap-2">
@@ -155,43 +259,38 @@ export function CompareTable() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {filterDefs.map((def) => (
-            <label key={def.id} className="flex min-w-0 flex-col gap-1.5 text-sm text-muted-foreground">
-              {def.label}
-              <select
-                value={view.filters[def.id] ?? ""}
-                onChange={(e) => {
-                  haptic()
-                  const filters = { ...view.filters }
-                  if (e.target.value) filters[def.id] = e.target.value
-                  else delete filters[def.id]
-                  change({ filters })
-                }}
-                className={cn(
-                  "h-11 w-full rounded-xl border bg-card px-3 text-base text-foreground sm:text-sm",
-                  ring,
-                  view.filters[def.id] && "border-primary",
-                )}
-              >
-                <option value="">Any</option>
-                {def.options.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <button
-            type="button"
-            disabled={!activeFilters}
-            onClick={() => change({ filters: {} })}
-            className={cn("h-11 self-end rounded-xl border text-sm transition-colors hover:border-primary/40 disabled:opacity-40", ring)}
-          >
-            Reset filters{activeFilters ? ` (${activeFilters})` : ""}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setPanel("filters")} className={cn(actionButton, activeFilters && "border-primary")}>
+            <SlidersHorizontalIcon aria-hidden className="size-4" />
+            Filters{activeFilters ? ` (${activeFilters})` : ""}
+          </button>
+          <button type="button" onClick={() => setPanel("quiz")} className={actionButton}>
+            <SparklesIcon aria-hidden className="size-4" />
+            Find my firm
+          </button>
+          <button type="button" onClick={copyLink} className={actionButton}>
+            <LinkIcon aria-hidden className="size-4" />
+            <span aria-live="polite">{copied ? "Link copied" : "Copy link"}</span>
           </button>
         </div>
+
+        {chips.length ? (
+          <ul aria-label="Active filters" className="flex flex-wrap gap-2">
+            {chips.map((c) => (
+              <li key={c.key}>
+                <button type="button" onClick={c.remove} aria-label={`Remove ${c.label}`} className={cn("flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 text-xs", ring)}>
+                  {c.label}
+                  <XIcon aria-hidden className="size-3" />
+                </button>
+              </li>
+            ))}
+            <li>
+              <button type="button" onClick={clearAll} className={cn("min-h-9 rounded-full px-3 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground", ring)}>
+                Clear all
+              </button>
+            </li>
+          </ul>
+        ) : null}
 
         <button
           type="button"
@@ -234,11 +333,43 @@ export function CompareTable() {
       {view.mode === "side" ? (
         <SideBySide picked={picked} view={view} priceOf={priceOf} remove={toggle} browse={() => change({ mode: "table" })} />
       ) : ranked.length === 0 ? (
-        <div className="surface flex flex-col items-start gap-3 rounded-3xl p-6">
-          <p>No plan matches all of those filters.</p>
-          <Button variant="outline" onClick={() => change({ filters: {} })}>
-            Reset filters
-          </Button>
+        <div className="flex flex-col gap-4">
+          <div className="surface flex flex-col items-start gap-3 rounded-3xl p-5 sm:p-6">
+            <p className="font-medium">No plan fits every choice.</p>
+            {near ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  {near.total} {near.total === 1 ? "plan misses" : "plans miss"} only {near.fewest === 1 ? "one choice" : "two choices"}. Drop one to see {near.total === 1 ? "it" : "them"} in the list:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {near.drops.map((d) => (
+                    <Button key={d.id} variant="outline" className="min-h-11" onClick={() => drop(d.id)}>
+                      Drop {d.id === "price" ? "the price cap" : missLabel(d.id)} ({d.count})
+                    </Button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">The choices clash. Remove a few and try again.</p>
+            )}
+            <Button variant="ghost" className="min-h-11" onClick={clearAll}>
+              Clear all filters
+            </Button>
+          </div>
+          {near ? (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {near.list.map(({ o, m }) => (
+                <li key={o.plan.id} className="surface flex items-start gap-3 rounded-2xl p-4">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <FirmButton firm={o.firm} sub={<span className="block text-xs font-normal text-muted-foreground">{o.plan.name} · {o.plan.type}</span>} />
+                    <Price price={priceOf(o)} />
+                    <p className="text-xs text-chart-4">Misses: {m.map(missLabel).join("; ")}</p>
+                  </div>
+                  <PickButton on={view.picked.includes(o.plan.id)} label={`${o.firm.name} ${o.plan.name}`} onClick={() => toggle(o.plan.id)} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : view.mode === "grid" ? (
         <Grid list={ranked} view={view} priceOf={priceOf} toggle={toggle} sort={sort} setSort={setSort} />
@@ -258,7 +389,58 @@ export function CompareTable() {
           Compare {picked.length} side by side
         </Button>
       ) : null}
+
+      <Modal open={panel === "filters"} onClose={() => setPanel(null)} title="Filters" variant="sheet">
+        <div className="flex flex-col gap-6 p-4 sm:p-6">
+          <p className="text-sm text-muted-foreground">Pick several choices in one group to see plans that match any of them. Different groups all have to match.</p>
+          {filterDefs.map((def) => (
+            <fieldset key={def.id} className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-medium">{def.label}</legend>
+              <div className="flex flex-wrap gap-2">
+                {def.options.map(([id, label]) => (
+                  <Chip key={id} on={view.filters[def.id]?.includes(id) ?? false} onClick={() => toggleFilter(def.id, id)}>
+                    {label}
+                  </Chip>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">Highest price at {sizeLabel}</legend>
+            <div className="flex flex-wrap gap-2">
+              <Chip on={view.max === null} onClick={() => change({ max: null })}>
+                Any
+              </Chip>
+              {pricePresets.map((v) => (
+                <Chip key={v} on={view.max === v} onClick={() => change({ max: v })}>
+                  {`Up to ${usd(v)}`}
+                </Chip>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Plans with no published price at this size are hidden while a price is set.</p>
+          </fieldset>
+          <div className="sticky bottom-0 flex gap-2 bg-background py-2">
+            <Button variant="outline" className="min-h-12" onClick={clearAll} disabled={!activeFilters}>
+              Clear all
+            </Button>
+            <Button className="min-h-12 flex-1" onClick={() => setPanel(null)}>
+              {shown.length ? `Show ${shown.length} ${shown.length === 1 ? "plan" : "plans"}` : "Show closest plans"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <FindFirm
+        open={panel === "quiz"}
+        onClose={() => setPanel(null)}
+        onApply={(v) => {
+          change({ size: v.size, max: v.max, filters: v.filters, mode: view.mode === "side" ? "table" : view.mode })
+          setPanel(null)
+        }}
+      />
+      <FirmDialog firmId={firmId} onClose={() => setFirmId(null)} onSwitch={setFirmId} />
     </div>
+    </OpenFirm.Provider>
   )
 }
 
@@ -345,16 +527,16 @@ function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
           {list.map((o) => (
             <tr key={o.plan.id} className="border-t transition-colors hover:bg-primary/5">
               <th scope="row" className="sticky left-0 z-10 bg-background px-3 sm:px-4 py-3 text-left align-middle">
-                <span className="flex items-center gap-2 sm:gap-3">
-                  <FirmLogo firm={o.firm} className="size-7 rounded-lg sm:size-10" />
-                  <span className="min-w-0">
-                    <span className="block leading-5 font-medium">{o.firm.name}</span>
+                <FirmButton
+                  firm={o.firm}
+                  logoClass="size-7 rounded-lg sm:size-10"
+                  sub={
                     <span className="block text-xs font-normal text-muted-foreground">
                       {o.plan.name}
                       {o.plan.type === "1-step" && /1-step/i.test(o.plan.name) ? "" : ` · ${o.plan.type}`}
                     </span>
-                  </span>
-                </span>
+                  }
+                />
               </th>
               <td className="px-2 py-3 text-right align-middle">
                 <Price price={priceOf(o)} />
@@ -402,13 +584,16 @@ function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
         {shown.map((o) => (
           <li key={o.plan.id} className="surface surface-hover flex flex-col gap-4 rounded-3xl p-5">
             <div className="flex items-start gap-3">
-              <FirmLogo firm={o.firm} />
-              <div className="min-w-0 flex-1">
-                <h2 className="leading-tight font-semibold">{o.firm.name}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {o.plan.name} · {o.plan.type}
-                </p>
-              </div>
+              <h2 className="min-w-0 flex-1">
+                <FirmButton
+                  firm={o.firm}
+                  sub={
+                    <span className="block text-sm font-normal text-muted-foreground">
+                      {o.plan.name} · {o.plan.type}
+                    </span>
+                  }
+                />
+              </h2>
               <PickButton on={view.picked.includes(o.plan.id)} label={`${o.firm.name} ${o.plan.name}`} onClick={() => toggle(o.plan.id)} />
             </div>
             <Price price={priceOf(o)} big />
@@ -537,7 +722,9 @@ function SideBySide({
                       <XIcon aria-hidden className="size-4" />
                     </button>
                   </span>
-                  <span className="mt-2 block font-serif text-lg break-words sm:text-xl">{firm.name}</span>
+                  <span className="mt-2 block">
+                    <FirmButton firm={firm} noLogo nameClass="font-serif text-lg break-words sm:text-xl" />
+                  </span>
                   <span className="block text-xs font-normal text-muted-foreground">
                     {plan.name} · {plan.type}
                   </span>

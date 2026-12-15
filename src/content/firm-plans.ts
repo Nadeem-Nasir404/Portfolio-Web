@@ -68,10 +68,14 @@ export const plans: Plan[] = [
     ...rules(10, 3, 6, 80),
     source: goat,
   }),
-  plan("goat", "Turbo", "1-step", { prices: unpublished, ...rules(null, 3, 3, null), source: goat }),
+  plan("goat", "Turbo", "1-step", {
+    prices: [31.11, 71.11, 160, 260, 482.22, null],
+    ...rules(9, 3, 3, null, { basis: null, drawdownType: null }),
+    source: goat,
+  }),
   plan("goat", "Goat", "1-step", {
-    prices: unpublished,
-    ...rules(null, 2, 3, null, { drawdownType: "trailing" }),
+    prices: [15.56, 37.78, 86.67, 164.44, 308.89, null],
+    ...rules(12, 2, 3, 60, { basis: null, drawdownType: null, targetNote: "Base build of the custom builder" }),
     source: goat,
   }),
 
@@ -81,7 +85,7 @@ export const plans: Plan[] = [
     source: vest,
   }),
   plan("vest", "Instant", "instant", {
-    prices: [200, 400, 1000, 2000, 4000, null],
+    prices: [200, 400, 1000, 2000, null, null],
     ...rules(0, 0, 4, 95, { basis: null, drawdownType: null, off: 5 }),
     source: vest,
   }),
@@ -93,7 +97,7 @@ export const plans: Plan[] = [
   plan("vanta", "Classic 3% daily", "1-step", { prices: [67, 127, 303, 577, 1099, null], ...rules(10, 3, 5, 100), source: vanta }),
   plan("vanta", "Classic 5% daily", "1-step", { prices: [79, 150, 358, 682, 1299, null], ...rules(10, 5, 5, 100), source: vanta }),
   plan("vanta", "Instant", "instant", {
-    prices: unpublished,
+    prices: [null, null, 750, 1500, 2999, null],
     ...rules(0, 3, 5, 80, { basis: "equity", drawdownType: "trailing" }),
     source: "https://www.vantatrading.io/instant-funded",
   }),
@@ -108,12 +112,12 @@ export const plans: Plan[] = [
     source: mfp,
   }),
   plan("myfundedperps", "Elite no daily limit", "1-step", {
-    prices: unpublished,
+    prices: [99, 194, 482, 959, null, null],
     ...rules(10, 0, 5, 80, { basis: null }),
     source: mfp,
   }),
-  plan("myfundedperps", "Select", "1-step", { prices: unpublished, ...rules(9, 3, 3, 80, { basis: "equity" }), source: mfp }),
-  plan("myfundedperps", "Direct", "instant", { prices: unpublished, ...rules(0, 0, 4, 95, { basis: null }), source: mfp }),
+  plan("myfundedperps", "Select", "1-step", { prices: [null, 40, 100, 190, 360, null], ...rules(9, 3, 3, null, { basis: "equity" }), source: mfp }),
+  plan("myfundedperps", "Direct", "instant", { prices: [200, 400, 1000, null, null, null], ...rules(0, 0, 4, 95, { basis: null }), source: mfp }),
 
   plan("propr", "Classic 1-Step", "1-step", { prices: [60, 110, 275, 495, 999, 1998], ...rules(10, 3, 6, 80), source: propr }),
   plan("propr", "Turbo 1-Step", "1-step", { prices: [25, 50, 125, 245, 450, 899], ...rules(9, 3, 3, 80), source: propr }),
@@ -125,7 +129,7 @@ export const plans: Plan[] = [
     source: propr,
   }),
 
-  plan("breakout", "1-Step Classic", "1-step", { prices: [null, null, null, null, 800, null], ...rules(10, 3, 6, 80), source: breakout }),
+  plan("breakout", "1-Step Classic", "1-step", { prices: [60, 110, 275, 495, 999, null], ...rules(10, 3, 6, 80), source: breakout }),
   plan("breakout", "1-Step Pro", "1-step", { prices: unpublished, ...rules(12, 3, 5, null, { drawdownType: null }), source: breakout }),
   plan("breakout", "1-Step Turbo", "1-step", { prices: unpublished, ...rules(9, 3, 3, null, { drawdownType: null }), source: breakout }),
 
@@ -135,9 +139,9 @@ export const plans: Plan[] = [
   plan("iceberg", "1-Step Turbo", "1-step", { prices: [19, 49, 119, 219, 399, null], ...rules(9, 3, 3, 80), source: iceberg }),
   plan("iceberg", "Instant Funding", "instant", { prices: [167, 337, 767, null, null, null], ...rules(0, 3, 6, 80), source: iceberg }),
 
-  plan("northbook", "1-Step Base", "1-step", { prices: unpublished, ...rules(9, 3, 3, 80), source: northbook }),
+  plan("northbook", "1-Step Base", "1-step", { prices: [25, 50, 120, 225, 425, null], ...rules(9, 3, 3, 80), source: northbook }),
   plan("northbook", "1-Step Classic", "1-step", { prices: [60, 105, 265, 495, 990, null], ...rules(10, 3, 6, 80), source: northbook }),
-  plan("northbook", "1-Step Prime", "1-step", { prices: unpublished, ...rules(10, 3, 8, 80), source: northbook }),
+  plan("northbook", "1-Step Prime", "1-step", { prices: [85, 160, 385, null, null, null], ...rules(10, 3, 8, 80), source: northbook }),
 
   plan("o2", "Turbo Challenge", "1-step", {
     prices: [30, 60, null, null, null, null],
@@ -154,19 +158,26 @@ export const plans: Plan[] = [
 /** Firm-wide facts the filters need. The wording and sources are in firm-rules. */
 export const traits: Record<
   string,
-  { kyc: "none" | "later"; news: "yes" | "limited" | null; payout: "instant" | "24h" | null; allocation: number | null }
+  {
+    kyc: "none" | "later"
+    news: "yes" | "limited" | null
+    payout: "instant" | "24h" | null
+    allocation: number | null
+    /** Taker fee in percent a side. null: the firm does not publish it. */
+    taker: number | null
+  }
 > = {
-  goat: { kyc: "later", news: "limited", payout: "24h", allocation: 200_000 },
-  vest: { kyc: "later", news: null, payout: null, allocation: null },
-  hypernova: { kyc: "later", news: "yes", payout: "instant", allocation: 300_000 },
-  vanta: { kyc: "later", news: "yes", payout: null, allocation: Infinity },
-  bungee: { kyc: "later", news: "yes", payout: "24h", allocation: 110_000 },
-  myfundedperps: { kyc: "later", news: "limited", payout: null, allocation: 300_000 },
-  propr: { kyc: "later", news: "yes", payout: "24h", allocation: 300_000 },
-  breakout: { kyc: "later", news: "yes", payout: "24h", allocation: 200_000 },
-  iceberg: { kyc: "none", news: "yes", payout: null, allocation: 200_000 },
-  northbook: { kyc: "later", news: "yes", payout: "instant", allocation: 200_000 },
-  o2: { kyc: "none", news: null, payout: "instant", allocation: null },
+  goat: { kyc: "later", news: "limited", payout: "24h", allocation: 200_000, taker: 0.045 },
+  vest: { kyc: "later", news: null, payout: null, allocation: null, taker: null },
+  hypernova: { kyc: "later", news: "yes", payout: "instant", allocation: 300_000, taker: 0.045 },
+  vanta: { kyc: "later", news: "yes", payout: null, allocation: Infinity, taker: 0.03 },
+  bungee: { kyc: "later", news: "yes", payout: "24h", allocation: 110_000, taker: 0.015 },
+  myfundedperps: { kyc: "later", news: "limited", payout: null, allocation: 300_000, taker: 0.03 },
+  propr: { kyc: "later", news: "yes", payout: "24h", allocation: 300_000, taker: null },
+  breakout: { kyc: "later", news: "yes", payout: "24h", allocation: 200_000, taker: 0.04 },
+  iceberg: { kyc: "none", news: "yes", payout: null, allocation: 200_000, taker: 0.045 },
+  northbook: { kyc: "later", news: "yes", payout: "instant", allocation: 200_000, taker: 0.035 },
+  o2: { kyc: "none", news: null, payout: "instant", allocation: null, taker: 0.025 },
 }
 
 export type Offer = { code: string; percent: number; condition?: string } | null
@@ -210,26 +221,61 @@ export const filterDefs = [
   { id: "kyc", label: "KYC", options: [["none", "No KYC"], ["later", "KYC required"]] },
   { id: "news", label: "News trading", options: [["yes", "Allowed"], ["limited", "With limits"]] },
   { id: "capital", label: "Max allocation", options: [["100000", "$100K+"], ["200000", "$200K+"], ["300000", "$300K+"]] },
+  { id: "fees", label: "Trading fees", options: [["low", "Low (0.03% or less a side)"]] },
 ] as const
 
 export type FilterId = (typeof filterDefs)[number]["id"]
-export type Filters = Partial<Record<FilterId, string>>
+/** Several choices in one filter mean "any of these". Different filters all have to hold. */
+export type Filters = Partial<Record<FilterId, string[]>>
+/** What a plan fails on: one of the filters, or the price cap. */
+export type Miss = FilterId | "price"
 
-export function matches(p: Plan, f: Filters) {
+/** Price caps offered, in USD. */
+export const pricePresets = [50, 100, 250, 500, 1000]
+
+/** Taker fee, percent a side, at or under which the fee filter says "low". */
+export const lowFee = 0.03
+
+function fits(p: Plan, id: FilterId, value: string) {
   const t = traits[p.firm]
-  if (f.type && p.type !== f.type) return false
-  if (f.drawdown && p.drawdownType !== f.drawdown) return false
-  if (f.daily && (f.daily === "none" ? p.daily !== 0 : p.basis !== f.daily)) return false
-  // "Within 24h" includes the instant ones.
-  if (f.payout && t.payout !== f.payout && !(f.payout === "24h" && t.payout === "instant")) return false
-  if (f.kyc && t.kyc !== f.kyc) return false
-  if (f.news && t.news !== f.news) return false
-  if (f.capital && !(t.allocation !== null && t.allocation >= Number(f.capital))) return false
-  return true
+  switch (id) {
+    case "type":
+      return p.type === value
+    case "drawdown":
+      return p.drawdownType === value
+    case "daily":
+      return value === "none" ? p.daily === 0 : p.basis === value
+    case "payout":
+      // "Within 24h" includes the instant ones.
+      return t.payout === value || (value === "24h" && t.payout === "instant")
+    case "kyc":
+      return t.kyc === value
+    case "news":
+      return t.news === value
+    case "capital":
+      return t.allocation !== null && t.allocation >= Number(value)
+    case "fees":
+      return t.taker !== null && t.taker <= lowFee
+  }
+}
+
+/** The filters (and the price cap) a plan fails. Empty means it fits everything. */
+export function misses(p: Plan, f: Filters, price: number | null = null, max: number | null = null): Miss[] {
+  const out: Miss[] = []
+  for (const def of filterDefs) {
+    const chosen = f[def.id]
+    if (chosen?.length && !chosen.some((v) => fits(p, def.id, v))) out.push(def.id)
+  }
+  if (max !== null && (price === null || price > max)) out.push("price")
+  return out
+}
+
+export function matches(p: Plan, f: Filters, price: number | null = null, max: number | null = null) {
+  return misses(p, f, price, max).length === 0
 }
 
 export type Mode = "table" | "grid" | "side"
-export type View = { mode: Mode; size: Size; code: boolean; filters: Filters; picked: string[] }
+export type View = { mode: Mode; size: Size; code: boolean; filters: Filters; max: number | null; picked: string[] }
 
 export const maxPicked = 3
 export const defaultView: View = {
@@ -237,7 +283,16 @@ export const defaultView: View = {
   size: "10k",
   code: false,
   filters: {},
+  max: null,
   picked: [],
+}
+
+/** Turns the "Find my firm" answers into a view. Only what the buyer said becomes a filter. */
+export function quizView(a: { budget: number | null; size: Size; noKyc: boolean; payout: "instant" | "24h" | null }): View {
+  const filters: Filters = {}
+  if (a.noKyc) filters.kyc = ["none"]
+  if (a.payout) filters.payout = [a.payout]
+  return { ...defaultView, size: a.size, max: a.budget, filters }
 }
 
 /** Reads a shared link. Anything unknown falls back to the default. */
@@ -245,24 +300,28 @@ export function parseView(search: string): View {
   const q = new URLSearchParams(search)
   const filters: Filters = {}
   for (const def of filterDefs) {
-    const value = q.get(def.id)
-    if (def.options.some(([id]) => id === value)) filters[def.id] = value!
+    const values = (q.get(def.id)?.split(",") ?? []).filter((v) => def.options.some(([id]) => id === v))
+    if (values.length) filters[def.id] = [...new Set(values)]
   }
   const picked = [...new Set(q.get("plans")?.split(",") ?? [])]
     .filter((id) => plans.some((p) => p.id === id))
     .slice(0, maxPicked)
   const mode = q.get("view")
+  const max = Number(q.get("max"))
   return {
     mode: mode === "grid" || mode === "side" ? mode : "table",
     size: sizes.find((s) => s.id === q.get("size"))?.id ?? defaultView.size,
     code: q.get("code") === "1",
     filters,
+    max: pricePresets.includes(max) ? max : null,
     picked: picked.length ? picked : defaultView.picked,
   }
 }
 
 export function viewQuery(view: View) {
-  const q = new URLSearchParams({ view: view.mode, size: view.size, plans: view.picked.join(","), ...view.filters })
+  const q = new URLSearchParams({ view: view.mode, size: view.size, plans: view.picked.join(",") })
+  for (const def of filterDefs) if (view.filters[def.id]?.length) q.set(def.id, view.filters[def.id]!.join(","))
+  if (view.max !== null) q.set("max", String(view.max))
   if (view.code) q.set("code", "1")
   return `?${q}`
 }

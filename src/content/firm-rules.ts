@@ -201,17 +201,17 @@ export const firmRules: FirmRules[] = [
     price: prices(
       goat.plans,
       [
-        [64.44, 50.26, "with NADXBT"],
-        [131.11, 104.89],
-        [308.89, 247.11],
-        [553.33, 442.66],
-        [1097.78, 878.22],
+        [64.44, 48.33],
+        [131.11, 98.33],
+        [308.89, 231.67],
+        [553.33, 415],
+        [1097.78, 823.34],
         null,
       ],
-      "on sale",
+      "with XMAS25",
     ),
     cells: {
-      code: c("NADXBT: 22% off ($5K: $64.44 to $50.26)", goat.checkout, undefined, {
+      code: c("NADXBT: 22% off ($5K: $64.44 to $50.26, tested 14 Dec). Christmas sale: XMAS25 takes 25% off", goat.checkout, undefined, {
         tag: "tested",
       }),
       refund: c("No refunds. One reset at 2% under your price, within 14 days of failing", goat.refund),
@@ -283,7 +283,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(hyper.rules, [60, 110, 275, 500, 1000, 1950]),
     cells: {
-      code: c("Sign-up requires a referral code. A wallet history discount is available", hyper.faq),
+      code: c("Sign-up requires a referral code. A wallet score discount of 10 to 80% works once per wallet", hyper.faq),
       refund: c("Non-refundable once activated. No resets", hyper.terms),
       fees: c("Crypto maker 0.015%, taker 0.045%, hourly funding", hyper.fees),
       payoutFee: c("None", hyper.payouts),
@@ -395,20 +395,22 @@ export const firmRules: FirmRules[] = [
       "$100,000 lifetime payout cap",
       "Closes after 30 days without a trade (7 days when funded)",
       "Largest account is $50K",
+      "Terms ban Pakistan, Vietnam, the Philippines and Kenya",
     ],
     price: prices(
       mfp.pricing,
       [
-        54,
-        105,
-        274,
-        545,
+        [54, 40],
+        [105, 78],
+        [274, 205],
+        [545, 408],
         null,
         null,
       ],
+      "with ELITE",
     ),
     cells: {
-      code: c("NADXBT: 25% off. Not verified", mfp.pricing),
+      code: c("NADXBT: 25% off. Not verified. Public code ELITE: 25% off the first two purchases, 20% after", mfp.pricing),
       refund: c("Within 48h if unused, minus $25. Crypto never. Reset price not stated", mfp.refund),
       fees: c("0.03% per fill on crypto, plus hourly swap (rates not stated)", mfp.faq),
       payoutFee: null,
@@ -427,7 +429,7 @@ export const firmRules: FirmRules[] = [
       days: c("No minimum days. 30 days idle fails evaluation, 7 days fails funded", mfp.faq),
       breach: c("Hedging across accounts, VPN, shared devices", mfp.terms),
       capital: c("$100K in Elite evaluations, $300K total", mfp.faq),
-      kyc: c("Sumsub ID check before funding or payout", mfp.faq),
+      kyc: c("Sumsub ID check before funding or payout. Pakistan is on the banned list in the terms", mfp.faq),
       status: c("Open", mfp.pricing),
     },
   },
@@ -438,6 +440,7 @@ export const firmRules: FirmRules[] = [
     warn: [
       "Non-refundable once activated, no reset",
       "Official pages differ on minimum payout ($20 or $50)",
+      "Pakistan is on the restricted country list",
     ],
     price: prices(propr.rules, [60, 110, 275, 495, 999, 1998]),
     cells: {
@@ -460,7 +463,7 @@ export const firmRules: FirmRules[] = [
       days: c("No minimum days or consistency rule. Inactivity not stated", propr.rules),
       breach: c("Hedging, coordinated trading, sharing, same household or IP, VPN from a banned country", propr.rules),
       capital: c("$200K in challenges, $300K funded", propr.rules),
-      kyc: c("ID and selfie before funding", propr.rules),
+      kyc: c("ID and selfie before funding. Pakistan is restricted", propr.rules),
       status: c("Open", propr.home),
     },
   },
@@ -469,17 +472,17 @@ export const firmRules: FirmRules[] = [
     nad: { off: 5 },
     plan: "1-Step Classic",
     warn: [
-      "Pricing page was unavailable at the last review",
+      "Site was behind a Cloudflare check on 15 Dec, so prices are from a saved copy read on 14 Dec",
       "Official pages differ on fees, leverage and daily loss",
       "Paid only in USDC on Ethereum",
       "Suspended after 90 days without a trade",
     ],
     price: {
-      "5k": c("Unavailable", breakout.home),
-      "10k": c("Unavailable", breakout.home),
-      "25k": c("Unavailable", breakout.home),
-      "50k": c("Unavailable", breakout.home),
-      "100k": c("$800", breakout.home, 800, { note: "read 8 Dec" }),
+      "5k": c("$60", breakout.home, 60, { note: "read 14 Dec" }),
+      "10k": c("$110", breakout.home, 110, { note: "read 14 Dec" }),
+      "25k": c("$275", breakout.home, 275, { note: "read 14 Dec" }),
+      "50k": c("$495", breakout.home, 495, { note: "read 14 Dec" }),
+      "100k": c("$999", breakout.home, 999, { note: "read 14 Dec" }),
       "200k": c("Not offered", breakout.home),
     },
     cells: {
@@ -510,7 +513,7 @@ export const firmRules: FirmRules[] = [
   },
   {
     id: "iceberg",
-    nad: { off: 5 },
+    nad: { off: 5, first: true },
     plan: "1-Step Unlimited",
     warn: [
       "Non-refundable fee",
@@ -520,7 +523,7 @@ export const firmRules: FirmRules[] = [
     ],
     price: prices(ice.plans, [47, 92, 237, 427, 857, null]),
     cells: {
-      code: c("NADXBT: 5% off. Not verified", ice.referrals),
+      code: c("NADXBT: 5% off your first purchase only. Not verified", ice.referrals),
       refund: c("Non-refundable. Reset not stated", ice.step),
       fees: c("Maker 0.015%, taker 0.045%, hourly funding", ice.markets),
       payoutFee: c("No separate fee", ice.payouts),
@@ -557,16 +560,17 @@ export const firmRules: FirmRules[] = [
     price: prices(
       north.home,
       [
-        60,
-        105,
-        265,
-        495,
-        990,
+        [60, 54],
+        [105, 94.5],
+        [265, 238.5],
+        [495, 445.5],
+        [990, 891],
         null,
       ],
+      "site sale",
     ),
     cells: {
-      code: c("NADXBT: 10% off first purchase, 5% after. Not verified", north.home),
+      code: c("NADXBT: 10% off first purchase, 5% after. Not verified. Public code BETA10 also shows 10% off", north.home),
       refund: c("Non-refundable. Optional add-on returns the fee with your first payout. No reset", north.rules),
       fees: c("Maker 0.008%, taker 0.035%, plus funding", north.rules),
       payoutFee: c("No withdrawal fee", north.rules),
