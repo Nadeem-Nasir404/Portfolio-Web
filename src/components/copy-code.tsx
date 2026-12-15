@@ -50,6 +50,7 @@ export function CopyCode({
         type="button"
         size="sm"
         variant="secondary"
+        className="min-h-9 min-w-[4.5rem]"
         onClick={copy}
         aria-label={copied ? `Copied code ${code}` : `Copy code ${code}`}
       >
