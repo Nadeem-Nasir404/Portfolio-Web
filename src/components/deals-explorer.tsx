@@ -4,9 +4,8 @@ import { SearchIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { PartnerCard } from "@/components/partner-card"
-import { firms, liveOffer, sortByDiscount, type Firm, type FirmMarket } from "@/content/site"
+import { firms, sortByDiscount, type Firm, type FirmMarket } from "@/content/site"
 import { hasInstant, hasNoDaily, hasNoKyc } from "@/lib/firm-facts"
-import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyDescription,
@@ -16,18 +15,19 @@ import {
 } from "@/components/ui/empty"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 type Sort = "discount" | "name"
 type Filter = "all" | "code" | FirmMarket
-type Chip = "instant" | "nodaily" | "nokyc" | "hascode"
+type Chip = "instant" | "nodaily" | "nokyc"
 
 const chipTests: { id: Chip; label: string; test: (firm: Firm, today: string) => boolean }[] = [
   { id: "instant", label: "Instant", test: (firm) => hasInstant(firm.id) },
   { id: "nodaily", label: "No daily limit", test: (firm) => hasNoDaily(firm.id) },
   { id: "nokyc", label: "No KYC", test: (firm) => hasNoKyc(firm.id) },
-  { id: "hascode", label: "Has code", test: (firm, today) => Boolean(firm.code || firm.refCode || liveOffer(firm, today)) },
 ]
+
+const pill =
+  "inline-flex min-h-10 shrink-0 items-center rounded-full border bg-background/60 px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
 const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
@@ -66,76 +66,68 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4">
-        <Field className="max-w-sm">
-          <FieldLabel htmlFor="firm-filter">Search firms</FieldLabel>
-          <Input
-            id="firm-filter"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Name, code, or handle"
-            autoComplete="off"
-          />
-        </Field>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <ToggleGroup
-            type="single"
-            value={filter}
-            onValueChange={(value) => {
-              if (filters.some((item) => item.id === value)) setFilter(value as Filter)
-            }}
-            aria-label="Filter firms"
-            variant="outline"
-            spacing={0}
-            className="flex-wrap"
-          >
-            {filters
-              .filter(({ id }) => id === "all" || id === "code" || list.some((f) => f.markets.includes(id)))
-              .map((item) => (
-              <ToggleGroupItem key={item.id} value={item.id}>
-                {item.label}
-              </ToggleGroupItem>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <Field className="w-full max-w-md">
+            <FieldLabel htmlFor="firm-filter">Search firms</FieldLabel>
+            <Input
+              id="firm-filter"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Name, code, or handle"
+              autoComplete="off"
+              className="h-11 text-base sm:text-sm"
+            />
+          </Field>
+          <div role="group" aria-label="Sort firms" className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Sort</span>
+            {(["discount", "name"] as const).map((id) => (
+              <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)} className={pill}>
+                {id === "discount" ? "Discount" : "Name"}
+              </button>
             ))}
-          </ToggleGroup>
-          <div className="flex gap-2 overflow-x-auto pb-1 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
-            {chipTests.map((chip) => {
-              const on = chips.includes(chip.id)
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setChips((cur) => (on ? cur.filter((id) => id !== chip.id) : [...cur, chip.id]))}
-                  className={`min-h-11 shrink-0 rounded-full border px-3 text-sm ${on ? "border-primary bg-primary text-primary-foreground" : ""}`}
-                >
-                  {chip.label}
-                </button>
-              )
-            })}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span id="sort-label" className="text-sm font-medium">
-              Sort
-            </span>
-            <ToggleGroup
-              type="single"
-              value={sort}
-              onValueChange={(value) => {
-                if (value === "discount" || value === "name") setSort(value)
+        </div>
+        <div
+          role="group"
+          aria-label="Filter firms"
+          className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+        >
+          {filters
+            .filter(({ id }) => id === "all" || id === "code" || list.some((f) => f.markets.includes(id)))
+            .map((item) => (
+              <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)} className={pill}>
+                {item.label}
+              </button>
+            ))}
+          <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-border" />
+          {chipTests.map((chip) => {
+            const on = chips.includes(chip.id)
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setChips((cur) => (on ? cur.filter((id) => id !== chip.id) : [...cur, chip.id]))}
+                className={pill}
+              >
+                {chip.label}
+              </button>
+            )
+          })}
+          {query || chips.length || filter !== "all" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("")
+                setChips([])
+                setFilter("all")
               }}
-              aria-labelledby="sort-label"
-              variant="outline"
-              spacing={0}
+              className="min-h-10 shrink-0 px-3 text-sm text-primary underline-offset-4 hover:underline"
             >
-              <ToggleGroupItem value="discount">Discount</ToggleGroupItem>
-              <ToggleGroupItem value="name">Name</ToggleGroupItem>
-            </ToggleGroup>
-            {query ? (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setQuery("")}>
-                Clear
-              </Button>
-            ) : null}
-          </div>
+              Clear
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -158,7 +150,7 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
           </EmptyHeader>
         </Empty>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((firm) => (
             <li key={firm.id} className="min-w-0">
               <PartnerCard firm={firm} />

@@ -20,6 +20,19 @@ const labels: Record<string, string> = {
   drawdown: "Drawdown",
 }
 
+/** Turns stored values into plain words: "15" for a percent field reads "15%", an offer object reads "VANTA35: 35% off until 2026-12-24". */
+function show(field: string, value: string) {
+  if (!value) return "None"
+  if (field === "off" && /^\d+(\.\d+)?$/.test(value)) return `${value}%`
+  if (field === "offer") {
+    const code = value.match(/code:\s*"([^"]+)"/)?.[1]
+    const percent = value.match(/percent:\s*(\d+(?:\.\d+)?)/)?.[1]
+    const until = value.match(/until:\s*"([^"]+)"/)?.[1]
+    if (code && percent) return `${code}: ${percent}% off${until ? ` until ${until}` : ""}`
+  }
+  return value
+}
+
 export default function ChangesPage() {
   const rows = changes as { date: string; sha: string; firm: string; field: string; before: string; after: string }[]
   return (
@@ -30,7 +43,25 @@ export default function ChangesPage() {
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">No stored changes yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border">
+        <>
+        <ul className="flex flex-col gap-3 md:hidden">
+          {rows.map((row, index) => (
+            <li key={`${row.sha}-${row.firm}-${row.field}-${index}`} className="surface flex flex-col gap-2 rounded-2xl p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="font-medium">{firms.find((firm) => firm.id === row.firm)?.name ?? row.firm}</p>
+                <p className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.date}</p>
+              </div>
+              <p className="text-xs text-muted-foreground">{labels[row.field] ?? row.field}</p>
+              <p className="text-sm break-words">
+                <span className="text-muted-foreground line-through">{show(row.field, row.before)}</span>
+                <span aria-hidden className="mx-2 text-muted-foreground">→</span>
+                <span className="sr-only"> changed to </span>
+                {show(row.field, row.after)}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="surface hidden overflow-x-auto rounded-2xl md:block">
           <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
@@ -44,16 +75,17 @@ export default function ChangesPage() {
             <tbody>
               {rows.map((row, index) => (
                 <tr key={`${row.sha}-${row.firm}-${row.field}-${index}`} className="border-b last:border-0">
-                  <td className="px-3 py-2 whitespace-nowrap">{row.date}</td>
+                  <td className="px-3 py-2 whitespace-nowrap tabular-nums">{row.date}</td>
                   <td className="px-3 py-2">{firms.find((firm) => firm.id === row.firm)?.name ?? row.firm}</td>
                   <td className="px-3 py-2">{labels[row.field] ?? row.field}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{row.before}</td>
-                  <td className="px-3 py-2">{row.after}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{show(row.field, row.before)}</td>
+                  <td className="px-3 py-2">{show(row.field, row.after)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        </>
       )}
     </Container>
   )

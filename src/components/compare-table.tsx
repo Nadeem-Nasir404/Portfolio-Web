@@ -120,7 +120,7 @@ function ChipScroll({ label, children }: { label: string; children: ReactNode })
         ref={ref}
         role="group"
         aria-label={label}
-        className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </div>

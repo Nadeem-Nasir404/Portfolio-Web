@@ -21,8 +21,8 @@ export function SiteFooter() {
             </p>
             <p className="text-sm text-muted-foreground">{site.tagline}</p>
           </div>
-          <nav aria-label="Footer" className="flex flex-col items-start">
-            <p className="text-xs font-medium text-muted-foreground">
+          <nav aria-label="Footer" className="grid grid-cols-2 content-start gap-x-6 sm:grid-cols-1">
+            <p className="col-span-2 text-xs font-medium text-muted-foreground sm:col-span-1">
               Explore
             </p>
             {nav.map((item) => (

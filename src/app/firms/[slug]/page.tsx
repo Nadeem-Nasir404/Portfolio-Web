@@ -48,35 +48,62 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
   const code = firm.code ?? offer?.code ?? null
 
   return (
-    <Container className="flex flex-col gap-8 pb-20">
-      <header className="flex flex-col gap-3 border-b pb-6">
-        <div className="flex items-center gap-3">
-          <FirmLogo firm={firm} className="size-12 rounded-xl" />
-          <div>
+    <Container className="flex flex-col gap-6 pt-12 pb-20 md:pt-16">
+      <Link href="/deals" className="self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+        All firms
+      </Link>
+      <header className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
+        <div className="flex items-center gap-4">
+          <FirmLogo firm={firm} className="size-14 rounded-2xl ring-1 ring-foreground/10" />
+          <div className="min-w-0">
+            <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">{firm.name}</h1>
             <p className="text-xs text-muted-foreground">Checked on {checkedOn}</p>
-            <h1 className="font-serif text-4xl tracking-tight">{firm.name}</h1>
           </div>
         </div>
-        <p className="max-w-2xl text-sm text-muted-foreground">{firm.note}</p>
+        <p className="max-w-2xl text-base text-muted-foreground">{firm.note}</p>
         {offer ? (
           <p className="text-sm">
             {offer.code}: {offer.percent}% off{offer.condition ? ` (${offer.condition})` : ""} through {offer.until}.
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-2">
-          {code ? <CopyCode code={code} /> : <p className="text-sm text-muted-foreground">No public code on this firm.</p>}
-          <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer" className={buttonVariants({ className: "min-h-11" })}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {code ? <CopyCode code={code} className="justify-between sm:justify-start" /> : <p className="surface-inset flex min-h-12 items-center rounded-xl px-3 text-sm text-muted-foreground">No public code</p>}
+          <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer" className={buttonVariants({ size: "lg", className: "min-h-12 px-5" })}>
             Visit {firm.name}
           </a>
-          <a href={links.discord} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", className: "min-h-11 gap-2" })}>
+          <a href={links.discord} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "lg", className: "min-h-12 gap-2 px-5" })}>
             <DiscordIcon className="size-4" /> Discord
           </a>
         </div>
       </header>
 
-      <section className="flex flex-col gap-3">
+      <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
         <h2 className="font-serif text-2xl">Plans</h2>
-        <div className="overflow-x-auto rounded-2xl border">
+        <ul className="flex flex-col gap-3 md:hidden">
+          {own.map((plan) => (
+            <li key={plan.id} className="surface-inset rounded-xl p-3">
+              <p className="font-medium">
+                {plan.name}{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {planStyles.find((style) => style.id === plan.style)?.label}
+                </span>
+              </p>
+              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                {sizes.map((size) => {
+                  const price = planPrice(plan, size.id, true, offer)
+                  if (!price) return null
+                  return (
+                    <div key={size.id} className="flex items-baseline justify-between gap-2">
+                      <dt className="text-muted-foreground">{size.label}</dt>
+                      <dd className="tabular-nums font-medium">{usd(price.pay)}</dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto rounded-xl border md:block">
           <table className="w-full min-w-[36rem] text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
@@ -119,12 +146,12 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
       </section>
 
       {rules ? (
-        <section className="flex flex-col gap-3">
+        <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
           <h2 className="font-serif text-2xl">Rules</h2>
           <p className="text-sm text-muted-foreground">From the rules sheet for {rules.plan}. Checked on {checkedOn}.</p>
-          <dl className="grid gap-2 sm:grid-cols-2">
+          <dl className="grid gap-x-8 sm:grid-cols-2">
             {Object.entries(rules.cells).map(([key, cell]) => (
-              <div key={key} className="rounded-xl border px-3 py-2">
+              <div key={key} className="flex flex-col gap-0.5 border-t py-3">
                 <dt className="text-xs text-muted-foreground">{rows.find((row) => row.id === key)?.label ?? key}</dt>
                 <dd className="text-sm">{cell?.text ?? "Not published"}</dd>
               </div>
@@ -143,7 +170,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-2">
+      <section className="surface flex flex-col gap-3 rounded-2xl p-4 sm:p-6">
         <h2 className="font-serif text-2xl">Cashback</h2>
         {rate ? (
           <p className="text-sm">
@@ -158,19 +185,19 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
         </p>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
         <h2 className="font-serif text-2xl">True cost</h2>
         <TrueCost firmId={firm.id} />
       </section>
 
       {note ? (
-        <section className="flex flex-col gap-2">
+        <section className="surface flex flex-col gap-3 rounded-2xl p-4 sm:p-6">
           <h2 className="font-serif text-2xl">Note</h2>
           <p className="max-w-2xl text-sm text-muted-foreground">{note}</p>
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3">
+      <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
         <h2 className="font-serif text-2xl">Compare with another firm</h2>
         <ul className="flex flex-wrap gap-2">
           {others.map((pair) => {
@@ -179,8 +206,9 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
             if (!other) return null
             return (
               <li key={pair.slug}>
-                <Link href={`/compare/${pair.slug}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11")}>
-                  {firm.name} vs {other.name}
+                <Link href={`/compare/${pair.slug}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11 gap-2 rounded-full px-4")}>
+                  <FirmLogo firm={other} className="size-5 rounded-md" />
+                  <span><span className="text-muted-foreground">vs</span> {other.name}</span>
                 </Link>
               </li>
             )

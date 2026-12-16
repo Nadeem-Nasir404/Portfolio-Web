@@ -75,7 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<HeaderFallback />}>
             <SiteHeader />
           </Suspense>
-          <main id="content" className="flex-1 lg:pl-60">
+          <main id="content" className="flex-1">
             {children}
           </main>
           <SiteFooter />

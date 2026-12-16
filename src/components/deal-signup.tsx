@@ -11,7 +11,7 @@ export function DealSignup() {
     null,
   )
   return (
-    <form action={action} className="flex flex-col gap-2 rounded-2xl border p-4">
+    <form action={action} className="surface flex flex-col gap-3 rounded-2xl p-4 sm:p-5">
       <p className="text-sm font-medium">Get new deals by email</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="deal-email">Email</label>
@@ -22,9 +22,9 @@ export function DealSignup() {
           required
           autoComplete="email"
           placeholder="you@email.com"
-          className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
+          className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 text-base sm:text-sm"
         />
-        <Button type="submit" className="min-h-11" disabled={pending}>
+        <Button type="submit" size="lg" className="min-h-11 px-5" disabled={pending}>
           {pending ? "Saving…" : "Email me"}
         </Button>
       </div>
