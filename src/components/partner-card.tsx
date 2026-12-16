@@ -33,12 +33,9 @@ function splitPerk(perk: string) {
 export function PartnerCard({
   firm,
   anchor = true,
-  primary = false,
 }: {
   firm: Firm
   anchor?: boolean
-  /** Solid button for the top deals, outlined for the rest. */
-  primary?: boolean
 }) {
   const live = isLiveUrl(firm.referralUrl)
   // A running offer is decided in the browser, so a built page stops showing it once it ends.
@@ -141,7 +138,7 @@ export function PartnerCard({
               </a>
             </Button>
           ) : live ? (
-            <Button asChild size="lg" variant={primary ? "default" : "outline"} className="group/cta min-h-10">
+            <Button asChild size="lg" variant="outline" className="group/cta min-h-10">
               <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer">
                 Open with my link
                 <ArrowUpRightIcon

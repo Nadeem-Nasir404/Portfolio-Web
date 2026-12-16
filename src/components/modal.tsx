@@ -16,6 +16,7 @@ export function Modal({
   title,
   variant = "full",
   wide,
+  footer,
   children,
 }: {
   open: boolean
@@ -23,6 +24,8 @@ export function Modal({
   title: string
   variant?: "sheet" | "full"
   wide?: boolean
+  /** Sits under the scrolling body, so it never covers the panel content. */
+  footer?: ReactNode
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -62,8 +65,13 @@ export function Modal({
       )}
     >
       {open ? (
-        <div className={cn("flex flex-col", variant === "full" ? "h-dvh sm:h-auto sm:max-h-[90dvh]" : "max-h-[88dvh] sm:max-h-[90dvh]")}>
-          <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
+        <div
+          className={cn(
+            "flex min-h-0 flex-col overflow-hidden",
+            variant === "full" ? "h-dvh sm:h-auto sm:max-h-[90dvh]" : "max-h-[88dvh] sm:max-h-[90dvh]",
+          )}
+        >
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
             <h2 className="font-serif text-xl">{title}</h2>
             <button
               type="button"
@@ -77,6 +85,9 @@ export function Modal({
           <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {children}
           </div>
+          {footer ? (
+            <div className="shrink-0 border-t bg-background px-4 py-3 sm:px-6">{footer}</div>
+          ) : null}
         </div>
       ) : null}
     </dialog>

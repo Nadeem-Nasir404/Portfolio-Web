@@ -13,6 +13,7 @@ import { Reveal } from "@/components/reveal"
 import { buttonVariants } from "@/components/ui/button"
 import { firms, links, site, sortByDiscount, tiers } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
+import { todayUTC } from "@/lib/today"
 
 export const metadata = {
   ...createMetadata({
@@ -26,11 +27,11 @@ export const metadata = {
   },
 }
 
-export default function HomePage() {
+export default async function HomePage() {
   const sTier = tiers.find((tier) => tier.id === "S")
   const hypernova = sTier?.firms[0]
 
-  const ordered = sortByDiscount(firms).slice(0, 6)
+  const ordered = sortByDiscount(firms, await todayUTC()).slice(0, 6)
 
   return (
     <>
@@ -111,9 +112,9 @@ export default function HomePage() {
             code. Largest published discount first.
           </SectionHeading>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {ordered.map((firm, index) => (
+            {ordered.map((firm) => (
               <li key={firm.id} className="min-w-0">
-                <PartnerCard firm={firm} anchor={false} primary={index < 3} />
+                <PartnerCard firm={firm} anchor={false} />
               </li>
             ))}
           </ul>

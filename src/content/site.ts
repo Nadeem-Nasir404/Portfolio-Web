@@ -166,8 +166,9 @@ export type Firm = {
   offer?: { code: string; percent: number; until: string; condition?: string }
 }
 
-export function liveOffer(firm: Pick<Firm, "offer">, now = new Date()) {
-  return firm.offer && now.toISOString().slice(0, 10) <= firm.offer.until ? firm.offer : null
+export function liveOffer(firm: Pick<Firm, "offer">, now: Date | string = new Date()) {
+  const day = typeof now === "string" ? now : now.toISOString().slice(0, 10)
+  return firm.offer && day <= firm.offer.until ? firm.offer : null
 }
 
 export const firms: Firm[] = [
@@ -363,17 +364,23 @@ export const firms: Firm[] = [
 
 export const partners = firms
 
-/** Largest public percentage in the perk text. Firms with no percent sort last. */
-export function maxPublicDiscount(firm: Firm) {
+/**
+ * Highest live public percent. A running offer counts, and so does every
+ * percent in the perk text. The larger one wins. Firms with neither sort last.
+ */
+export function maxPublicDiscount(firm: Firm, today: string) {
   const matches = firm.perk.match(/(\d+)\s*%/g)
-  if (!matches) return null
-  return Math.max(...matches.map((match) => Number.parseInt(match, 10)))
+  const fromPerk = matches ? Math.max(...matches.map((match) => Number.parseInt(match, 10))) : null
+  const offer = liveOffer(firm, today)
+  const fromOffer = offer ? offer.percent : null
+  if (fromPerk === null && fromOffer === null) return null
+  return Math.max(fromPerk ?? 0, fromOffer ?? 0)
 }
 
-export function sortByDiscount(list: readonly Firm[]) {
+export function sortByDiscount(list: readonly Firm[], today: string) {
   return [...list].sort((a, b) => {
-    const left = maxPublicDiscount(a)
-    const right = maxPublicDiscount(b)
+    const left = maxPublicDiscount(a, today)
+    const right = maxPublicDiscount(b, today)
     if (left === null && right === null) return a.name.localeCompare(b.name)
     if (left === null) return 1
     if (right === null) return -1
@@ -387,7 +394,7 @@ export type TierFirm = {
   name: string
   handle: string | null
   url: string | null
-  /** True when I also earn from this firm. Shown as a "Partner" tag. */
+  /** Official affiliation. Shown as a "Partner" tag. */
   partner: boolean
   note: string
 }

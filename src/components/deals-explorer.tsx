@@ -28,7 +28,7 @@ const filters: { id: Filter; label: string }[] = [
   { id: "cfd", label: "CFD" },
 ]
 
-export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
+export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[]; today: string }) {
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<Sort>("discount")
   const [filter, setFilter] = useState<Filter>("all")
@@ -50,8 +50,8 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
     if (sort === "name") {
       return [...filtered].sort((a, b) => a.name.localeCompare(b.name))
     }
-    return sortByDiscount(filtered)
-  }, [list, query, sort, filter])
+    return sortByDiscount(filtered, today)
+  }, [list, query, sort, filter, today])
 
   return (
     <div className="flex flex-col gap-6">
@@ -132,9 +132,9 @@ export function DealsExplorer({ list = firms }: { list?: Firm[] }) {
         </Empty>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((firm, index) => (
+          {visible.map((firm) => (
             <li key={firm.id} className="min-w-0">
-              <PartnerCard firm={firm} primary={index < 3} />
+              <PartnerCard firm={firm} />
             </li>
           ))}
         </ul>

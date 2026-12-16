@@ -12,7 +12,7 @@ import {
   TableIcon,
   XIcon,
 } from "lucide-react"
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 
 import { CopyCode } from "@/components/copy-code"
 import { FirmLogo } from "@/components/firm-logo"
@@ -119,14 +119,15 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 const OpenFirm = createContext<(id: string) => void>(() => {})
 
-/** A firm's logo and name. Opens its full details. */
-function FirmButton({ firm, sub, logoClass, noLogo, nameClass }: { firm: Firm; sub?: ReactNode; logoClass?: string; noLogo?: boolean; nameClass?: string }) {
+/** A firm's logo and name. Opens its full details. `caption` is the visible subtitle. */
+function FirmButton({ firm, sub, caption, logoClass, noLogo, nameClass }: { firm: Firm; sub?: ReactNode; caption?: string; logoClass?: string; noLogo?: boolean; nameClass?: string }) {
   const open = useContext(OpenFirm)
+  const visible = caption ? `${firm.name}, ${caption}` : firm.name
   return (
     <button
       type="button"
       onClick={() => open(firm.id)}
-      aria-label={`Details about ${firm.name}`}
+      aria-label={`Details about ${visible}`}
       className={cn("flex items-center gap-2 rounded-lg text-left sm:gap-3", ring)}
     >
       {noLogo ? null : <FirmLogo firm={firm} className={logoClass} />}
@@ -135,6 +136,50 @@ function FirmButton({ firm, sub, logoClass, noLogo, nameClass }: { firm: Firm; s
         {sub}
       </span>
     </button>
+  )
+}
+
+/** The words shown under a firm name, so the button name can include them. */
+function planCaption(plan: Plan, keepType: boolean) {
+  if (!keepType && plan.type === "1-step" && /1-step/i.test(plan.name)) return plan.name
+  return `${plan.name} · ${plan.type}`
+}
+
+/** Horizontal table with a hint and an edge fade while columns are still off-screen. */
+function WideScroll({ children, watch }: { children: ReactNode; watch: unknown }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 8)
+    update()
+    el.addEventListener("scroll", update, { passive: true })
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    if (el.firstElementChild) observer.observe(el.firstElementChild)
+    return () => {
+      el.removeEventListener("scroll", update)
+      observer.disconnect()
+    }
+  }, [watch])
+
+  return (
+    <div>
+      {more ? <p className="mb-2 text-sm font-medium text-muted-foreground">Swipe to see more</p> : null}
+      <div className="relative">
+        <div ref={ref} className="surface overflow-x-auto rounded-3xl">
+          {children}
+        </div>
+        {more ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-14 rounded-r-3xl bg-linear-to-l from-background via-background/80 to-transparent"
+          />
+        ) : null}
+      </div>
+    </div>
   )
 }
 
@@ -361,7 +406,11 @@ export function CompareTable() {
               {near.list.map(({ o, m }) => (
                 <li key={o.plan.id} className="surface flex items-start gap-3 rounded-2xl p-4">
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <FirmButton firm={o.firm} sub={<span className="block text-xs font-normal text-muted-foreground">{o.plan.name} · {o.plan.type}</span>} />
+                    <FirmButton
+                      firm={o.firm}
+                      caption={planCaption(o.plan, true)}
+                      sub={<span className="block text-xs font-normal text-muted-foreground">{planCaption(o.plan, true)}</span>}
+                    />
                     <Price price={priceOf(o)} />
                     <p className="text-xs text-chart-4">Misses: {m.map(missLabel).join("; ")}</p>
                   </div>
@@ -390,7 +439,22 @@ export function CompareTable() {
         </Button>
       ) : null}
 
-      <Modal open={panel === "filters"} onClose={() => setPanel(null)} title="Filters" variant="sheet">
+      <Modal
+        open={panel === "filters"}
+        onClose={() => setPanel(null)}
+        title="Filters"
+        variant="sheet"
+        footer={
+          <div className="flex gap-2">
+            <Button variant="outline" className="min-h-12" onClick={clearAll} disabled={!activeFilters}>
+              Clear all
+            </Button>
+            <Button className="min-h-12 flex-1" onClick={() => setPanel(null)}>
+              {shown.length ? `Show ${shown.length} ${shown.length === 1 ? "plan" : "plans"}` : "Show closest plans"}
+            </Button>
+          </div>
+        }
+      >
         <div className="flex flex-col gap-6 p-4 sm:p-6">
           <p className="text-sm text-muted-foreground">Pick several choices in one group to see plans that match any of them. Different groups all have to match.</p>
           {filterDefs.map((def) => (
@@ -419,14 +483,6 @@ export function CompareTable() {
             </div>
             <p className="text-xs text-muted-foreground">Plans with no published price at this size are hidden while a price is set.</p>
           </fieldset>
-          <div className="sticky bottom-0 flex gap-2 bg-background py-2">
-            <Button variant="outline" className="min-h-12" onClick={clearAll} disabled={!activeFilters}>
-              Clear all
-            </Button>
-            <Button className="min-h-12 flex-1" onClick={() => setPanel(null)}>
-              {shown.length ? `Show ${shown.length} ${shown.length === 1 ? "plan" : "plans"}` : "Show closest plans"}
-            </Button>
-          </div>
         </div>
       </Modal>
 
@@ -492,7 +548,7 @@ function PickButton({ on, label, onClick }: { on: boolean; label: string; onClic
 
 function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
   return (
-    <div className="surface overflow-x-auto rounded-3xl">
+    <WideScroll watch={list.length}>
       <table className="w-full min-w-[46rem] table-fixed border-collapse text-sm tabular-nums">
         <caption className="sr-only">Prop firm plans. Select a column name to sort.</caption>
         <colgroup>
@@ -529,11 +585,11 @@ function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
               <th scope="row" className="sticky left-0 z-10 bg-background px-3 sm:px-4 py-3 text-left align-middle">
                 <FirmButton
                   firm={o.firm}
+                  caption={planCaption(o.plan, false)}
                   logoClass="size-7 rounded-lg sm:size-10"
                   sub={
                     <span className="block text-xs font-normal text-muted-foreground">
-                      {o.plan.name}
-                      {o.plan.type === "1-step" && /1-step/i.test(o.plan.name) ? "" : ` · ${o.plan.type}`}
+                      {planCaption(o.plan, false)}
                     </span>
                   }
                 />
@@ -554,7 +610,7 @@ function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
           ))}
         </tbody>
       </table>
-    </div>
+    </WideScroll>
   )
 }
 
@@ -587,9 +643,10 @@ function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
               <h2 className="min-w-0 flex-1">
                 <FirmButton
                   firm={o.firm}
+                  caption={planCaption(o.plan, true)}
                   sub={
                     <span className="block text-sm font-normal text-muted-foreground">
-                      {o.plan.name} · {o.plan.type}
+                      {planCaption(o.plan, true)}
                     </span>
                   }
                 />
@@ -703,7 +760,7 @@ function SideBySide({
           Only differences
         </Chip>
       </div>
-      <div className="surface overflow-x-auto rounded-3xl">
+      <WideScroll watch={picked.map((o) => o.plan.id).join()}>
         <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: `${7 + picked.length * 11}rem` }}>
           <caption className="sr-only">Selected plans side by side</caption>
           <thead>
@@ -807,7 +864,7 @@ function SideBySide({
             </tr>
           </tbody>
         </table>
-      </div>
+      </WideScroll>
       <p className="text-xs text-muted-foreground">
         Rows below profit split are firm-wide rules, read for each firm&apos;s main plan. Check the plan you buy.
       </p>

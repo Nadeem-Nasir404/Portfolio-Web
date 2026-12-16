@@ -54,10 +54,17 @@ export function Hero() {
             </div>
           </Item>
           <Item>
-            <h1 className="font-serif text-[clamp(4rem,min(13vw,13.5vh),8rem)] leading-[0.98] tracking-tight">
-              <span className="block text-muted-foreground">Hey, I&apos;m</span>
+            <h1
+              aria-labelledby="hero-greeting hero-name"
+              className="font-serif text-[clamp(4rem,min(13vw,13.5vh),8rem)] leading-[0.98] tracking-tight"
+            >
+              <span id="hero-greeting" className="block text-muted-foreground">
+                Hey, I&apos;m
+              </span>
               <span className="block">
-                <span className="sr-only"> </span>
+                <span id="hero-name" className="sr-only">
+                  {site.shortName}.
+                </span>
                 <ScrambleText text={`${site.shortName}.`} />
               </span>
             </h1>

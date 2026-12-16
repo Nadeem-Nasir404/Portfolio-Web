@@ -36,9 +36,8 @@ export function ScrambleText({ text, className }: { text: string; className?: st
   }, [text, reduce])
 
   return (
-    <span className={className}>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden>{shown}</span>
+    <span aria-hidden className={className}>
+      {shown}
     </span>
   )
 }

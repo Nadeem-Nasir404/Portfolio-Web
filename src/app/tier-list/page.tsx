@@ -34,8 +34,8 @@ export default function TierListPage() {
         </ul>
 
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          This is my own opinion. A Partner tag means I also earn from that firm,
-          so weigh my ranking with that in mind.
+          This is my own opinion. A Partner tag means I&apos;m officially affiliated
+          with that firm, so weigh my ranking with that in mind.
         </p>
 
         <TierBoard />

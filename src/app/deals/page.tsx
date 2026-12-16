@@ -3,6 +3,7 @@ import { DealsExplorer } from "@/components/deals-explorer"
 import { PageHeader } from "@/components/page-header"
 import { firms, site } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
+import { todayUTC } from "@/lib/today"
 
 export const metadata = createMetadata({
   title: "Prop firm deals",
@@ -11,7 +12,8 @@ export const metadata = createMetadata({
   path: "/deals",
 })
 
-export default function DealsPage() {
+export default async function DealsPage() {
+  const today = await todayUTC()
   return (
     <Container className="pb-20">
       <PageHeader eyebrow="Deals" title={`All ${firms.length} firms, biggest discount first.`}>
@@ -19,7 +21,7 @@ export default function DealsPage() {
         code on a card? DM me.
       </PageHeader>
       <div className="flex flex-col gap-8">
-        <DealsExplorer />
+        <DealsExplorer today={today} />
       </div>
     </Container>
   )
