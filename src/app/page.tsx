@@ -7,13 +7,13 @@ import { Spotlight } from "@/components/fx/spotlight"
 import { Ticker } from "@/components/fx/ticker"
 import { Hero } from "@/components/hero"
 import { SectionHeading } from "@/components/page-header"
-import { PartnerCard } from "@/components/partner-card"
+import { DealSignup } from "@/components/deal-signup"
+import { FirmShuffle } from "@/components/firm-shuffle"
 import { SavingsCalculator } from "@/components/savings-calculator"
 import { Reveal } from "@/components/reveal"
 import { buttonVariants } from "@/components/ui/button"
-import { firms, links, site, sortByDiscount, tiers } from "@/content/site"
+import { firms, links, site } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
-import { todayUTC } from "@/lib/today"
 
 export const metadata = {
   ...createMetadata({
@@ -27,12 +27,7 @@ export const metadata = {
   },
 }
 
-export default async function HomePage() {
-  const sTier = tiers.find((tier) => tier.id === "S")
-  const hypernova = sTier?.firms[0]
-
-  const ordered = sortByDiscount(firms, await todayUTC()).slice(0, 6)
-
+export default function HomePage() {
   return (
     <>
       <Hero />
@@ -60,7 +55,7 @@ export default async function HomePage() {
               {
                 n: "02",
                 title: "Pick a firm",
-                body: "Start with the biggest public discounts.",
+                body: "All 11 firms, in a new order each visit.",
                 href: "#featured",
                 cta: "See the firms",
                 external: false,
@@ -107,17 +102,12 @@ export default async function HomePage() {
 
       <section id="featured" className="scroll-mt-24 py-16 md:py-24">
         <Container className="flex flex-col gap-8">
-          <SectionHeading eyebrow="Firms" title="Six firms to start with.">
+          <SectionHeading eyebrow="Firms" title={`All ${firms.length} firms.`}>
             Public perks only. {site.referralCode} where a firm publishes that
-            code. Largest published discount first.
+            code. The order changes each visit.
           </SectionHeading>
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {ordered.map((firm) => (
-              <li key={firm.id} className="min-w-0">
-                <PartnerCard firm={firm} anchor={false} />
-              </li>
-            ))}
-          </ul>
+          <FirmShuffle />
+          <DealSignup />
           <Link
             href="/deals"
             className={buttonVariants({ variant: "outline", size: "lg", className: "min-h-11 self-center px-6" })}
@@ -157,46 +147,20 @@ export default async function HomePage() {
                   Join the Discord
                 </a>
                 <Link
-                  href="/lab"
+                  href="/about"
                   className={buttonVariants({
                     size: "lg",
                     variant: "outline",
                     className: "min-h-11 px-4",
                   })}
                 >
-                  What members get
+                  About Nad
                 </Link>
               </div>
             </div>
           </Reveal>
         </Container>
       </section>
-
-      {sTier && hypernova ? (
-        <section className="pb-16 md:pb-24">
-          <Container className="flex flex-col gap-8">
-            <SectionHeading eyebrow="Tier list" title="S tier, on the record.">
-              {site.tierCriteriaLine}
-            </SectionHeading>
-            <Link
-              href="/tier-list"
-              className="flex flex-col gap-3 surface surface-hover rounded-2xl p-6 md:flex-row md:items-center md:justify-between"
-            >
-              <div className="flex flex-col gap-1">
-                <p className="font-mono text-sm text-chart-1">S · {sTier.title}</p>
-                <p className="font-serif text-2xl">
-                  {hypernova.name}
-                  {hypernova.partner ? <span className="ml-2 text-sm text-muted-foreground">Partner</span> : null}
-                </p>
-                <p className="max-w-xl text-sm text-muted-foreground">
-                  {hypernova.note}
-                </p>
-              </div>
-              <span className="text-sm text-primary">Open the full list</span>
-            </Link>
-          </Container>
-        </section>
-      ) : null}
 
     </>
   )

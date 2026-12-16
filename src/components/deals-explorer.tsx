@@ -4,7 +4,8 @@ import { SearchIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { PartnerCard } from "@/components/partner-card"
-import { firms, sortByDiscount, type Firm, type FirmMarket } from "@/content/site"
+import { firms, liveOffer, sortByDiscount, type Firm, type FirmMarket } from "@/content/site"
+import { hasInstant, hasNoDaily, hasNoKyc } from "@/lib/firm-facts"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -19,6 +20,14 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 type Sort = "discount" | "name"
 type Filter = "all" | "code" | FirmMarket
+type Chip = "instant" | "nodaily" | "nokyc" | "hascode"
+
+const chipTests: { id: Chip; label: string; test: (firm: Firm, today: string) => boolean }[] = [
+  { id: "instant", label: "Instant", test: (firm) => hasInstant(firm.id) },
+  { id: "nodaily", label: "No daily limit", test: (firm) => hasNoDaily(firm.id) },
+  { id: "nokyc", label: "No KYC", test: (firm) => hasNoKyc(firm.id) },
+  { id: "hascode", label: "Has code", test: (firm, today) => Boolean(firm.code || firm.refCode || liveOffer(firm, today)) },
+]
 
 const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
@@ -30,8 +39,9 @@ const filters: { id: Filter; label: string }[] = [
 
 export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[]; today: string }) {
   const [query, setQuery] = useState("")
-  const [sort, setSort] = useState<Sort>("discount")
+  const [sort, setSort] = useState<Sort>("name")
   const [filter, setFilter] = useState<Filter>("all")
+  const [chips, setChips] = useState<Chip[]>([])
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -40,6 +50,7 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
       if (filter !== "all" && filter !== "code" && !firm.markets.includes(filter)) {
         return false
       }
+      if (chips.some((id) => !chipTests.find((chip) => chip.id === id)!.test(firm, today))) return false
       if (!needle) return true
       const haystack = [firm.name, firm.xHandle ?? "", firm.code ?? "", firm.perk]
         .join(" ")
@@ -51,7 +62,7 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
       return [...filtered].sort((a, b) => a.name.localeCompare(b.name))
     }
     return sortByDiscount(filtered, today)
-  }, [list, query, sort, filter, today])
+  }, [list, query, sort, filter, chips, today])
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,6 +97,22 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+          <div className="flex gap-2 overflow-x-auto pb-1 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
+            {chipTests.map((chip) => {
+              const on = chips.includes(chip.id)
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setChips((cur) => (on ? cur.filter((id) => id !== chip.id) : [...cur, chip.id]))}
+                  className={`min-h-11 shrink-0 rounded-full border px-3 text-sm ${on ? "border-primary bg-primary text-primary-foreground" : ""}`}
+                >
+                  {chip.label}
+                </button>
+              )
+            })}
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <span id="sort-label" className="text-sm font-medium">
               Sort

@@ -60,7 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className="dark h-full antialiased"
+      className="h-full antialiased"
       suppressHydrationWarning
     >
       <body className="min-h-full">
@@ -75,7 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<HeaderFallback />}>
             <SiteHeader />
           </Suspense>
-          <main id="content" className="flex-1">
+          <main id="content" className="flex-1 lg:pl-60">
             {children}
           </main>
           <SiteFooter />

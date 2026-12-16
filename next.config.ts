@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "6mb",
     },
   },
+  async redirects() {
+    return [
+      { source: "/tier-list", destination: "/deals", permanent: true },
+      { source: "/lab", destination: "/deals", permanent: true },
+    ]
+  },
   async headers() {
     const privateHeaders = [
       { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noimageindex" },

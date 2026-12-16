@@ -28,7 +28,7 @@ const floaters = [
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
+    <section className="relative overflow-x-clip">
       <div
         aria-hidden
         className="lab-grid pointer-events-none absolute inset-0 opacity-30 mask-[radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
@@ -131,35 +131,17 @@ function Item({ children, instant = false }: { children: React.ReactNode; instan
 function TypedLine() {
   const reduce = useReducedMotion()
   const [index, setIndex] = useState(0)
-  const [count, setCount] = useState(0)
   const phrase = phrases[index] ?? phrases[0]
 
   useEffect(() => {
-    if (reduce) {
-      // Show the full line at once. Set from a frame callback, after hydration.
-      const frame = requestAnimationFrame(() => setCount(phrase.length))
-      return () => cancelAnimationFrame(frame)
-    }
-    if (count < phrase.length) {
-      const timeout = window.setTimeout(() => setCount((value) => value + 1), 42)
-      return () => window.clearTimeout(timeout)
-    }
-    const timeout = window.setTimeout(() => {
-      setIndex((value) => (value + 1) % phrases.length)
-      setCount(0)
-    }, 1600)
+    if (reduce) return
+    const timeout = window.setTimeout(() => setIndex((value) => (value + 1) % phrases.length), 2800)
     return () => window.clearTimeout(timeout)
-  }, [count, phrase, reduce])
-
-  const shown = phrase.slice(0, count)
+  }, [index, reduce])
 
   return (
-    <p className="max-w-xl min-h-14 md:min-h-7 font-mono text-lg text-primary text-balance md:text-xl" aria-live="polite">
-      {/* Reduced motion is only known in the browser, so the text can differ from the server. */}
-      <span suppressHydrationWarning>{shown}</span>
-      <span aria-hidden className="ml-1 inline-block h-5 w-2 translate-y-1 animate-pulse bg-primary">
-        {" "}
-      </span>
+    <p className="max-w-xl font-mono text-lg text-primary text-pretty md:text-xl" aria-live="polite">
+      <span suppressHydrationWarning>{phrase}</span>
     </p>
   )
 }

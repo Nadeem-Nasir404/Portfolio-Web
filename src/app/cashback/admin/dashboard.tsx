@@ -7,6 +7,7 @@ import {
   InboxIcon,
   LayoutDashboardIcon,
   LogOutIcon,
+  MailIcon,
   PercentIcon,
   ReceiptTextIcon,
   UserPlusIcon,
@@ -36,6 +37,7 @@ const views = [
   { href: "/cashback/admin/entries", label: "Entries", icon: InboxIcon, hint: "Check each receipt, then approve, reject or mark paid" },
   { href: "/cashback/admin/buyers", label: "Buyers", icon: UsersIcon, hint: "Accounts, wallets and what each buyer is owed" },
   { href: "/cashback/admin/rates", label: "Rates", icon: PercentIcon, hint: "Cashback rates and the upgrade threshold" },
+  { href: "/cashback/admin/emails", label: "Emails", icon: MailIcon, hint: "People who asked for new deals by email" },
 ] as const
 
 const navItem =
@@ -166,7 +168,7 @@ export function AdminFrame({
           {children}
         </motion.div>
       </div>
-      <nav aria-label="Admin" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-background/95 backdrop-blur-md lg:hidden">
+      <nav aria-label="Admin" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background/95 backdrop-blur-md lg:hidden">
         {views.map(({ href, label, icon: Icon }) => {
           const on = pathname === href
           return (

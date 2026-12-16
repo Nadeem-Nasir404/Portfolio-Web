@@ -124,6 +124,11 @@ create table if not exists cb_hits (
   at timestamptz not null default now()
 );
 create index if not exists cb_hits_idx on cb_hits (key, at);
+
+create table if not exists cb_deal_emails (
+  email text primary key,
+  created_at timestamptz not null default now()
+);
 `
 
 /** Returns the SQL client after creating the tables once per process. */

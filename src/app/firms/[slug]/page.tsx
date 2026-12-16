@@ -1,0 +1,196 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+
+import { CopyCode } from "@/components/copy-code"
+import { Container } from "@/components/container"
+import { DiscordIcon } from "@/components/discord-icon"
+import { FirmLogo } from "@/components/firm-logo"
+import { TrueCost } from "@/components/true-cost"
+import { buttonVariants } from "@/components/ui/button"
+import { plans, planPrice, planStyles } from "@/content/firm-plans"
+import { approvedNote } from "@/content/firm-notes"
+import { checkedOn, rows, sizes } from "@/content/firm-rules"
+import { firms, links, liveOffer, site } from "@/content/site"
+import { cashbackFor, firmPairs, payoutLabel, rulesFor, splitLabel } from "@/lib/firm-facts"
+import { createMetadata } from "@/lib/metadata"
+import { todayUTC } from "@/lib/today"
+import { cn } from "@/lib/utils"
+
+const usd = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0 })}`
+
+export function generateStaticParams() {
+  return firms.map((firm) => ({ slug: firm.id }))
+}
+
+export async function generateMetadata({ params }: PageProps<"/firms/[slug]">): Promise<Metadata> {
+  const { slug } = await params
+  const firm = firms.find((item) => item.id === slug)
+  if (!firm) return {}
+  return createMetadata({
+    title: `${firm.name} plans and code`,
+    description: `Published plans, rules, and the public perk for ${firm.name}. Code ${firm.code ?? "listed when the firm publishes one"}.`,
+    path: `/firms/${firm.id}`,
+  })
+}
+
+export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
+  const { slug } = await params
+  const firm = firms.find((item) => item.id === slug)
+  if (!firm) notFound()
+  const today = await todayUTC()
+  const offer = liveOffer(firm, today)
+  const rules = rulesFor(firm.id)
+  const own = plans.filter((plan) => plan.firm === firm.id)
+  const rate = cashbackFor(firm.id)
+  const note = approvedNote(firm.id)
+  const others = firmPairs().filter((pair) => pair.a === firm.id || pair.b === firm.id)
+  const code = firm.code ?? offer?.code ?? null
+
+  return (
+    <Container className="flex flex-col gap-8 pb-20">
+      <header className="flex flex-col gap-3 border-b pb-6">
+        <div className="flex items-center gap-3">
+          <FirmLogo firm={firm} className="size-12 rounded-xl" />
+          <div>
+            <p className="text-xs text-muted-foreground">Checked on {checkedOn}</p>
+            <h1 className="font-serif text-4xl tracking-tight">{firm.name}</h1>
+          </div>
+        </div>
+        <p className="max-w-2xl text-sm text-muted-foreground">{firm.note}</p>
+        {offer ? (
+          <p className="text-sm">
+            {offer.code}: {offer.percent}% off{offer.condition ? ` (${offer.condition})` : ""} through {offer.until}.
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {code ? <CopyCode code={code} /> : <p className="text-sm text-muted-foreground">No public code on this firm.</p>}
+          <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer" className={buttonVariants({ className: "min-h-11" })}>
+            Visit {firm.name}
+          </a>
+          <a href={links.discord} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", className: "min-h-11 gap-2" })}>
+            <DiscordIcon className="size-4" /> Discord
+          </a>
+        </div>
+      </header>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-serif text-2xl">Plans</h2>
+        <div className="overflow-x-auto rounded-2xl border">
+          <table className="w-full min-w-[36rem] text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="px-3 py-2 font-medium">Plan</th>
+                {sizes.map((size) => (
+                  <th key={size.id} className="px-3 py-2 text-right font-medium">{size.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {own.map((plan) => (
+                <tr key={plan.id} className="border-b last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-medium">
+                    {plan.name}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {planStyles.find((style) => style.id === plan.style)?.label}
+                    </span>
+                  </th>
+                  {sizes.map((size) => {
+                    const price = planPrice(plan, size.id, true, offer)
+                    return (
+                      <td key={size.id} className="px-3 py-2 text-right tabular-nums">
+                        {price ? (
+                          <>
+                            <span className="block">{usd(price.pay)}</span>
+                            {price.off ? <span className="block text-xs text-muted-foreground"><s>{usd(price.list)}</s> {price.off}%</span> : null}
+                          </>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-muted-foreground">Prices use the discount already stored for this firm. A dash means that size is not published.</p>
+      </section>
+
+      {rules ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-serif text-2xl">Rules</h2>
+          <p className="text-sm text-muted-foreground">From the rules sheet for {rules.plan}. Checked on {checkedOn}.</p>
+          <dl className="grid gap-2 sm:grid-cols-2">
+            {Object.entries(rules.cells).map(([key, cell]) => (
+              <div key={key} className="rounded-xl border px-3 py-2">
+                <dt className="text-xs text-muted-foreground">{rows.find((row) => row.id === key)?.label ?? key}</dt>
+                <dd className="text-sm">{cell?.text ?? "Not published"}</dd>
+              </div>
+            ))}
+          </dl>
+          {rules.warn.length ? (
+            <div>
+              <h3 className="mb-1 text-sm font-medium">Warnings in the data</h3>
+              <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                {rules.warn.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-serif text-2xl">Cashback</h2>
+        {rate ? (
+          <p className="text-sm">
+            {rate.firstBp / 100}% on the first purchase at this firm
+            {rate.repeatBp === rate.firstBp ? "." : `, then ${rate.repeatBp / 100}% after.`}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">No cashback rate is stored for this firm. The price below is code-only.</p>
+        )}
+        <p className="text-sm text-muted-foreground">
+          Split: {splitLabel(firm.id) ?? "Not published"}. Payout frequency: {payoutLabel(firm.id) ?? "Not published"}.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-serif text-2xl">True cost</h2>
+        <TrueCost firmId={firm.id} />
+      </section>
+
+      {note ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-serif text-2xl">Note</h2>
+          <p className="max-w-2xl text-sm text-muted-foreground">{note}</p>
+        </section>
+      ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-serif text-2xl">Compare with another firm</h2>
+        <ul className="flex flex-wrap gap-2">
+          {others.map((pair) => {
+            const otherId = pair.a === firm.id ? pair.b : pair.a
+            const other = firms.find((item) => item.id === otherId)
+            if (!other) return null
+            return (
+              <li key={pair.slug}>
+                <Link href={`/compare/${pair.slug}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11")}>
+                  {firm.name} vs {other.name}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+        <Link href="/compare" className="text-sm text-primary underline-offset-4 hover:underline">
+          Open the full compare table
+        </Link>
+      </section>
+      <p className="text-xs text-muted-foreground">Code {site.referralCode} applies only where this firm publishes it.</p>
+    </Container>
+  )
+}

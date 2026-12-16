@@ -1,0 +1,21 @@
+import { Container } from "@/components/container"
+import { PageHeader } from "@/components/page-header"
+import { TrueCost } from "@/components/true-cost"
+import { createMetadata } from "@/lib/metadata"
+
+export const metadata = createMetadata({
+  title: "True cost",
+  description: "Price after the published code, then the cashback rate stored for that firm.",
+  path: "/cost",
+})
+
+export default function CostPage() {
+  return (
+    <Container className="flex flex-col gap-6 pb-20">
+      <PageHeader eyebrow="Calculator" title="Price after code and cashback.">
+        Uses each firm&apos;s published price and the cashback rate already in the table. If a rate is missing, the result is the code price only.
+      </PageHeader>
+      <TrueCost />
+    </Container>
+  )
+}

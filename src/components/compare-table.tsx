@@ -41,7 +41,7 @@ import {
   type PlanStyle,
   type View,
 } from "@/content/firm-plans"
-import { best, firmRules, rows, sizes, type Cell, type RowId } from "@/content/firm-rules"
+import { best, checkedOn, firmRules, rows, sizes, type Cell, type RowId } from "@/content/firm-rules"
 import { firms, liveOffer, type Firm } from "@/content/site"
 import { haptic } from "@/lib/haptic"
 import { cn } from "@/lib/utils"
@@ -923,6 +923,7 @@ function SideBySide({
                   <span className="block text-xs font-normal text-muted-foreground">
                     {plan.name} · {plan.type}
                   </span>
+                  <span className="mt-1 block text-[11px] font-normal text-muted-foreground">Checked on {checkedOn}</span>
                   <span className="mt-2 flex flex-wrap gap-1">
                     {options
                       .filter((s) => s.firm.id === firm.id)
@@ -953,6 +954,11 @@ function SideBySide({
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <th colSpan={picked.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">
+                What it costs
+              </th>
+            </tr>
             {differs(pays) ? (
               <tr>
                 <th scope="row" className={cn(cell, head)}>
@@ -968,12 +974,23 @@ function SideBySide({
               </tr>
             ) : null}
             {stats.map((s) => {
-              if (!differs(picked.map((o) => `${s.text(o.plan)} ${hint(o.plan, s.id)}`))) return null
+              const group = s.id === "target" ? "Getting funded" : s.id === "daily" ? "Loss rules" : s.id === "split" ? "Getting paid" : null
+              if (!differs(picked.map((o) => `${s.text(o.plan)} ${hint(o.plan, s.id)}`))) return group ? (
+                <tr key={`${s.id}-group`}>
+                  <th colSpan={picked.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">{group}</th>
+                </tr>
+              ) : null
               const top = best(
                 picked.map((o) => scoreOf(o.plan, s.id)),
                 s.prefer,
               )
               return (
+                <>
+                {group ? (
+                  <tr key={`${s.id}-group`}>
+                    <th colSpan={picked.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">{group}</th>
+                  </tr>
+                ) : null}
                 <tr key={s.id}>
                   <th scope="row" className={cn(cell, head)}>
                     {s.label}
@@ -985,15 +1002,21 @@ function SideBySide({
                     </td>
                   ))}
                 </tr>
+                </>
               )
             })}
             {differs(code.map((c) => c?.text)) ? (
               <FirmRow label="Discount" picked={picked} cells={code} cell={cell} head={head} />
             ) : null}
+            <tr>
+              <th colSpan={picked.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">
+                How you can trade
+              </th>
+            </tr>
             {firmRows.map((row) => {
               const cells = picked.map((o) => cellText(o, row.id) ?? null)
               if (!differs(cells.map((c) => c?.text))) return null
-              return <FirmRow key={row.id} label={row.label} picked={picked} cells={cells} cell={cell} head={head} />
+              return <FirmRow key={row.id} label={row.label} picked={picked} cells={cells} cell={cell} head={head} prefer={"prefer" in row ? row.prefer : undefined} />
             })}
             <tr>
               <th scope="row" className={cn(cell, head)}>
@@ -1035,7 +1058,8 @@ function SideBySide({
   )
 }
 
-function FirmRow({ label, picked, cells, cell, head }: { label: string; picked: Option[]; cells: Cell[]; cell: string; head: string }) {
+function FirmRow({ label, picked, cells, cell, head, prefer }: { label: string; picked: Option[]; cells: Cell[]; cell: string; head: string; prefer?: "low" | "high" }) {
+  const top = prefer ? best(cells.map((item) => item?.value), prefer) : null
   return (
     <tr>
       <th scope="row" className={cn(cell, head)}>
@@ -1043,11 +1067,12 @@ function FirmRow({ label, picked, cells, cell, head }: { label: string; picked: 
       </th>
       {picked.map(({ plan }, i) => {
         const value = cells[i]
+        const bold = top !== null && top !== undefined && value?.value === top
         return (
           <td key={plan.id} className={cell}>
             {value ? (
               <>
-                {value.text}
+                <span className={cn(bold && "font-bold")}>{value.text}</span>
                 {value.tag === "conflict" ? <span className="mt-1 block text-xs text-chart-4">Official pages differ</span> : null}
                 {value.source ? <SourceLink href={value.source} /> : null}
               </>

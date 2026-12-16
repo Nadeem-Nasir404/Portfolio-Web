@@ -3,11 +3,16 @@
 import { ArrowUpRightIcon, BadgeCheckIcon } from "lucide-react"
 import { useSyncExternalStore } from "react"
 
+import Link from "next/link"
+
 import { Spotlight } from "@/components/fx/spotlight"
 import { CopyCode } from "@/components/copy-code"
 import { FirmLogo } from "@/components/firm-logo"
 import { FirmOffer } from "@/components/firm-offer"
+import { OfferCountdown } from "@/components/offer-countdown"
+import { checkedOn } from "@/content/firm-rules"
 import { isLiveUrl, liveOffer, links, type Firm } from "@/content/site"
+import { cheapestAfterCode, kycLabel, payoutLabel, splitLabel } from "@/lib/firm-facts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
@@ -42,6 +47,13 @@ export function PartnerCard({
   const offer = useSyncExternalStore(noSubscribe, () => liveOffer(firm), () => null)
   const { figure, rest } = splitPerk(offer ? `${offer.percent}% off` : firm.perk)
   const code = firm.code ?? offer?.code ?? null
+  const cheap = cheapestAfterCode(firm.id, offer)
+  const facts = [
+    cheap ? `From $${cheap.pay.toLocaleString("en-US")} after code` : null,
+    splitLabel(firm.id),
+    payoutLabel(firm.id),
+    kycLabel(firm),
+  ].filter(Boolean)
 
   return (
     <Spotlight className="rounded-2xl">
@@ -84,7 +96,7 @@ export function PartnerCard({
         <div className="flex flex-1 flex-col gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             {figure ? (
-              <span className="inline-block origin-left font-heading text-5xl leading-none sm:text-6xl font-black transition duration-300 group-hover/card:text-primary motion-safe:group-hover/card:scale-105">
+              <span className="inline-block origin-left font-heading text-3xl leading-none font-black">
                 {figure}
               </span>
             ) : null}
@@ -106,6 +118,20 @@ export function PartnerCard({
             ))}
           </div>
           <FirmOffer firm={firm} />
+          {facts.length ? (
+            <ul className="grid grid-cols-2 gap-1 text-xs text-muted-foreground">
+              {facts.map((fact) => (
+                <li key={fact} className="rounded-md border px-2 py-1">{fact}</li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="text-xs text-muted-foreground">Checked on {checkedOn}</p>
+          {offer ? (
+            <p className="flex flex-wrap items-center gap-2 text-xs">
+              Ends {offer.until}
+              <OfferCountdown until={offer.until} />
+            </p>
+          ) : null}
           <p className="text-sm leading-relaxed text-muted-foreground">{firm.note}</p>
         </div>
 
@@ -130,6 +156,9 @@ export function PartnerCard({
               <CopyCode code={firm.refCode} />
             </div>
           ) : null}
+          <Link href={`/firms/${firm.id}`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            Details
+          </Link>
           {firm.cta === "dm" ? (
             <Button asChild size="lg" variant="outline" className="min-h-10">
               <a href={links.xDm} target="_blank" rel="noopener noreferrer">

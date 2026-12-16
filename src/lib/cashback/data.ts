@@ -507,6 +507,22 @@ export async function currentBuyer(): Promise<Buyer | null> {
  * Gives entries marked paid before amounts were stored their current figures, so the
  * change about to happen can't rewrite them. Call before any admin change.
  */
+export async function addDealEmail(email: string) {
+  const sql = await db()
+  const clean = email.trim().toLowerCase()
+  await sql`
+    insert into cb_deal_emails (email) values (${clean})
+    on conflict (email) do nothing
+  `
+}
+
+export async function listDealEmails() {
+  const sql = await db()
+  return sql<{ email: string; created_at: Date }[]>`
+    select email, created_at from cb_deal_emails order by created_at desc
+  `
+}
+
 export async function lockPaidEntries() {
   const sql = await db()
   const { entries } = await adminLedger()

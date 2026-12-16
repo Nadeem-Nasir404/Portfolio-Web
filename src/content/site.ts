@@ -51,10 +51,11 @@ export const links = {
 
 /** Main funnel. Cashback stays public, but it is rendered last as its own pill. */
 export const nav = [
+  { href: "/", label: "Home" },
   { href: "/deals", label: "Deals" },
   { href: "/compare", label: "Compare" },
-  { href: "/tier-list", label: "Tier list" },
-  { href: "/lab", label: "Lab" },
+  { href: "/cost", label: "True cost" },
+  { href: "/changes", label: "Changes" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ] as const

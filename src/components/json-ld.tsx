@@ -18,7 +18,7 @@ export function JsonLd() {
       {
         "@type": "Organization",
         name: site.brand,
-        url: `${url}/lab`,
+        url,
         founder: {
           "@type": "Person",
           name: site.legalName,

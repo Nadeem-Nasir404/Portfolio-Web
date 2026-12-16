@@ -56,9 +56,7 @@ export default function AboutPage() {
             Since late September 2026 I&apos;ve been a prop firm affiliate. The
             usual code is {site.referralCode}. In December 2026 that included
             partnerships with Vanta and GOAT, listed with the other firms on
-            Deals. Hypernova sits in S tier on my public tier list, which is an
-            opinion, not an ad. Public perks for all {firms.length} firms are on
-            Deals.
+            Deals. Public perks for all {firms.length} firms are on Deals.
           </p>
         </div>
 

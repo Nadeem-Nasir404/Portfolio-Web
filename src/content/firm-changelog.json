@@ -1,0 +1,826 @@
+[
+  {
+    "date": "2026-12-15",
+    "sha": "c7e3196",
+    "firm": "northbook",
+    "field": "perk",
+    "before": "10% off first purchase",
+    "after": "10% off first purchase · 5% off after"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "c7e3196",
+    "firm": "o2",
+    "field": "off",
+    "before": "15",
+    "after": "10"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "c7e3196",
+    "firm": "o2",
+    "field": "perk",
+    "before": "15% off first account · 5% off after",
+    "after": "10% off first account · 5% off after"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "c7e3196",
+    "firm": "breakout",
+    "field": "off",
+    "before": "—",
+    "after": "5"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "c7e3196",
+    "firm": "breakout",
+    "field": "perk",
+    "before": "5% off",
+    "after": "5% off every purchase"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "c7e3196",
+    "firm": "propr",
+    "field": "off",
+    "before": "—",
+    "after": "30"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "c7e3196",
+    "firm": "bungee",
+    "field": "off",
+    "before": "15",
+    "after": "10"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "c7e3196",
+    "firm": "bungee",
+    "field": "perk",
+    "before": "15% off",
+    "after": "10% off"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "2ffffce",
+    "firm": "vanta",
+    "field": "offer",
+    "before": "—",
+    "after": " code: \"VANTA35\", percent: 35, until: \"2026-12-24\", condition: \"Classic plans paid in crypto\" "
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "2ffffce",
+    "firm": "vanta",
+    "field": "code",
+    "before": "—",
+    "after": "VANTA35"
+  },
+  {
+    "date": "2026-12-15",
+    "sha": "eaf7258",
+    "firm": "goat",
+    "field": "perk",
+    "before": "10% off",
+    "after": "22% off"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "8721253",
+    "firm": "northbook",
+    "field": "off",
+    "before": "—",
+    "after": "10"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "8721253",
+    "firm": "iceberg",
+    "field": "off",
+    "before": "—",
+    "after": "5"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "8721253",
+    "firm": "o2",
+    "field": "off",
+    "before": "—",
+    "after": "15"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "8721253",
+    "firm": "myfundedperps",
+    "field": "off",
+    "before": "—",
+    "after": "25"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "8721253",
+    "firm": "bungee",
+    "field": "off",
+    "before": "—",
+    "after": "15"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "8721253",
+    "firm": "vest",
+    "field": "off",
+    "before": "—",
+    "after": "10"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "8721253",
+    "firm": "goat",
+    "field": "off",
+    "before": "—",
+    "after": "22"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "cd6bc9a",
+    "firm": "vest",
+    "field": "split",
+    "before": "80% (70 to 95% selectable, pages disagree)",
+    "after": "80% (70 to 95% selectable)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "c102037",
+    "firm": "goat",
+    "field": "daily",
+    "before": "3% of balance, resets 5 PM EST (3 AM PKT)",
+    "after": "3% of balance, resets 5 PM EST"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "northbook",
+    "field": "split",
+    "before": "80% (90% add-on). Scaling not stated",
+    "after": "80% (90% add-on)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "northbook",
+    "field": "daily",
+    "before": "3% of start of day balance, 00:00 UTC",
+    "after": "3% of start of day balance, on equity, 00:00 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "iceberg",
+    "field": "split",
+    "before": "80%. Scaling not stated",
+    "after": "80%"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "iceberg",
+    "field": "daily",
+    "before": "3% of UTC opening balance, on equity, 00:00 UTC",
+    "after": "3% of UTC opening balance, on equity"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "o2",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static in challenge, 4% once funded"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "o2",
+    "field": "split",
+    "before": "—",
+    "after": "100%"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "o2",
+    "field": "daily",
+    "before": "—",
+    "after": "3% of account size, 00:00 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "breakout",
+    "field": "split",
+    "before": "80% (90% with paid upgrade). Scaling not stated",
+    "after": "80% (90% add-on). Pages also say up to 95%"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "breakout",
+    "field": "daily",
+    "before": "3% of balance on equity, resets 00:30 UTC",
+    "after": "3% of balance, open trades excluded, 00:30 UTC (rules page says 4%)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "propr",
+    "field": "split",
+    "before": "80%. No scaling",
+    "after": "80%"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "myfundedperps",
+    "field": "drawdown",
+    "before": "5% static (Select 3%)",
+    "after": "5% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "myfundedperps",
+    "field": "split",
+    "before": "80% (90% at checkout). Scaling not stated",
+    "after": "80% (90% at checkout, home page says up to 95%)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "myfundedperps",
+    "field": "daily",
+    "before": "Optional 3% of starting balance, resets midnight New York",
+    "after": "3% of starting balance from start of day equity, midnight New York"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "bungee",
+    "field": "split",
+    "before": "80%. Scaling not stated",
+    "after": "80%"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "bungee",
+    "field": "daily",
+    "before": "3% of settled balance at 00:00 UTC, on equity",
+    "after": "3% of settled balance, on equity, 00:00 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "vest",
+    "field": "drawdown",
+    "before": "6% static",
+    "after": "6% static (7% or 8% selectable)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "vest",
+    "field": "split",
+    "before": "80%. Scaling not stated",
+    "after": "80% (70 to 95% selectable, pages disagree)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "vest",
+    "field": "daily",
+    "before": "—",
+    "after": "No daily loss limit"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "hypernova",
+    "field": "split",
+    "before": "80% (90% with +15% add-on). Scaling not stated",
+    "after": "80% (90% with +15% add-on)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "hypernova",
+    "field": "daily",
+    "before": "3% of prior day closing balance, on equity, 00:00 UTC",
+    "after": "3% of prior day close, on equity, 00:00 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "vanta",
+    "field": "split",
+    "before": "60 to 100%, chosen at purchase. Scales to a bigger account after passing",
+    "after": "100% on this price. A 60% version costs about half. Scales up to $1M"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "vanta",
+    "field": "daily",
+    "before": "—",
+    "after": "3% or 5% (chosen), on equity, UTC day"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "goat",
+    "field": "split",
+    "before": "80% (90% for 20% more)",
+    "after": "80% (90% paid add-on)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "2034970",
+    "firm": "goat",
+    "field": "daily",
+    "before": "3% of balance at 5 PM EST (3 AM PKT)",
+    "after": "3% of balance, resets 5 PM EST (3 AM PKT)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "7455afe",
+    "firm": "vest",
+    "field": "daily",
+    "before": "No daily limit (optional soft limit)",
+    "after": "—"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "7455afe",
+    "firm": "vanta",
+    "field": "daily",
+    "before": "3% or 5% on equity, UTC day",
+    "after": "—"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "northbook",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "northbook",
+    "field": "split",
+    "before": "—",
+    "after": "80% (90% add-on). Scaling not stated"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "northbook",
+    "field": "daily",
+    "before": "—",
+    "after": "3% of start of day balance, 00:00 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "iceberg",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "iceberg",
+    "field": "split",
+    "before": "—",
+    "after": "80%. Scaling not stated"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "iceberg",
+    "field": "daily",
+    "before": "—",
+    "after": "3% of UTC opening balance, on equity, 00:00 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "breakout",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "breakout",
+    "field": "split",
+    "before": "—",
+    "after": "80% (90% with paid upgrade). Scaling not stated"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "breakout",
+    "field": "daily",
+    "before": "—",
+    "after": "3% of balance on equity, resets 00:30 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "propr",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "propr",
+    "field": "split",
+    "before": "—",
+    "after": "80%. No scaling"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "propr",
+    "field": "daily",
+    "before": "—",
+    "after": "3% of start of day balance, on equity, 00:00 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "myfundedperps",
+    "field": "drawdown",
+    "before": "—",
+    "after": "5% static (Select 3%)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "myfundedperps",
+    "field": "split",
+    "before": "—",
+    "after": "80% (90% at checkout). Scaling not stated"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "myfundedperps",
+    "field": "daily",
+    "before": "—",
+    "after": "Optional 3% of starting balance, resets midnight New York"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "bungee",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "bungee",
+    "field": "split",
+    "before": "—",
+    "after": "80%. Scaling not stated"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "bungee",
+    "field": "daily",
+    "before": "—",
+    "after": "3% of settled balance at 00:00 UTC, on equity"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "vest",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "vest",
+    "field": "split",
+    "before": "—",
+    "after": "80%. Scaling not stated"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "vest",
+    "field": "daily",
+    "before": "—",
+    "after": "No daily limit (optional soft limit)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "hypernova",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "hypernova",
+    "field": "split",
+    "before": "—",
+    "after": "80% (90% with +15% add-on). Scaling not stated"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "hypernova",
+    "field": "daily",
+    "before": "—",
+    "after": "3% of prior day closing balance, on equity, 00:00 UTC"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "vanta",
+    "field": "drawdown",
+    "before": "—",
+    "after": "5% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "vanta",
+    "field": "split",
+    "before": "—",
+    "after": "60 to 100%, chosen at purchase. Scales to a bigger account after passing"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "vanta",
+    "field": "daily",
+    "before": "—",
+    "after": "3% or 5% on equity, UTC day"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "goat",
+    "field": "drawdown",
+    "before": "—",
+    "after": "6% static"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "goat",
+    "field": "split",
+    "before": "—",
+    "after": "80% (90% for 20% more)"
+  },
+  {
+    "date": "2026-12-14",
+    "sha": "fb29510",
+    "firm": "goat",
+    "field": "daily",
+    "before": "—",
+    "after": "3% of balance at 5 PM EST (3 AM PKT)"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "a4fe546",
+    "firm": "runtiler",
+    "field": "perk",
+    "before": "ELITE 25K by NadXBT",
+    "after": "—"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "a4fe546",
+    "firm": "verticalprop",
+    "field": "perk",
+    "before": "10% off",
+    "after": "—"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "a4fe546",
+    "firm": "verticalprop",
+    "field": "code",
+    "before": "NADXBT",
+    "after": "—"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "a4fe546",
+    "firm": "sizeprop",
+    "field": "perk",
+    "before": "10% off",
+    "after": "—"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "a4fe546",
+    "firm": "sizeprop",
+    "field": "code",
+    "before": "NADXBT",
+    "after": "—"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "runtiler",
+    "field": "perk",
+    "before": "—",
+    "after": "ELITE 25K by NadXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "northbook",
+    "field": "perk",
+    "before": "—",
+    "after": "10% off first purchase"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "northbook",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "verticalprop",
+    "field": "perk",
+    "before": "—",
+    "after": "10% off"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "verticalprop",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "sizeprop",
+    "field": "perk",
+    "before": "—",
+    "after": "10% off"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "sizeprop",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "iceberg",
+    "field": "perk",
+    "before": "—",
+    "after": "5% off"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "iceberg",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "o2",
+    "field": "perk",
+    "before": "—",
+    "after": "15% off first account · 5% off after"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "o2",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "breakout",
+    "field": "perk",
+    "before": "—",
+    "after": "5% off"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "propr",
+    "field": "perk",
+    "before": "—",
+    "after": "30% off first purchase"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "myfundedperps",
+    "field": "perk",
+    "before": "—",
+    "after": "25% off"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "myfundedperps",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "bungee",
+    "field": "perk",
+    "before": "—",
+    "after": "15% off"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "bungee",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "vest",
+    "field": "perk",
+    "before": "—",
+    "after": "10% off evaluations · 5% off Instant"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "vest",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "vanta",
+    "field": "perk",
+    "before": "—",
+    "after": "DM me for perks"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "goat",
+    "field": "perk",
+    "before": "—",
+    "after": "10% off"
+  },
+  {
+    "date": "2026-12-13",
+    "sha": "d0a2f9a",
+    "firm": "goat",
+    "field": "code",
+    "before": "—",
+    "after": "NADXBT"
+  }
+]
