@@ -5,7 +5,9 @@ import { notFound } from "next/navigation"
 import { CopyCode } from "@/components/copy-code"
 import { Container } from "@/components/container"
 import { FirmLogo } from "@/components/firm-logo"
-import { buttonVariants } from "@/components/ui/button"
+import { ArrowUpRightIcon } from "lucide-react"
+
+import { Button, buttonVariants } from "@/components/ui/button"
 import { checkedOn } from "@/content/firm-rules"
 import { firms, liveOffer } from "@/content/site"
 import { cheapestAfterCode, firmPairs, kycLabel, pairFromSlug, payoutLabel, splitLabel } from "@/lib/firm-facts"
@@ -45,24 +47,24 @@ export default async function PairPage({ params }: PageProps<"/compare/[pair]">)
   })
 
   return (
-    <Container className="flex flex-col gap-8 pb-20">
-      <header className="flex flex-col gap-2">
-        <p className="text-xs text-muted-foreground">Checked on {checkedOn}</p>
-        <h1 className="font-serif text-4xl tracking-tight md:text-5xl">
+    <Container className="flex flex-col gap-8 pt-12 pb-20 md:pt-16">
+      <header className="flex max-w-3xl flex-col gap-3">
+        <p className="font-mono text-xs font-medium text-primary">Compare</p>
+        <h1 className="font-serif text-4xl tracking-tight text-balance md:text-6xl">
           {left.name} vs {right.name}
         </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Figures come from the same plan and rules files as the rest of the site. Neither firm is ranked above the other.
+        <p className="max-w-2xl text-base text-muted-foreground text-pretty md:text-lg">
+          Same plan and rules data as the rest of the site. Neither firm is ranked above the other. Checked on {checkedOn}.
         </p>
       </header>
       <div className="grid gap-4 md:grid-cols-2">
         {rows.map(({ firm, offer, cheap, code }) => (
-          <section key={firm.id} className="flex flex-col gap-3 rounded-2xl border p-4">
+          <section key={firm.id} className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
             <div className="flex items-center gap-3">
-              <FirmLogo firm={firm} />
+              <FirmLogo firm={firm} className="ring-1 ring-foreground/10" />
               <h2 className="font-serif text-2xl">{firm.name}</h2>
             </div>
-            <dl className="grid gap-2 text-sm">
+            <dl className="grid text-sm [&>div]:flex [&>div]:flex-col [&>div]:gap-0.5 [&>div]:border-t [&>div]:py-3">
               <div>
                 <dt className="text-xs text-muted-foreground">Cheapest published price after code</dt>
                 <dd>{cheap ? `$${cheap.pay.toLocaleString("en-US")} · ${cheap.plan} · ${cheap.size.toUpperCase()}` : "Not published"}</dd>
@@ -86,14 +88,19 @@ export default async function PairPage({ params }: PageProps<"/compare/[pair]">)
                 </div>
               ) : null}
             </dl>
-            {code ? <CopyCode code={code} /> : <p className="text-sm text-muted-foreground">No public code.</p>}
-            <div className="mt-auto flex flex-wrap gap-2">
-              <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer" className={buttonVariants({ className: "min-h-11" })}>
-                Visit
-              </a>
-              <Link href={`/firms/${firm.id}`} className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
+            <div className="mt-auto flex flex-col gap-2">
+            {code ? <CopyCode code={code} className="w-full justify-between" /> : <p className="surface-inset flex min-h-12 items-center rounded-xl px-3 text-sm text-muted-foreground">No public code</p>}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <Button asChild size="lg" variant="outline" className="min-h-11">
+                <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer">
+                  Open with my link
+                  <ArrowUpRightIcon data-icon="inline-end" />
+                </a>
+              </Button>
+              <Link href={`/firms/${firm.id}`} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "min-h-11 px-4")}>
                 Details
               </Link>
+            </div>
             </div>
           </section>
         ))}

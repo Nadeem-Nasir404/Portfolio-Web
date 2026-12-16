@@ -22,8 +22,8 @@ export default async function DealsPage() {
         code on a card? DM me.
       </PageHeader>
       <div className="flex flex-col gap-8">
-        <DealSignup />
         <DealsExplorer today={today} />
+        <DealSignup />
       </div>
     </Container>
   )
