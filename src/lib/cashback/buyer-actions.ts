@@ -5,11 +5,12 @@ import { refresh } from "next/cache"
 import { redirect } from "next/navigation"
 import { after } from "next/server"
 
-import { buyerLogout, endAllBuyerSessions, hashPassword, ipKey, sha256, startBuyerSession, verifyOrDummy } from "./auth"
+import { buyerLogout, endAllBuyerSessions, hashPassword, ipKey, randomToken, sha256, startBuyerSession, verifyOrDummy } from "./auth"
 import { buyerRules, uploadRules } from "./config"
 import {
   countRecentEntries,
   createBuyer,
+  setResetToken,
   currentBuyer,
   findBuyerForLogin,
   insertEntry,
@@ -28,8 +29,9 @@ import { takeHit } from "./db"
 import { formatUsd } from "./format"
 import { cleanReceipt, extensionFor, ReceiptError } from "./image"
 import { readReceipt, type ReceiptRead } from "./receipt-reader"
-import { firstErrors, loginFields, payoutFields, profileFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
-import { pingNewPurchase } from "./discord"
+import { email, firstErrors, loginFields, payoutFields, profileFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
+import { pingNewPurchase, pingNewSignup } from "./discord"
+import { resetEmailEnabled, sendResetEmail } from "./email"
 import { deleteFile, readFileBytes, saveFile, storageMode } from "./storage"
 
 export type AuthState =
@@ -64,7 +66,31 @@ export async function signupAction(_prev: AuthState, formData: FormData): Promis
     })
   }
   await startBuyerSession(id)
+  after(() => pingNewSignup())
   redirect("/cashback")
+}
+
+const RESET_SENT = "If that email exists, a link is on its way."
+
+export type ResetRequestState =
+  | { status: "idle" }
+  | { status: "sent"; message: string }
+  | { status: "error"; message: string }
+
+export async function requestResetAction(_prev: ResetRequestState, formData: FormData): Promise<ResetRequestState> {
+  if (!resetEmailEnabled()) return { status: "error", message: "Message Nad for a reset link." }
+  const parsed = email.safeParse(formData.get("email") ?? "")
+  if (!parsed.success) return { status: "error", message: "Enter a valid email." }
+  if (!(await takeHit(await ipKey("reset-ask"), 5, buyerRules.failureWindowMinutes)).ok) {
+    return { status: "error", message: `Too many attempts. Try again in ${buyerRules.failureWindowMinutes} minutes.` }
+  }
+  const found = await findBuyerForLogin(parsed.data)
+  if (found) {
+    const token = randomToken()
+    await setResetToken(found.buyer.id, sha256(token), new Date(Date.now() + buyerRules.resetLinkHours * 3_600_000))
+    await sendResetEmail(found.buyer.email, token)
+  }
+  return { status: "sent", message: RESET_SENT }
 }
 
 export async function buyerLoginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {

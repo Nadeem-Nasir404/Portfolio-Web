@@ -36,7 +36,8 @@ export const uploadRules = {
 } as const
 
 export const adminRules = {
-  minPasswordLength: 6,
+  /** New passwords should be at least this long. A shorter one already set still signs in, with a warning. */
+  recommendedPasswordLength: 16,
   sessionDays: 7,
   /** Failed logins allowed per IP in the window before it is locked out. */
   maxFailuresPerIp: 5,

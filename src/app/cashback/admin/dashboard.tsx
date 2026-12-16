@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  BanknoteIcon,
   CoinsIcon,
   DownloadIcon,
   ExternalLinkIcon,
@@ -14,26 +13,30 @@ import {
   UsersIcon,
   type LucideIcon,
 } from "lucide-react"
-import { useLayoutEffect, useState, type ReactNode } from "react"
+import { motion, useReducedMotion } from "framer-motion"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useLayoutEffect, type ReactNode } from "react"
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { adminLogoutAction } from "@/lib/cashback/admin-actions"
 import { formatDate, formatUsd } from "@/lib/cashback/format"
 import { cn } from "@/lib/utils"
 
+import { ThemeToggle } from "@/components/theme-toggle"
 import { FirmMark } from "../_components/firm-mark"
 import { CountUp } from "../_components/motion"
-import { BuyersPanel, type AdminBuyer } from "./buyers-panel"
-import { EntriesPanel, type AdminEntry } from "./entries-panel"
-import { SettingsForm, type AdminRate } from "./settings-form"
+import { ActivityFeed } from "./activity-feed"
+import { AdminCharts } from "./charts"
+import type { AdminBuyer } from "./buyers-panel"
+import type { AdminEntry } from "./entries-panel"
 
 const views = [
-  { id: "overview", label: "Overview", icon: LayoutDashboardIcon, hint: "What needs you and where the money stands" },
-  { id: "entries", label: "Entries", icon: InboxIcon, hint: "Check each receipt, then approve, reject or mark paid" },
-  { id: "buyers", label: "Buyers", icon: UsersIcon, hint: "Accounts, wallets and what each buyer is owed" },
-  { id: "rates", label: "Rates", icon: PercentIcon, hint: "Cashback rates and the upgrade threshold" },
+  { href: "/cashback/admin", label: "Overview", icon: LayoutDashboardIcon, hint: "What needs you and where the money stands" },
+  { href: "/cashback/admin/entries", label: "Entries", icon: InboxIcon, hint: "Check each receipt, then approve, reject or mark paid" },
+  { href: "/cashback/admin/buyers", label: "Buyers", icon: UsersIcon, hint: "Accounts, wallets and what each buyer is owed" },
+  { href: "/cashback/admin/rates", label: "Rates", icon: PercentIcon, hint: "Cashback rates and the upgrade threshold" },
 ] as const
-type View = (typeof views)[number]["id"]
 
 const navItem =
   "flex min-h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -62,83 +65,86 @@ function lastSixMonths(approved: AdminEntry[]) {
   })
 }
 
-export function AdminDashboard({
-  entries,
-  buyers,
-  rates,
+export function AdminFrame({
+  children,
+  pendingEntries,
+  pendingBuyers,
+  warnShortPassword,
 }: {
-  entries: AdminEntry[]
-  buyers: AdminBuyer[]
-  rates: AdminRate[]
+  children: ReactNode
+  pendingEntries: number
+  pendingBuyers: number
+  warnShortPassword: boolean
 }) {
-  const [view, setView] = useState<View>("overview")
-  const [openId, setOpenId] = useState<string | null>(null)
-
-  // Hides the public header and footer while the dashboard is on screen.
+  const pathname = usePathname()
+  const reduce = useReducedMotion()
   useLayoutEffect(() => {
     document.documentElement.dataset.admin = ""
     return () => {
       delete document.documentElement.dataset.admin
     }
   }, [])
-
-  const badge: Partial<Record<View, number>> = {
-    entries: entries.filter((e) => e.status === "pending").length,
-    buyers: buyers.filter((b) => b.status === "pending").length,
+  const badge: Record<string, number> = {
+    "/cashback/admin/entries": pendingEntries,
+    "/cashback/admin/buyers": pendingBuyers,
   }
-  const go = (next: View, entryId: string | null = null) => {
-    setOpenId(entryId)
-    setView(next)
-    window.scrollTo(0, 0)
-  }
-  const current = views.find((v) => v.id === view)!
+  const current = views.find((v) => v.href === pathname) ?? views[0]
 
   return (
     <div className="mx-auto w-full max-w-[1500px] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="flex min-w-0 flex-col gap-4 border-b p-3 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0 lg:p-4">
+      <aside className="hidden min-w-0 flex-col gap-4 border-b p-3 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:border-r lg:border-b-0 lg:p-4">
         <p className="flex items-center gap-2.5 px-2 pt-1 font-serif text-xl tracking-tight">
           <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <CoinsIcon className="size-4" />
           </span>
           Cashback admin
         </p>
-        <nav aria-label="Dashboard" className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:flex lg:flex-col">
-          {views.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={view === id ? "page" : undefined}
-              onClick={() => go(id)}
-              className={view === id ? cn(navItem, "bg-primary/15 font-medium text-primary") : quiet}
-            >
-              <Icon className="size-4" aria-hidden />
-              {label}
-              {badge[id] ? (
-                <span className="ml-auto rounded-full bg-primary px-1.5 font-mono text-[11px] text-primary-foreground">
-                  {badge[id]}
-                </span>
-              ) : null}
-            </button>
-          ))}
+        <nav aria-label="Dashboard" className="flex flex-col gap-1">
+          {views.map(({ href, label, icon: Icon }) => {
+            const on = pathname === href
+            return (
+              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={on ? cn(navItem, "min-h-11 bg-primary/15 font-medium text-primary") : cn(quiet, "min-h-11")}>
+                <Icon className="size-4" aria-hidden />
+                {label}
+                {badge[href] ? (
+                  <span className="ml-auto rounded-full bg-primary px-1.5 font-mono text-[11px] text-primary-foreground">
+                    {badge[href]}
+                  </span>
+                ) : null}
+              </Link>
+            )
+          })}
         </nav>
         <div className="flex flex-wrap gap-1 lg:mt-auto lg:flex-col">
-          <a href="/cashback/admin/export" className={quiet}>
+          <a href="/cashback/admin/export" className={cn(quiet, "min-h-11")}>
             <DownloadIcon className="size-4" aria-hidden /> Export CSV
           </a>
-          {/* A full page load, so the public header comes back clean. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" className={quiet}>
+          <Link href="/" className={cn(quiet, "min-h-11")}>
             <ExternalLinkIcon className="size-4" aria-hidden /> View site
-          </a>
+          </Link>
           <form action={adminLogoutAction} className="contents">
-            <button type="submit" className={quiet}>
+            <button type="submit" className={cn(quiet, "min-h-11")}>
               <LogOutIcon className="size-4" aria-hidden /> Sign out
             </button>
           </form>
         </div>
       </aside>
-
-      <div className="flex min-w-0 flex-col gap-6 px-4 py-6 pb-24 md:px-8 md:py-8">
+      <div className="flex min-w-0 flex-col gap-6 px-4 py-6 pb-28 md:px-8 md:py-8 lg:pb-8">
+        <div className="flex items-center justify-between gap-3 lg:hidden">
+          <p className="font-serif text-xl">Cashback admin</p>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
+              View site
+            </Link>
+          </div>
+        </div>
+        {warnShortPassword ? (
+          <p className="rounded-lg border border-amber-500/40 bg-amber-400/10 px-3 py-2 text-sm">
+            This admin password is shorter than 16 characters. Set a longer CASHBACK_ADMIN_PASSWORD in the host
+            environment, then sign in again.
+          </p>
+        ) : null}
         <header className="flex items-center gap-4 border-b pb-5">
           <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
             <current.icon className="size-6" />
@@ -147,36 +153,45 @@ export function AdminDashboard({
             <h1 className="font-serif text-3xl tracking-tight md:text-4xl">{current.label}</h1>
             <p className="text-sm text-muted-foreground">{current.hint}</p>
           </div>
+          <div className="ml-auto hidden lg:block">
+            <ThemeToggle />
+          </div>
         </header>
-        {view === "overview" ? <Overview entries={entries} buyers={buyers} go={go} /> : null}
-        {view === "entries" ? <EntriesPanel entries={entries} initialOpen={openId} /> : null}
-        {view === "buyers" ? <BuyersPanel buyers={buyers} /> : null}
-        {view === "rates" ? (
-          <Card className="max-w-2xl">
-            <CardHeader>
-              <CardTitle>Cashback per firm</CardTitle>
-              <CardDescription>
-                Set 0 to pay nothing. Unpaid entries are recalculated when you save. Paid entries don&apos;t change.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <SettingsForm rates={rates} />
-            </CardContent>
-          </Card>
-        ) : null}
+        <motion.div
+          key={pathname}
+          initial={reduce ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+        >
+          {children}
+        </motion.div>
       </div>
+      <nav aria-label="Admin" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-background/95 backdrop-blur-md lg:hidden">
+        {views.map(({ href, label, icon: Icon }) => {
+          const on = pathname === href
+          return (
+            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px]", on ? "text-primary" : "text-muted-foreground")}>
+              <Icon className="size-5" aria-hidden />
+              {label}
+              {badge[href] ? (
+                <span className="absolute top-1 right-[22%] rounded-full bg-primary px-1.5 font-mono text-[10px] text-primary-foreground">
+                  {badge[href]}
+                </span>
+              ) : null}
+            </Link>
+          )
+        })}
+      </nav>
     </div>
   )
 }
 
-function Overview({
+export function Overview({
   entries,
   buyers,
-  go,
 }: {
   entries: AdminEntry[]
   buyers: AdminBuyer[]
-  go: (view: View, entryId?: string | null) => void
 }) {
   const pending = entries.filter((e) => e.status === "pending")
   const approved = entries.filter((e) => e.status === "approved")
@@ -197,22 +212,24 @@ function Overview({
     { label: "Rejected", count: entries.length - pending.length - approved.length, color: "bg-destructive" },
   ]
 
+  const volume = approved.reduce((s, e) => s + e.amountPaidCents, 0)
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Kpi label="To review" note="entries waiting" tone="amber" icon={ReceiptTextIcon} onClick={() => go("entries")}>
-          {pending.length}
-        </Kpi>
-        <Kpi label="New accounts" note="waiting for approval" tone="violet" icon={UserPlusIcon} onClick={() => go("buyers")}>
+      <div className="grid gap-3 md:grid-cols-3">
+        <Money label="Cashback owed" cents={owed} note="Still to pay" />
+        <Money label="Cashback paid" cents={paid} note="Already sent" />
+        <Money label="Purchase volume" cents={volume} note="Approved purchases" />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Kpi label="Accounts waiting" note="Need approval" tone="violet" icon={UserPlusIcon} href="/cashback/admin/buyers?status=pending">
           {waiting}
         </Kpi>
-        <Kpi label="Cashback owed" note={`${formatUsd(paid)} paid so far`} tone="cyan" icon={CoinsIcon}>
-          <CountUp cents={owed} />
-        </Kpi>
-        <Kpi label="Approved purchases" note={`${approved.length} ${approved.length === 1 ? "entry" : "entries"}`} tone="emerald" icon={BanknoteIcon}>
-          <CountUp cents={sum("approvedCents")} />
+        <Kpi label="Receipts waiting" note="Need a decision" tone="amber" icon={ReceiptTextIcon} href="/cashback/admin/entries?status=pending">
+          {pending.length}
         </Kpi>
       </div>
+      <ActivityFeed />
+      <AdminCharts entries={entries} />
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <Card>
@@ -276,10 +293,9 @@ function Overview({
               <ul className="divide-y">
                 {pending.slice(0, 6).map((e) => (
                   <li key={e.id}>
-                    <button
-                      type="button"
-                      onClick={() => go("entries", e.id)}
-                      className="flex w-full items-center gap-3 rounded-lg py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                    <Link
+                      href={`/cashback/admin/entries?status=pending&open=${e.id}`}
+                      className="flex min-h-11 w-full items-center gap-3 rounded-lg py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       {e.firm ? <FirmMark name={e.firm} /> : <span className="size-9 shrink-0 rounded-lg bg-muted" />}
                       <span className="min-w-0 flex-1">
@@ -291,7 +307,7 @@ function Overview({
                       <span className="font-mono text-sm tabular-nums">
                         {e.amountPaidCents > 0 ? formatUsd(e.amountPaidCents) : "No amount"}
                       </span>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -328,30 +344,39 @@ function Overview({
   )
 }
 
+function Money({ label, cents, note }: { label: string; cents: number; note: string }) {
+  return (
+    <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-gradient-bold-from to-gradient-bold-to p-5 text-primary-foreground shadow-lg transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+      <p className="text-sm opacity-90">{label}</p>
+      <p className="font-serif text-4xl tracking-tight md:text-5xl">
+        <CountUp cents={cents} />
+      </p>
+      <p className="text-xs opacity-80">{note}</p>
+    </div>
+  )
+}
+
 function Kpi({
   label,
   note,
   tone,
   icon: Icon,
-  onClick,
+  href,
   children,
 }: {
   label: string
   note: string
   tone: keyof typeof tones
   icon: LucideIcon
-  onClick?: () => void
+  href?: string
   children: ReactNode
 }) {
-  const Tag = onClick ? "button" : "div"
-  return (
-    <Tag
-      {...(onClick ? { type: "button" as const, onClick } : {})}
-      className={cn(
-        "surface relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-2xl p-4 text-left outline-none",
-        onClick && "surface-hover focus-visible:ring-3 focus-visible:ring-ring/50",
-      )}
-    >
+  const className = cn(
+    "surface relative flex min-h-11 min-w-0 flex-col gap-1 overflow-hidden rounded-2xl p-4 text-left outline-none",
+    href && "surface-hover focus-visible:ring-3 focus-visible:ring-ring/50",
+  )
+  const body = (
+    <>
       <span aria-hidden className={cn("absolute inset-x-0 top-0 h-1", tones[tone].edge)} />
       <span className="flex items-start justify-between gap-2">
         <span className="text-sm text-muted-foreground">{label}</span>
@@ -361,6 +386,13 @@ function Kpi({
       </span>
       <span className="truncate font-serif text-3xl tracking-tight md:text-4xl">{children}</span>
       <span className="truncate text-xs text-muted-foreground">{note}</span>
-    </Tag>
+    </>
+  )
+  return href ? (
+    <Link href={href} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
   )
 }

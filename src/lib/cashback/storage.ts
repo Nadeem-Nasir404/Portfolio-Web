@@ -6,14 +6,13 @@ import path from "node:path"
 import { del, get, put } from "@vercel/blob"
 
 /**
- * Receipts live in a private Vercel Blob store. Without BLOB_READ_WRITE_TOKEN
- * outside production, files go to .data/receipts so the feature can run locally.
+ * Receipts live in a private Vercel Blob store. Off Vercel, files go to
+ * .data/receipts so the feature can run without a blob token.
  */
 export function storageMode(): "blob" | "local" {
   if (process.env.BLOB_READ_WRITE_TOKEN) return "blob"
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("BLOB_READ_WRITE_TOKEN is not set")
-  }
+  // Vercel has no durable disk. Anywhere else, keep receipts on local disk.
+  if (process.env.VERCEL) throw new Error("BLOB_READ_WRITE_TOKEN is not set")
   return "local"
 }
 

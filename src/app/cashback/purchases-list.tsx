@@ -9,8 +9,11 @@ import { formatDate, formatRate, formatUsd } from "@/lib/cashback/format"
 import type { EntryStatus } from "@/lib/cashback/rates"
 import { cn } from "@/lib/utils"
 
+import { purchaseTimeline } from "@/lib/cashback/timeline"
+
 import { FirmMark } from "./_components/firm-mark"
 import { StatusBadge } from "./_components/status-badge"
+import { StatusTracker } from "./_components/tracker"
 
 export type Purchase = {
   id: string
@@ -23,6 +26,9 @@ export type Purchase = {
   rateBp: number
   cashbackCents: number
   paidAt: string | null
+  createdAt: string
+  reviewedAt: string | null
+  rejectReason: string | null
 }
 
 const filters = ["all", "pending", "approved", "rejected"] as const
@@ -127,7 +133,18 @@ function PurchaseCard({ e }: { e: Purchase }) {
       </div>
       <StatusBadge status={e.status} className="shrink-0" />
 
-      <div className="col-span-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/60 pt-2.5 text-sm">
+      <div className="col-span-3 border-t border-border/60 pt-2.5">
+        <StatusTracker
+          steps={purchaseTimeline({
+            status: e.status,
+            createdAt: e.createdAt,
+            reviewedAt: e.reviewedAt,
+            paidAt: e.paidAt,
+            rejectReason: e.rejectReason,
+          })}
+        />
+      </div>
+      <div className="col-span-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
         <span className="text-muted-foreground">
           {e.amountPaidCents > 0 ? (
             <>

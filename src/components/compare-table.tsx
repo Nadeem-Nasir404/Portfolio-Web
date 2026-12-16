@@ -196,7 +196,17 @@ export function CompareTable() {
   const [panel, setPanel] = useState<"filters" | "quiz" | null>(null)
   const [firmId, setFirmId] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const view = chosen ?? parseView(search)
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)")
+    const apply = () => setNarrow(media.matches)
+    apply()
+    media.addEventListener("change", apply)
+    return () => media.removeEventListener("change", apply)
+  }, [])
+  const parsed = parseView(search)
+  const view = chosen ?? (narrow && !search.includes("view=") ? { ...parsed, mode: "grid" as const } : parsed)
+  const [firmQuery, setFirmQuery] = useState("")
 
   const change = (patch: Partial<View>) => {
     const next = { ...view, ...patch }
@@ -216,7 +226,11 @@ export function CompareTable() {
     planPrice(plan, view.size, view.code, inBrowser ? liveOffer(firm) : null)
 
   const priceFor = (o: Option) => priceOf(o)?.pay ?? null
-  const shown = options.filter((o) => matches(o.plan, view.filters, priceFor(o), view.max))
+  const shown = options.filter(
+    (o) =>
+      matches(o.plan, view.filters, priceFor(o), view.max) &&
+      (!firmQuery.trim() || o.firm.name.toLowerCase().includes(firmQuery.trim().toLowerCase())),
+  )
   // Unpublished values always go last.
   const rank = (o: Option) => {
     if (sort === "price") return priceOf(o)?.pay ?? Infinity
@@ -360,11 +374,18 @@ export function CompareTable() {
         ) : null}
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {shown.length} {shown.length === 1 ? "plan" : "plans"} at {sizeLabel}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <input
+          value={firmQuery}
+          onChange={(e) => setFirmQuery(e.target.value)}
+          placeholder="Search firms"
+          aria-label="Search firms"
+          className="h-11 w-full rounded-full border bg-background px-4 text-sm sm:max-w-xs"
+        />
+        <div className="flex flex-nowrap gap-2 overflow-x-auto">
           {modes.map(({ id, label, icon: Icon }) => (
             <Chip key={id} on={view.mode === id} onClick={() => change({ mode: id })}>
               <Icon className="size-4" aria-hidden />

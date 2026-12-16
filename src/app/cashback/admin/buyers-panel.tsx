@@ -1,12 +1,13 @@
 "use client"
 
 import { CheckIcon, CopyIcon, KeyRoundIcon, SearchIcon } from "lucide-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useActionState, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { resetLinkAction, updateBuyerAction, type FormState } from "@/lib/cashback/admin-actions"
+import { resetLinkAction, saveBuyerNoteAction, updateBuyerAction, type FormState } from "@/lib/cashback/admin-actions"
 import { formatUsd } from "@/lib/cashback/format"
 import { cn } from "@/lib/utils"
 
@@ -26,6 +27,7 @@ export type AdminBuyer = {
   payoutUpdatedAt: string | null
   username: string | null
   xHandle: string | null
+  adminNote: string | null
 }
 
 const statusStyle = {
@@ -38,11 +40,28 @@ const order = { pending: 0, active: 1, disabled: 2 } as const
 const PAGE = 12
 
 export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
-  const [query, setQuery] = useState("")
+  const params = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const query = params.get("q") ?? ""
+  const status = params.get("status") ?? ""
+  const setParams = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString())
+    for (const [key, value] of Object.entries(patch)) {
+      if (!value) next.delete(key)
+      else next.set(key, value)
+    }
+    const s = next.toString()
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false })
+  }
   const [showAll, setShowAll] = useState(false)
   const q = query.trim().toLowerCase()
   const sorted = [...buyers].sort((a, b) => order[a.status] - order[b.status] || (a.createdAt < b.createdAt ? 1 : -1))
-  const matches = q ? sorted.filter((b) => `${b.name} ${b.email} ${b.username ?? ""} ${b.xHandle ?? ""}`.toLowerCase().includes(q)) : sorted
+  const matches = sorted.filter((b) => {
+    if (status && b.status !== status) return false
+    if (!q) return true
+    return `${b.name} ${b.email} ${b.username ?? ""} ${b.xHandle ?? ""}`.toLowerCase().includes(q)
+  })
   const visible = showAll || q ? matches : matches.slice(0, PAGE)
 
   if (buyers.length === 0) {
@@ -59,19 +78,25 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
       <p className="text-sm text-muted-foreground">
         Buyers sign up at <SignupLink />. New accounts wait here for approval.
       </p>
-      {buyers.length > PAGE ? (
-        <label className="relative max-w-sm">
+      <div className="flex flex-wrap gap-2">
+        <label className="relative max-w-sm flex-1">
           <span className="sr-only">Search buyers</span>
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => setParams({ q: e.target.value || null })}
             placeholder={`Search ${buyers.length} buyers`}
-            className="h-10 w-full rounded-full border border-input bg-transparent pr-3 pl-9 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm"
+            className="h-11 w-full rounded-full border border-input bg-transparent pr-3 pl-9 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm"
           />
         </label>
-      ) : null}
+        <select value={status} onChange={(e) => setParams({ status: e.target.value || null })} aria-label="Status" className="h-11 rounded-lg border bg-background px-2 text-sm">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="active">Active</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </div>
       <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
         {visible.map((b) => (
           <li key={b.id}>
@@ -132,6 +157,12 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
                   </form>
                   <ResetLink buyerId={b.id} />
                 </div>
+                <form action={saveBuyerNoteAction} className="flex flex-col gap-2">
+                  <label htmlFor={`buyer-note-${b.id}`} className="text-xs text-muted-foreground">Admin note</label>
+                  <textarea id={`buyer-note-${b.id}`} name="note" defaultValue={b.adminNote ?? ""} rows={2} className="rounded-lg border bg-background p-2 text-sm" />
+                  <input type="hidden" name="id" value={b.id} />
+                  <Button type="submit" size="sm" variant="outline" className="min-h-11 w-fit">Save note</Button>
+                </form>
               </CardContent>
             </Card>
           </li>

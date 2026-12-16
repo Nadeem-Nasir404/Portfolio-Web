@@ -9,7 +9,7 @@ import { uuid } from "@/lib/cashback/schemas"
 export const maxDuration = 60
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/cashback/admin/receipt/[entryId]">) {
-  if (!(await isAdmin())) return new Response("Not found", { status: 404 })
+  if (!(await isAdmin())) return new Response("Unauthorized", { status: 401 })
   const { entryId } = await ctx.params
   if (!uuid.safeParse(entryId).success) return new Response("Not found", { status: 404 })
   const entry = await getEntry(entryId)

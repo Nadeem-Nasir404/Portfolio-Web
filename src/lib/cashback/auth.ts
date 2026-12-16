@@ -3,6 +3,7 @@ import "server-only"
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto"
 import { promisify } from "node:util"
 import { cookies, headers } from "next/headers"
+import { unauthorized } from "next/navigation"
 
 import { adminRules, buyerRules } from "./config"
 import { db, takeHit } from "./db"
@@ -120,29 +121,37 @@ export async function endAllBuyerSessions(buyerId: string) {
 
 // ---------- admin ----------
 
-/** Constant-time compare of the typed password against CASHBACK_ADMIN_PASSWORD. */
-function adminPasswordMatches(input: string) {
-  const expected = process.env.CASHBACK_ADMIN_PASSWORD
-  if (!expected || expected.length < adminRules.minPasswordLength) return false
-  const a = createHash("sha256").update(input).digest()
-  const b = createHash("sha256").update(expected).digest()
-  return timingSafeEqual(a, b)
+const ADMIN_SCRYPT_SALT = Buffer.from("nadxbt-cashback-admin-v1")
+
+/** Slow, constant-time check against the env password. A missing password never matches. */
+async function adminPasswordMatches(input: string) {
+  const configured = process.env.CASHBACK_ADMIN_PASSWORD
+  const expected = configured && configured.length > 0 ? configured : "unset-admin-password-placeholder"
+  const [actual, wanted] = await Promise.all([
+    scryptAsync(input.normalize("NFKC"), ADMIN_SCRYPT_SALT, 32, SCRYPT),
+    scryptAsync(expected.normalize("NFKC"), ADMIN_SCRYPT_SALT, 32, SCRYPT),
+  ])
+  const same = timingSafeEqual(actual, wanted)
+  return Boolean(configured && configured.length > 0 && same)
+}
+
+/** True when an admin can sign in but the password should be replaced with 16+ characters. */
+export function adminPasswordIsShort() {
+  const configured = process.env.CASHBACK_ADMIN_PASSWORD
+  return Boolean(configured && configured.length > 0 && configured.length < adminRules.recommendedPasswordLength)
 }
 
 export type LoginResult = { ok: true } | { ok: false; error: string }
 
 export async function adminLogin(password: string): Promise<LoginResult> {
-  const expected = process.env.CASHBACK_ADMIN_PASSWORD
-  if (!expected || expected.length < adminRules.minPasswordLength) {
-    return { ok: false, error: "Admin password is not set (or shorter than 6 characters) on the server." }
-  }
   const windowMin = adminRules.failureWindowMinutes
+  const failed: LoginResult = { ok: false, error: "Sign-in failed." }
   const tooMany: LoginResult = { ok: false, error: `Too many attempts. Try again in ${windowMin} minutes.` }
   const mine = await takeHit(await ipKey("admin-fail"), adminRules.maxFailuresPerIp, windowMin)
   if (!mine.ok) return tooMany
   const all = await takeHit("admin-fail:all", adminRules.maxFailuresGlobal, windowMin)
   if (!all.ok) return tooMany
-  if (!adminPasswordMatches(password)) return { ok: false, error: "Wrong password." }
+  if (!(await adminPasswordMatches(password))) return failed
   await mine.release()
   await all.release()
   await startSession("admin", null, adminRules.sessionDays)
@@ -158,7 +167,7 @@ export async function isAdmin() {
 }
 
 export async function requireAdmin() {
-  if (!(await isAdmin())) throw new Error("Unauthorized")
+  if (!(await isAdmin())) unauthorized()
 }
 
 // ---------- buyers ----------

@@ -12,7 +12,7 @@ function cell(value: string | number | null) {
 const money = (cents: number) => (cents / 100).toFixed(2)
 
 export async function GET() {
-  if (!(await isAdmin())) return new Response("Not found", { status: 404 })
+  if (!(await isAdmin())) return new Response("Unauthorized", { status: 401 })
   const { entries, buyers } = await adminLedger()
   const header = [
     "buyer",

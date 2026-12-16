@@ -74,7 +74,7 @@ export function AuthShell({
           </div>
           {footer ? <div className="text-center text-sm text-muted-foreground">{footer}</div> : null}
           {showPerks ? (
-            <ul className="flex flex-wrap justify-center gap-2 lg:hidden">
+            <ul className="mt-2 flex flex-col gap-2 lg:hidden">
               {perks.map(({ icon: Icon, title: t }) => (
                 <li
                   key={t}

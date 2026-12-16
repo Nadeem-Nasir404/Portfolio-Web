@@ -1,13 +1,14 @@
 "use client"
 
 import { CheckIcon, ChevronDownIcon, RotateCcwIcon, Trash2Icon, WalletIcon, XIcon } from "lucide-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Fragment, useState } from "react"
 
 import { FirmMark } from "../_components/firm-mark"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { updateEntryAction } from "@/lib/cashback/admin-actions"
+import { bulkEntryAction, saveEntryNoteAction, updateEntryAction } from "@/lib/cashback/admin-actions"
 import { formatDate, formatRate, formatUsd } from "@/lib/cashback/format"
 import type { BuyerEdits } from "@/lib/cashback/data"
 import type { EntryStatus } from "@/lib/cashback/rates"
@@ -35,6 +36,8 @@ export type AdminEntry = {
   createdAt: string
   aiRead: ReceiptRead | null
   buyerEdits: BuyerEdits | null
+  adminNote: string | null
+  rejectReason: string | null
 }
 
 function missingOf(e: AdminEntry) {
@@ -50,17 +53,47 @@ type Filter = (typeof filters)[number]
 
 const cashbackOf = (e: AdminEntry) => (e.paidAt ? e.cashbackCents : Math.round((e.amountPaidCents * e.rateBp) / 10_000))
 
-export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; initialOpen?: string | null }) {
-  const [filter, setFilter] = useState<Filter>(() => (entries.some((e) => e.status === "pending") ? "pending" : "all"))
-  const [openId, setOpenId] = useState(initialOpen ?? null)
-  const [query, setQuery] = useState("")
+export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
+  const params = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const filter = (filters.includes(params.get("status") as Filter) ? params.get("status") : entries.some((e) => e.status === "pending") ? "pending" : "all") as Filter
+  const query = params.get("q") ?? ""
+  const from = params.get("from") ?? ""
+  const to = params.get("to") ?? ""
+  const firm = params.get("firm") ?? ""
+  const paid = params.get("paid") ?? ""
+  const sort = params.get("sort") ?? "newest"
+  const openId = params.get("open")
+  const setParams = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString())
+    for (const [key, value] of Object.entries(patch)) {
+      if (!value) next.delete(key)
+      else next.set(key, value)
+    }
+    const s = next.toString()
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false })
+  }
   const q = query.trim().toLowerCase()
-  const shown = entries.filter(
-    (e) =>
-      (filter === "all" || e.status === filter) &&
-      (!q || `${e.buyerName} ${e.firm} ${e.orderId}`.toLowerCase().includes(q)),
-  )
+  const shown = entries
+    .filter((e) => {
+      if (filter !== "all" && e.status !== filter) return false
+      if (q && !`${e.buyerName} ${e.firm} ${e.orderId}`.toLowerCase().includes(q)) return false
+      if (from && e.purchaseDate < from) return false
+      if (to && e.purchaseDate > to) return false
+      if (firm && !e.firm.toLowerCase().includes(firm.toLowerCase())) return false
+      if (paid === "yes" && !e.paidAt) return false
+      if (paid === "no" && e.paidAt) return false
+      return true
+    })
+    .sort((a, b) => {
+      if (sort === "amount") return b.amountPaidCents - a.amountPaidCents
+      if (sort === "oldest") return a.createdAt < b.createdAt ? -1 : 1
+      return a.createdAt < b.createdAt ? 1 : -1
+    })
   const count = (f: Filter) => (f === "all" ? entries.length : entries.filter((e) => e.status === f).length)
+  const openEntry = entries.find((e) => e.id === openId) ?? null
+  const [picked, setPicked] = useState<string[]>([])
 
   return (
     <div className="flex flex-col gap-4">
@@ -71,7 +104,7 @@ export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; 
               key={f}
               role="tab"
               aria-selected={filter === f}
-              onClick={() => setFilter(f)}
+              onClick={() => setParams({ status: f })}
               className={cn(
                 "min-h-9 rounded-full border px-3 text-sm capitalize transition-colors",
                 filter === f
@@ -86,13 +119,44 @@ export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; 
         <input
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => setParams({ q: e.target.value || null })}
           placeholder="Search buyer, firm, order ID"
           aria-label="Search entries"
           className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:max-w-xs"
         />
+        <input type="date" value={from} onChange={(e) => setParams({ from: e.target.value || null })} aria-label="From" className="h-11 rounded-lg border px-2 text-sm" />
+        <input type="date" value={to} onChange={(e) => setParams({ to: e.target.value || null })} aria-label="To" className="h-11 rounded-lg border px-2 text-sm" />
+        <input value={firm} onChange={(e) => setParams({ firm: e.target.value || null })} placeholder="Firm" aria-label="Firm" className="h-11 rounded-lg border px-2 text-sm" />
+        <select value={paid} onChange={(e) => setParams({ paid: e.target.value || null })} aria-label="Paid" className="h-11 rounded-lg border bg-background px-2 text-sm">
+          <option value="">Paid or not</option>
+          <option value="yes">Paid</option>
+          <option value="no">Unpaid</option>
+        </select>
+        <select value={sort} onChange={(e) => setParams({ sort: e.target.value })} aria-label="Sort" className="h-11 rounded-lg border bg-background px-2 text-sm">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="amount">Amount</option>
+        </select>
       </div>
 
+      {picked.length > 0 ? (
+        <form
+          action={bulkEntryAction}
+          onSubmit={(event) => {
+            if (!window.confirm(`Apply this to ${picked.length} receipts?`)) event.preventDefault()
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {picked.map((id) => (
+            <input key={id} type="hidden" name="id" value={id} />
+          ))}
+          <span className="text-sm text-muted-foreground">{picked.length} selected</span>
+          <Button type="submit" name="action" value="approve" size="sm" className="min-h-11">Approve</Button>
+          <input name="reason" placeholder="Reject reason" aria-label="Reject reason for selected" className="h-11 rounded-lg border px-2 text-sm" />
+          <Button type="submit" name="action" value="reject" size="sm" variant="destructive" className="min-h-11">Reject</Button>
+          <Button type="submit" name="action" value="paid" size="sm" variant="outline" className="min-h-11">Mark paid</Button>
+        </form>
+      ) : null}
       {shown.length === 0 ? (
         <Card>
           <CardContent className="text-sm text-muted-foreground">No entries here.</CardContent>
@@ -115,7 +179,7 @@ export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; 
             <tbody className="divide-y">
               {shown.map((e) => {
                 const open = openId === e.id
-                const toggle = () => setOpenId(open ? null : e.id)
+                const toggle = () => setParams({ open: open ? null : e.id })
                 return (
                   <Fragment key={e.id}>
                     <tr
@@ -131,6 +195,16 @@ export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; 
                         )}
                       >
                         <span className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={picked.includes(e.id)}
+                            aria-label={`Select ${e.buyerName}`}
+                            className="size-5 shrink-0"
+                            onClick={(event) => event.stopPropagation()}
+                            onChange={(event) =>
+                              setPicked((cur) => (event.target.checked ? [...cur, e.id] : cur.filter((id) => id !== e.id)))
+                            }
+                          />
                           {e.firm ? <FirmMark name={e.firm} /> : <span className="size-9 shrink-0 rounded-lg bg-muted" />}
                           <span className="min-w-0">
                             <span className="block truncate font-medium">{e.buyerName}</span>
@@ -177,13 +251,6 @@ export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; 
                         </button>
                       </td>
                     </tr>
-                    {open ? (
-                      <tr className="bg-muted/20">
-                        <td colSpan={6} className="p-3 md:p-4">
-                          <EntryDetail entry={e} />
-                        </td>
-                      </tr>
-                    ) : null}
                   </Fragment>
                 )
               })}
@@ -191,6 +258,14 @@ export function EntriesPanel({ entries, initialOpen }: { entries: AdminEntry[]; 
           </table>
         </Card>
       )}
+      {openEntry ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-end bg-black/40 md:items-stretch">
+          <button type="button" className="absolute inset-0" aria-label="Close review" onClick={() => setParams({ open: null })} />
+          <div className="relative z-10 max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl bg-background p-4 shadow-2xl md:h-full md:max-h-none md:w-[32rem] md:rounded-none">
+            <EntryDetail entry={openEntry} />
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -213,12 +288,12 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
     ...(e.paidAt ? [["Paid on", new Date(e.paidAt).toLocaleDateString()]] : []),
   ]
   return (
-    <div className="flex flex-col gap-4 md:flex-row">
+    <div className="flex flex-col gap-4">
       <a
         href={receipt}
         target="_blank"
         rel="noreferrer"
-        className="block h-72 w-full shrink-0 overflow-hidden rounded-lg border bg-muted md:w-60"
+        className="block h-72 w-full overflow-hidden rounded-lg border bg-muted"
         aria-label={`Open receipt from ${e.buyerName}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
@@ -235,6 +310,12 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
         </dl>
         <ReadFlags aiRead={e.aiRead} buyerEdits={e.buyerEdits} missing={missing} offerCode={offerFor(e)?.code} />
         {!e.paidAt ? <EditDetails entry={e} missing={missing.length > 0} /> : null}
+        <form action={saveEntryNoteAction} className="flex flex-col gap-2">
+          <label htmlFor={`note-${e.id}`} className="text-xs text-muted-foreground">Admin note</label>
+          <textarea id={`note-${e.id}`} name="note" defaultValue={e.adminNote ?? ""} rows={3} className="rounded-lg border bg-background p-2 text-sm" />
+          <input type="hidden" name="id" value={e.id} />
+          <Button type="submit" size="sm" variant="outline" className="min-h-11 w-fit">Save note</Button>
+        </form>
         <form action={updateEntryAction} className="flex flex-wrap gap-1.5">
           <input type="hidden" name="id" value={e.id} />
           {e.status !== "approved" ? (
@@ -250,10 +331,14 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
             </Button>
           ) : null}
           {e.status !== "rejected" && !e.paidAt ? (
-            <Button type="submit" name="action" value="reject" size="sm" variant="destructive">
-              <XIcon aria-hidden /> Reject
-            </Button>
+            <>
+              <input name="reason" placeholder="Reject reason (optional)" aria-label="Reject reason" className="h-11 min-w-40 flex-1 rounded-lg border px-2 text-sm" />
+              <Button type="submit" name="action" value="reject" size="sm" variant="destructive">
+                <XIcon aria-hidden /> Reject
+              </Button>
+            </>
           ) : null}
+          {e.rejectReason ? <p className="w-full text-sm text-destructive">Reason: {e.rejectReason}</p> : null}
           {e.status === "approved" && !e.paidAt ? (
             <Button type="submit" name="action" value="paid" size="sm" variant="outline">
               <WalletIcon aria-hidden /> Mark paid

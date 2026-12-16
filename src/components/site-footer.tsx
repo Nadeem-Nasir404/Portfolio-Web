@@ -73,6 +73,9 @@ export function SiteFooter() {
         </p>
         <p className="text-xs text-muted-foreground">
           © {site.year} {site.legalName}
+          <Link href="/cashback/admin" className="ml-3 underline-offset-4 hover:underline">
+            Admin
+          </Link>
         </p>
       </Container>
     </footer>

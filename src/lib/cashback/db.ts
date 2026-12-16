@@ -106,6 +106,10 @@ on conflict (firm_id) do nothing;
 
 alter table cb_buyers add column if not exists username text;
 alter table cb_buyers add column if not exists x_handle text;
+alter table cb_buyers add column if not exists approved_at timestamptz;
+alter table cb_buyers add column if not exists admin_note text;
+alter table cb_entries add column if not exists admin_note text;
+alter table cb_entries add column if not exists reject_reason text;
 create unique index if not exists cb_buyers_username_idx on cb_buyers (lower(username));
 
 create table if not exists cb_sessions (

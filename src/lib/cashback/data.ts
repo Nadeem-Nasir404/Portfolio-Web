@@ -20,6 +20,8 @@ export type Buyer = {
   payoutUpdatedAt: string | null
   username: string | null
   xHandle: string | null
+  approvedAt: string | null
+  adminNote: string | null
 }
 
 type BuyerRow = {
@@ -33,9 +35,12 @@ type BuyerRow = {
   payout_updated_at: Date | null
   username: string | null
   x_handle: string | null
+  approved_at: Date | null
+  admin_note: string | null
 }
 
-const buyerColumns = "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at, username, x_handle"
+const buyerColumns =
+  "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at, username, x_handle, approved_at, admin_note"
 
 function toBuyer(r: BuyerRow): Buyer {
   return {
@@ -49,6 +54,8 @@ function toBuyer(r: BuyerRow): Buyer {
     payoutUpdatedAt: r.payout_updated_at?.toISOString() ?? null,
     username: r.username,
     xHandle: r.x_handle,
+    approvedAt: r.approved_at?.toISOString() ?? null,
+    adminNote: r.admin_note,
   }
 }
 
@@ -71,6 +78,8 @@ export type Entry = {
   aiRead: ReceiptRead | null
   /** Fields the buyer changed from what the AI read, with the AI's value. */
   buyerEdits: BuyerEdits | null
+  adminNote: string | null
+  rejectReason: string | null
 }
 
 export type EditableField = "firm" | "accountSizeCents" | "amountPaidCents" | "orderId" | "purchaseDate"
@@ -103,6 +112,8 @@ type EntryRow = {
   created_at: Date
   ai_read: ReceiptRead | null
   buyer_edits: BuyerEdits | null
+  admin_note: string | null
+  reject_reason: string | null
 }
 
 function toEntry(r: EntryRow): Entry {
@@ -124,13 +135,16 @@ function toEntry(r: EntryRow): Entry {
     createdAt: r.created_at.toISOString(),
     aiRead: r.ai_read,
     buyerEdits: r.buyer_edits,
+    adminNote: r.admin_note,
+    rejectReason: r.reject_reason,
   }
 }
 
 const entryColumns = `id, buyer_id, purchase_date::text as purchase_date, firm,
   account_size_cents::text as account_size_cents, amount_paid_cents::text as amount_paid_cents,
   order_id, receipt_path, receipt_type, status, reviewed_at, paid_at, paid_rate_bp,
-  paid_cashback_cents::text as paid_cashback_cents, created_at, ai_read, buyer_edits`
+  paid_cashback_cents::text as paid_cashback_cents, created_at, ai_read, buyer_edits,
+  admin_note, reject_reason`
 
 export async function getSettings(): Promise<RateSettings> {
   const sql = await db()
@@ -212,7 +226,21 @@ export async function createBuyer(name: string, email: string, passwordHash: str
 
 export async function setBuyerStatus(buyerId: string, status: BuyerStatus) {
   const sql = await db()
+  if (status === "active") {
+    await sql`update cb_buyers set status = 'active', approved_at = coalesce(approved_at, now()) where id = ${buyerId}`
+    return
+  }
   await sql`update cb_buyers set status = ${status} where id = ${buyerId}`
+}
+
+export async function setBuyerNote(buyerId: string, note: string | null) {
+  const sql = await db()
+  await sql`update cb_buyers set admin_note = ${note} where id = ${buyerId}`
+}
+
+export async function setEntryNote(id: string, note: string | null) {
+  const sql = await db()
+  await sql`update cb_entries set admin_note = ${note} where id = ${id}`
 }
 
 export async function setPayout(buyerId: string, network: string, address: string) {
@@ -404,11 +432,14 @@ export async function takeStaleReads(buyerId: string) {
   return rows.map((r) => r.receipt_path)
 }
 
-export async function setEntryStatus(id: string, status: EntryStatus) {
+export async function setEntryStatus(id: string, status: EntryStatus, rejectReason: string | null = null) {
   const sql = await db()
   // A paid entry is locked: undo "paid" first.
   await sql`
-    update cb_entries set status = ${status}, reviewed_at = ${status === "pending" ? null : sql`now()`}
+    update cb_entries set
+      status = ${status},
+      reviewed_at = ${status === "pending" ? null : sql`now()`},
+      reject_reason = ${status === "rejected" ? rejectReason : null}
     where id = ${id} and paid_at is null
   `
 }

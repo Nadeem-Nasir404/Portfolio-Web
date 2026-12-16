@@ -14,7 +14,9 @@ import {
   lockPaidEntries,
   missingDetails,
   orderExistsExcept,
+  setBuyerNote,
   setBuyerStatus,
+  setEntryNote,
   setEntryPaid,
   setEntryStatus,
   setResetToken,
@@ -52,6 +54,26 @@ const entryAction = z.object({
   action: z.enum(["approve", "reject", "pending", "paid", "unpaid", "delete"]),
 })
 
+export async function bulkEntryAction(formData: FormData) {
+  await requireAdmin()
+  const action = z.enum(["approve", "reject", "paid"]).parse(formData.get("action"))
+  const reason = z.string().trim().max(500).safeParse(formData.get("reason") ?? "")
+  const ids = formData.getAll("id").map(String).filter((id) => uuid.safeParse(id).success)
+  await lockPaidEntries()
+  for (const id of ids) {
+    if (action === "approve") {
+      const entry = await getEntry(id)
+      if (!entry || missingDetails(entry).length) continue
+      await setEntryStatus(id, "approved")
+    } else if (action === "reject") {
+      await setEntryStatus(id, "rejected", reason.success && reason.data ? reason.data : null)
+    } else {
+      await setEntryPaid(id, true)
+    }
+  }
+  refresh()
+}
+
 export async function updateEntryAction(formData: FormData) {
   await requireAdmin()
   const parsed = entryAction.parse({
@@ -67,9 +89,11 @@ export async function updateEntryAction(formData: FormData) {
       await setEntryStatus(parsed.id, "approved")
       break
     }
-    case "reject":
-      await setEntryStatus(parsed.id, "rejected")
+    case "reject": {
+      const reason = z.string().trim().max(500).safeParse(formData.get("reason") ?? "")
+      await setEntryStatus(parsed.id, "rejected", reason.success && reason.data ? reason.data : null)
       break
+    }
     case "pending":
       await setEntryStatus(parsed.id, "pending")
       break
@@ -162,6 +186,26 @@ export async function resetLinkAction(_prev: FormState, formData: FormData): Pro
     token,
     at: Date.now(),
   }
+}
+
+const noteText = z.string().trim().max(2000)
+
+export async function saveEntryNoteAction(formData: FormData) {
+  await requireAdmin()
+  const id = uuid.safeParse(formData.get("id"))
+  const note = noteText.safeParse(formData.get("note") ?? "")
+  if (!id.success || !note.success) return
+  await setEntryNote(id.data, note.data || null)
+  refresh()
+}
+
+export async function saveBuyerNoteAction(formData: FormData) {
+  await requireAdmin()
+  const id = uuid.safeParse(formData.get("id"))
+  const note = noteText.safeParse(formData.get("note") ?? "")
+  if (!id.success || !note.success) return
+  await setBuyerNote(id.data, note.data || null)
+  refresh()
 }
 
 export async function updateSettingsAction(_prev: FormState, formData: FormData): Promise<FormState> {

@@ -4,9 +4,11 @@ import { Suspense } from "react"
 
 import { buyerLoginAction } from "@/lib/cashback/buyer-actions"
 import { currentBuyer } from "@/lib/cashback/data"
+import { resetEmailEnabled } from "@/lib/cashback/email"
 
 import { AuthForm } from "../_components/auth-form"
 import { AuthShell, AuthSkeleton } from "../_components/auth-shell"
+import { ForgotPassword } from "../_components/forgot-password"
 
 export default function LoginPage() {
   return (
@@ -29,7 +31,7 @@ async function Login() {
           <Link href="/cashback/signup" className="text-primary underline underline-offset-4">
             Create an account
           </Link>
-          . Forgot your password? Message Nad for a reset link.
+          .
         </>
       }
     >
@@ -41,6 +43,11 @@ async function Login() {
           { name: "password", label: "Password", type: "password", autoComplete: "current-password" },
         ]}
       />
+      {resetEmailEnabled() ? (
+        <ForgotPassword />
+      ) : (
+        <p className="text-sm text-muted-foreground">Forgot your password? Message Nad for a reset link.</p>
+      )}
     </AuthShell>
   )
 }

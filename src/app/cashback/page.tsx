@@ -1,17 +1,20 @@
-import { CheckIcon, ClockIcon, LogOutIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
-import { redirect } from "next/navigation"
+import { ClockIcon, LogOutIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
 import { Suspense } from "react"
 
 import { Container } from "@/components/container"
 import { FirmLogo } from "@/components/firm-logo"
 import { firms, liveOffer } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
-import { buyerLedger, currentBuyer } from "@/lib/cashback/data"
+import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
 import { formatDate, formatRate } from "@/lib/cashback/format"
 import { firmKey, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
 import { cn } from "@/lib/utils"
 
+import { CashbackCelebrate } from "./_components/celebrate"
+import { StatusTracker } from "./_components/tracker"
+import { accountTimeline } from "@/lib/cashback/timeline"
+import { CashbackExplainer } from "./explainer"
 import { CountUp, FadeIn } from "./_components/motion"
 import { PurchasesList } from "./purchases-list"
 import { AddPurchase } from "./add-purchase"
@@ -31,15 +34,13 @@ export default function BuyerPage() {
 
 async function BuyerView() {
   const buyer = await currentBuyer()
-  if (!buyer) redirect("/cashback/login")
-  if (buyer.status !== "active") return <AwaitingApproval name={buyer.name} />
+  if (!buyer) return <CashbackExplainer settings={await getSettings()} />
+  if (buyer.status !== "active") return <AwaitingApproval buyer={buyer} />
 
   const { entries, summary, paidCents, settings } = await buyerLedger(buyer.id)
   const owed = summary.cashbackDueCents - paidCents
   const inReview = entries.filter((e) => e.status === "pending")
   const inReviewCents = inReview.reduce((sum, e) => sum + e.amountPaidCents, 0)
-  const firstName = buyer.username ?? buyer.name.split(/\s+/)[0]
-
   return (
     <div className="flex flex-col gap-6">
       <FadeIn>
@@ -48,7 +49,14 @@ async function BuyerView() {
             <EditProfile name={buyer.name} email={buyer.email} username={buyer.username} xHandle={buyer.xHandle} />
             <SignOut />
           </div>
-          <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">Hey {firstName}</h1>
+          <CashbackCelebrate
+            events={[
+              { id: `account-${buyer.id}` },
+              ...entries.filter((e) => e.status === "approved").map((e) => ({ id: `approved-${e.id}` })),
+              ...entries.filter((e) => e.paidAt).map((e) => ({ id: `paid-${e.id}` })),
+            ]}
+          />
+          <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">Cashback earned</h1>
           <p className="max-w-xl text-muted-foreground text-pretty">
             Add each purchase made with code NADXBT or through my link. It counts once Nad approves it.
           </p>
@@ -63,17 +71,17 @@ async function BuyerView() {
           <div className="relative flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card p-5 backdrop-blur-xl sm:p-6 dark:bg-card/95">
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
-                <p className="text-sm text-muted-foreground">Owed to you</p>
+                <p className="text-sm text-muted-foreground">Approved so far</p>
                 <CountUp
-                  cents={owed}
+                  cents={summary.cashbackDueCents}
                   className="font-serif text-5xl tracking-tight text-primary md:text-6xl dark:drop-shadow-[0_0_24px_var(--primary)]"
                 />
               </div>
             </div>
             <dl className="relative grid grid-cols-3 gap-2 sm:gap-3">
               <MiniStat icon={<ClockIcon />} label="Pending" cents={inReviewCents} />
-              <MiniStat icon={<ReceiptTextIcon />} label="Earned" cents={summary.cashbackDueCents} />
-              <MiniStat icon={<WalletIcon />} label="Paid out" cents={paidCents} />
+              <MiniStat icon={<ReceiptTextIcon />} label="Still owed" cents={owed} />
+              <MiniStat icon={<WalletIcon />} label="Paid" cents={paidCents} />
             </dl>
             {inReview.length > 0 ? (
               <p className="-mt-3 text-xs text-muted-foreground">
@@ -126,6 +134,9 @@ async function BuyerView() {
               rateBp: e.rateBp,
               cashbackCents: e.cashbackCents,
               paidAt: e.paidAt,
+              createdAt: e.createdAt,
+              reviewedAt: e.reviewedAt,
+              rejectReason: e.rejectReason,
             }))}
           />
         </section>
@@ -242,7 +253,7 @@ function SignOut() {
     <form action={buyerLogoutAction}>
       <button
         type="submit"
-        className="flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <LogOutIcon className="size-3.5" aria-hidden /> Sign out
       </button>
@@ -250,17 +261,12 @@ function SignOut() {
   )
 }
 
-function AwaitingApproval({ name }: { name: string }) {
-  const steps = [
-    { label: "Account created", done: true },
-    { label: "Nad approves it", done: false, active: true },
-    { label: "Start adding receipts", done: false },
-  ]
+function AwaitingApproval({ buyer }: { buyer: { name: string; status: "pending" | "active" | "disabled"; createdAt: string; approvedAt: string | null } }) {
   return (
     <FadeIn className="flex flex-col gap-6 pt-10 md:pt-14">
       <div className="flex items-center justify-between gap-3">
         <p className="truncate font-mono text-xs font-medium text-primary">
-          Private · {name}
+          Private · {buyer.name}
         </p>
         <SignOut />
       </div>
@@ -268,32 +274,10 @@ function AwaitingApproval({ name }: { name: string }) {
         You&apos;re almost in
       </h1>
       <div className="surface flex flex-col gap-5 rounded-3xl p-5 sm:p-6">
-        <ol className="flex flex-col gap-4">
-          {steps.map((s) => (
-            <li key={s.label} className="flex items-center gap-3">
-              <span
-                className={cn(
-                  "relative flex size-8 shrink-0 items-center justify-center rounded-full border",
-                  s.done && "border-primary bg-primary text-primary-foreground",
-                  s.active && "border-primary text-primary",
-                  !s.done && !s.active && "text-muted-foreground",
-                )}
-              >
-                {s.done ? <CheckIcon className="size-4" /> : null}
-                {s.active ? (
-                  <>
-                    <span className="absolute inset-0 animate-ping rounded-full border border-primary/60 motion-reduce:hidden" />
-                    <ClockIcon className="size-4" />
-                  </>
-                ) : null}
-              </span>
-              <span className={cn("font-medium", !s.done && !s.active && "text-muted-foreground")}>{s.label}</span>
-            </li>
-          ))}
-        </ol>
+        <StatusTracker steps={accountTimeline(buyer)} />
         <p className="text-sm text-muted-foreground text-pretty">
-          Nad checks new accounts by hand. Once yours is approved, come back and sign in with the same email to add
-          receipts and track your cashback.
+          Nad checks new accounts by hand. Sign in with this email any time to see when it is approved. Nothing is emailed.
+          After approval you can add receipts and follow each one here.
         </p>
       </div>
     </FadeIn>
