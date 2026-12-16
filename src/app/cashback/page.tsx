@@ -60,13 +60,13 @@ async function BuyerView() {
           aria-label="Your totals"
           className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/35 via-primary/10 to-transparent p-px shadow-[0_30px_80px_-45px] shadow-primary/60"
         >
-          <div className="relative flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-5 backdrop-blur-xl sm:p-6">
+          <div className="relative flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card p-5 backdrop-blur-xl sm:p-6 dark:bg-card/95">
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
                 <p className="text-sm text-muted-foreground">Owed to you</p>
                 <CountUp
                   cents={owed}
-                  className="font-serif text-5xl tracking-tight text-primary drop-shadow-[0_0_24px_var(--primary)] md:text-6xl"
+                  className="font-serif text-5xl tracking-tight text-primary md:text-6xl dark:drop-shadow-[0_0_24px_var(--primary)]"
                 />
               </div>
             </div>

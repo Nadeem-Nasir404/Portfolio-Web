@@ -11,7 +11,7 @@ const noop = () => () => {}
 /** Colours and strength per theme: cyan on navy, deeper blue on white. */
 const looks = {
   dark: { dots: ["#5ad7ff", "#6fb6ff", "#9fb3ff"], link: "#5ad7ff", linkOpacity: 0.13, hover: 0.35, min: 0.15, max: 0.55 },
-  light: { dots: ["#0a6c99", "#2b5fb3", "#4d55b8"], link: "#0a6c99", linkOpacity: 0.16, hover: 0.4, min: 0.2, max: 0.5 },
+  light: { dots: ["#c5d3de", "#d5dee6", "#e4ebf0"], link: "#b7c6d2", linkOpacity: 0.06, hover: 0.12, min: 0.08, max: 0.2 },
 }
 
 /** Fixed particle network behind the whole site. Off for reduced motion. */
@@ -49,12 +49,15 @@ function Field({ theme }: { theme: keyof typeof looks }) {
       fpsLimit: 50,
       detectRetina: true,
       particles: {
-        number: { value: small ? 26 : 62, density: { enable: true, width: 1000, height: 1000 } },
+        number: {
+          value: theme === "light" ? (small ? 10 : 22) : small ? 26 : 62,
+          density: { enable: true, width: theme === "light" ? 1400 : 1000, height: theme === "light" ? 1400 : 1000 },
+        },
         color: { value: look.dots },
         links: { enable: true, color: look.link, opacity: look.linkOpacity, distance: 150, width: 1 },
         move: { enable: true, speed: 0.35, outModes: { default: "out" as const } },
         opacity: { value: { min: look.min, max: look.max } },
-        size: { value: { min: 0.8, max: 2 } },
+        size: { value: theme === "light" ? { min: 0.5, max: 1.2 } : { min: 0.8, max: 2 } },
       },
       interactivity: {
         detectsOn: "window" as const,
@@ -67,7 +70,14 @@ function Field({ theme }: { theme: keyof typeof looks }) {
   if (!loaded) return null
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+    <div
+      aria-hidden
+      className={
+        theme === "light"
+          ? "pointer-events-none fixed inset-0 -z-10 opacity-60 [mask-image:radial-gradient(ellipse_at_center,transparent_0%,transparent_42%,black_80%)]"
+          : "pointer-events-none fixed inset-0 -z-10"
+      }
+    >
       <Particles id={`bg-particles-${theme}`} options={options} className="size-full" />
     </div>
   )

@@ -41,7 +41,7 @@ export function MobileCta() {
     <div
       data-mobile-cta
       aria-hidden={!visible}
-      className={`fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md transition-transform duration-300 md:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-40 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md transition-transform duration-300 md:hidden dark:bg-background/90 ${
         visible ? "translate-y-0" : "pointer-events-none translate-y-full"
       }`}
     >

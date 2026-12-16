@@ -52,9 +52,9 @@
 :root {
   /* Light theme uses the same hues as dark (cyan primary, blue, mint),
      darkened for contrast on white, so both themes read as one brand. */
-  --background: oklch(0.985 0.005 255);
+  --background: oklch(0.978 0.006 250);
   --foreground: oklch(0.2 0.035 265);
-  --card: oklch(1 0 0 / 0.8);
+  --card: oklch(0.995 0.003 255);
   --card-foreground: oklch(0.2 0.035 265);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.035 265);
@@ -86,8 +86,8 @@
   --sidebar-ring: oklch(0.5 0.14 232);
 
   /* Surfaces: cards and boxes. Same recipe in both themes, tuned values. */
-  --surface-top: oklch(1 0 0 / 0.92);
-  --surface-bottom: oklch(0.985 0.006 265 / 0.85);
+  --surface-top: oklch(0.997 0.002 255 / 0.98);
+  --surface-bottom: oklch(0.978 0.006 250 / 0.98);
   --surface-edge-top: oklch(0.3 0.04 265 / 16%);
   --surface-edge-bottom: oklch(0.3 0.04 265 / 9%);
   --surface-highlight: oklch(1 0 0 / 100%);
@@ -414,27 +414,41 @@
   }
 }
 
-/* Light theme backdrop: white alone read as flat, so it gets a dot grid that
-   drifts slowly. Its own layer, moved with transform so it stays cheap. */
+/* Light theme: a calm off-white with a soft top wash. Dots stay at the edges
+   only, faint enough that they never sit under type, cards, or forms. */
+html:not(.dark) body {
+  background-image: radial-gradient(1000px 420px at 50% -140px, oklch(0.94 0.02 230 / 0.55), transparent 68%);
+  background-attachment: fixed;
+}
 html:not(.dark) body::before {
   content: "";
   position: fixed;
-  inset: -48px 0 0 -48px;
+  inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image: radial-gradient(color-mix(in oklch, var(--primary) 26%, transparent) 1.2px, transparent 1.6px);
-  background-size: 24px 24px;
-  animation: dot-drift 12s linear infinite;
+  background-image: radial-gradient(oklch(0.62 0.02 250 / 0.45) 0.6px, transparent 1px);
+  background-size: 42px 42px;
+  opacity: 0.35;
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, transparent 0%, transparent 58%, #000 100%);
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, transparent 0%, transparent 58%, #000 100%);
 }
-@keyframes dot-drift {
-  to {
-    transform: translate3d(48px, 48px, 0);
-  }
+html:not(.dark) .lab-grid {
+  opacity: 0.28;
+  background-image:
+    linear-gradient(to right, oklch(0.55 0.02 250 / 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.55 0.02 250 / 0.16) 1px, transparent 1px);
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 0%, transparent 46%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse at center, transparent 0%, transparent 46%, #000 72%, transparent 100%);
 }
-@media (prefers-reduced-motion: reduce) {
-  html:not(.dark) body::before {
-    animation: none;
-  }
+html:not(.dark) .hero-plot {
+  opacity: 0.2;
+}
+html:not(.dark) header[data-site-chrome] > div,
+html:not(.dark) [data-mobile-cta] {
+  background-color: color-mix(in oklch, var(--background) 96%, white);
+}
+html:not(.dark) :where(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]) {
+  background-color: var(--background);
 }
 
 /* The signed-in admin dashboard is its own app shell. */

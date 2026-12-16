@@ -242,7 +242,7 @@ function Portrait() {
         <div aria-hidden className="absolute inset-[3%] rounded-full border border-dashed border-chart-2/25" />
         {floaters.map((chip) => (
           <span key={chip.label} className={`pointer-events-none absolute z-10 ${chip.spot}`}>
-            <span className="float-y flex flex-col items-center rounded-2xl border border-primary/40 bg-background/80 px-3.5 py-2 whitespace-nowrap backdrop-blur-md">
+            <span className="float-y flex flex-col items-center rounded-2xl border border-primary/40 bg-background px-3.5 py-2 whitespace-nowrap backdrop-blur-md dark:bg-background/80">
               <span className="font-mono text-[10px] text-muted-foreground">{chip.label}</span>
               <span className="font-mono text-sm font-semibold text-primary">{chip.value}</span>
             </span>
@@ -266,7 +266,7 @@ function Portrait() {
           </div>
         </div>
       </motion.div>
-      <figcaption className="relative z-10 mx-auto flex w-fit items-center justify-center gap-6 rounded-full border bg-background/85 px-4 py-1.5 text-sm backdrop-blur-md">
+      <figcaption className="relative z-10 mx-auto flex w-fit items-center justify-center gap-6 rounded-full border bg-background px-4 py-1.5 text-sm backdrop-blur-md dark:bg-background/85">
         <a
           href={links.x}
           rel="me noopener noreferrer"
@@ -291,7 +291,7 @@ function CandleField() {
       aria-hidden
       viewBox="0 0 800 170"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-60"
+      className="hero-plot pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-60"
     >
       <defs>
         <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1">

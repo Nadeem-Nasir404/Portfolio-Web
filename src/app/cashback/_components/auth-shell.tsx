@@ -70,7 +70,7 @@ export function AuthShell({
 
         <FadeIn delay={0.08} className="flex flex-col gap-4">
           <div className="relative rounded-3xl bg-gradient-to-b from-primary/40 via-primary/10 to-transparent p-px shadow-[0_30px_80px_-40px] shadow-primary/50">
-            <div className="rounded-[calc(1.5rem-1px)] bg-card/95 p-5 backdrop-blur-xl sm:p-6">{children}</div>
+            <div className="rounded-[calc(1.5rem-1px)] bg-card p-5 backdrop-blur-xl sm:p-6 dark:bg-card/95">{children}</div>
           </div>
           {footer ? <div className="text-center text-sm text-muted-foreground">{footer}</div> : null}
           {showPerks ? (

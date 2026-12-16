@@ -28,7 +28,7 @@ function TierRow({ tier }: { tier: Tier }) {
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{tier.summary}</p>
         <ul className="flex flex-col gap-3">
           {tier.firms.map((firm) => (
-            <li key={firm.id} className="flex flex-col gap-2 rounded-lg border bg-background/60 p-4">
+            <li key={firm.id} className="flex flex-col gap-2 rounded-lg border bg-background p-4 dark:bg-background/60">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-medium text-foreground">{firm.name}</p>
                 {firm.partner ? <Badge variant="outline">Partner</Badge> : null}
