@@ -3,7 +3,7 @@ import Link from "next/link"
 
 import { Container } from "@/components/container"
 import { DiscordIcon } from "@/components/discord-icon"
-import { disclaimer, links, nav, site } from "@/content/site"
+import { cashbackLink, disclaimer, links, nav, site } from "@/content/site"
 import { Separator } from "@/components/ui/separator"
 
 export function SiteFooter() {
@@ -29,11 +29,17 @@ export function SiteFooter() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-8 items-center text-sm text-foreground underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center text-sm text-foreground underline-offset-4 hover:underline"
               >
                 {item.label}
               </Link>
             ))}
+            <Link
+              href={cashbackLink.href}
+              className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {cashbackLink.label}
+            </Link>
           </nav>
           <div className="flex flex-col items-start">
             <p className="text-xs font-medium text-muted-foreground">
@@ -53,7 +59,7 @@ export function SiteFooter() {
               rel="noopener noreferrer"
               className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
             >
-              <DiscordIcon className="size-4 text-[#5865F2]" />
+              <DiscordIcon className="size-4 text-discord" />
               Discord
             </a>
             <p className="font-mono text-sm tracking-[0.14em]">

@@ -18,7 +18,7 @@ export function FirmLogo({
   return (
     <span
       className={cn(
-        "relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#10141c]",
+        "relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-logo-plate text-logo-foreground",
         className,
       )}
     >
@@ -31,7 +31,7 @@ export function FirmLogo({
           className="size-full object-contain p-1"
         />
       ) : (
-        <span className="font-mono text-sm font-semibold text-white">
+        <span className="font-mono text-sm font-semibold">
           {firmMonogram(firm.name)}
         </span>
       )}

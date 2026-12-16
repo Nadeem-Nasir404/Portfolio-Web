@@ -4,7 +4,7 @@ import { MotionConfig } from "framer-motion"
 import { ThemeProvider } from "next-themes"
 import type { ReactNode } from "react"
 
-import { ParticlesBg } from "@/components/fx/particles-bg"
+import { DeferredParticles } from "@/components/fx/particles-bg"
 import { ScrollProgress } from "@/components/fx/scroll-progress"
 import { SmoothScroll } from "@/components/fx/smooth-scroll"
 import { Toaster } from "@/components/ui/sonner"
@@ -21,7 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
     >
       <TooltipProvider>
         <MotionConfig reducedMotion="user">
-          <ParticlesBg />
+          <DeferredParticles />
           <ScrollProgress />
           <SmoothScroll />
           <div className="relative z-10 flex min-h-svh flex-col">{children}</div>

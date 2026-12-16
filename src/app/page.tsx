@@ -131,6 +131,7 @@ export default async function HomePage() {
         <Container>
           <Reveal>
             <div className="relative flex flex-col gap-6 overflow-hidden surface rounded-3xl px-6 py-10 md:px-12 md:py-14">
+              <div aria-hidden className="zone-glow pointer-events-none absolute inset-0" />
               <p className="text-xs font-medium text-primary">
                 Free to join
               </p>

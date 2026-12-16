@@ -17,7 +17,14 @@ export function SmoothScroll() {
       frame = requestAnimationFrame(raf)
     }
     frame = requestAnimationFrame(raf)
+    const sync = () => {
+      if (document.documentElement.hasAttribute("data-menu-open")) lenis.stop()
+      else lenis.start()
+    }
+    const observer = new MutationObserver(sync)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-menu-open"] })
     return () => {
+      observer.disconnect()
       cancelAnimationFrame(frame)
       lenis.destroy()
     }

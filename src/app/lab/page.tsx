@@ -42,7 +42,8 @@ export default function LabPage() {
           ))}
         </ul>
 
-        <div className="flex flex-col gap-4 surface rounded-3xl px-6 py-10 md:px-10">
+        <div className="relative flex flex-col gap-4 overflow-hidden surface rounded-3xl px-6 py-10 md:px-10">
+          <div aria-hidden className="zone-glow pointer-events-none absolute inset-0" />
           <h2 className="font-serif text-3xl tracking-tight md:text-4xl">
             Join {site.brand}
           </h2>

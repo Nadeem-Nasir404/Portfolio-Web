@@ -1,5 +1,6 @@
-/** Discord's blurple, so every join button reads as Discord at a glance. */
-export const discordButton = "bg-[#5865F2] font-semibold text-white hover:bg-[#4752C4] hover:text-white"
+/** Discord's blurple, from the theme tokens, so every join control reads as Discord. */
+export const discordButton =
+  "bg-discord font-semibold text-discord-foreground hover:bg-discord-hover hover:text-discord-foreground"
 
 export function DiscordIcon({ className }: { className?: string }) {
   return (

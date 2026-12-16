@@ -33,6 +33,7 @@ export function Hero() {
         aria-hidden
         className="lab-grid pointer-events-none absolute inset-0 opacity-30 mask-[radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
       />
+      <div aria-hidden className="zone-dots pointer-events-none absolute inset-0" />
       <CandleField />
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-8 sm:px-8 md:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] md:py-10">
         <motion.div
@@ -53,7 +54,7 @@ export function Hero() {
               </p>
             </div>
           </Item>
-          <Item>
+          <Item instant>
             <h1
               aria-labelledby="hero-greeting hero-name"
               className="font-serif text-[clamp(4rem,min(13vw,13.5vh),8rem)] leading-[0.98] tracking-tight"
@@ -112,12 +113,14 @@ export function Hero() {
   )
 }
 
-function Item({ children }: { children: React.ReactNode }) {
+function Item({ children, instant = false }: { children: React.ReactNode; instant?: boolean }) {
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 22, filter: "blur(6px)" },
-        show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } },
+        hidden: instant
+          ? { opacity: 1, y: 0, filter: "blur(0px)" }
+          : { opacity: 0, y: 22, filter: "blur(6px)" },
+        show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: instant ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] } },
       }}
     >
       {children}

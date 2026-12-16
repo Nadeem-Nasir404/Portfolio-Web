@@ -49,15 +49,17 @@ export const links = {
   hypernova: "https://x.com/HypernovaX",
 } as const
 
+/** Main funnel. Cashback stays public, but it is rendered last as its own pill. */
 export const nav = [
-  { href: "/about", label: "About" },
   { href: "/deals", label: "Deals" },
   { href: "/compare", label: "Compare" },
   { href: "/tier-list", label: "Tier list" },
-  { href: "/lab", label: "The Lab" },
+  { href: "/lab", label: "Lab" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
-  { href: "/cashback", label: "Cashback" },
 ] as const
+
+export const cashbackLink = { href: "/cashback", label: "Cashback" } as const
 
 export const stats = [
   { id: "years", value: site.yearsTrading, label: "Years trading" },
