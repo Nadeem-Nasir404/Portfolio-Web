@@ -12,6 +12,7 @@ import {
   TableIcon,
   XIcon,
 } from "lucide-react"
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion"
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 
 import { CopyCode } from "@/components/copy-code"
@@ -28,6 +29,7 @@ import {
   maxPicked,
   misses,
   parseView,
+  planStyles,
   pricePresets,
   planPrice,
   plans,
@@ -36,10 +38,11 @@ import {
   type Miss,
   type Mode,
   type Plan,
+  type PlanStyle,
   type View,
 } from "@/content/firm-plans"
 import { best, firmRules, rows, sizes, type Cell, type RowId } from "@/content/firm-rules"
-import { firms, liveOffer, site, type Firm } from "@/content/site"
+import { firms, liveOffer, type Firm } from "@/content/site"
 import { haptic } from "@/lib/haptic"
 import { cn } from "@/lib/utils"
 
@@ -95,6 +98,37 @@ const noSubscribe = () => () => {}
 
 const ring = "outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
+function ChipScroll({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [fade, setFade] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => setFade(el.scrollWidth - el.clientWidth - el.scrollLeft > 8)
+    update()
+    el.addEventListener("scroll", update, { passive: true })
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => {
+      el.removeEventListener("scroll", update)
+      observer.disconnect()
+    }
+  }, [children])
+  return (
+    <div className="relative">
+      <div
+        ref={ref}
+        role="group"
+        aria-label={label}
+        className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </div>
+      {fade ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-linear-to-l from-background to-transparent" /> : null}
+    </div>
+  )
+}
+
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
@@ -105,7 +139,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
         onClick()
       }}
       className={cn(
-        "flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm transition-colors",
+        "flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm transition-colors",
         ring,
         on
           ? "border-primary bg-primary text-primary-foreground"
@@ -196,6 +230,7 @@ export function CompareTable() {
   const [panel, setPanel] = useState<"filters" | "quiz" | null>(null)
   const [firmId, setFirmId] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [shared, setShared] = useState<string | null>(null)
   const [narrow, setNarrow] = useState(false)
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)")
@@ -222,15 +257,15 @@ export function CompareTable() {
 
   // Time-limited offers are decided in the browser: a prerender must not read today's date.
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false)
-  const priceOf = ({ plan, firm }: Option) =>
-    planPrice(plan, view.size, view.code, inBrowser ? liveOffer(firm) : null)
+  const offerOf = (firm: Firm) => (inBrowser ? liveOffer(firm) : null)
+  const priceOf = ({ plan, firm }: Option) => planPrice(plan, view.size, true, offerOf(firm))
+  const codeOf = ({ plan, firm }: Option) => codeFor(plan, offerOf(firm), firm.code)
 
   const priceFor = (o: Option) => priceOf(o)?.pay ?? null
-  const shown = options.filter(
-    (o) =>
-      matches(o.plan, view.filters, priceFor(o), view.max) &&
-      (!firmQuery.trim() || o.firm.name.toLowerCase().includes(firmQuery.trim().toLowerCase())),
-  )
+  const firmHit = (o: Option) => !firmQuery.trim() || o.firm.name.toLowerCase().includes(firmQuery.trim().toLowerCase())
+  const pool = options.filter((o) => firmHit(o) && matches(o.plan, view.filters, priceFor(o), view.max))
+  const styleCount = (id: PlanStyle) => pool.filter((o) => o.plan.style === id).length
+  const shown = view.styles.length ? pool.filter((o) => view.styles.includes(o.plan.style)) : pool
   // Unpublished values always go last.
   const rank = (o: Option) => {
     if (sort === "price") return priceOf(o)?.pay ?? Infinity
@@ -245,6 +280,10 @@ export function CompareTable() {
   })
 
   const picked = view.picked.flatMap((id) => options.find((o) => o.plan.id === id) ?? [])
+  const toggleStyle = (id: PlanStyle) => {
+    const next = view.styles.includes(id) ? view.styles.filter((s) => s !== id) : [...view.styles, id]
+    change({ styles: next })
+  }
   const toggleFilter = (id: FilterId, value: string) => {
     const now = view.filters[id] ?? []
     const next = now.includes(value) ? now.filter((v) => v !== value) : [...now, value]
@@ -262,17 +301,25 @@ export function CompareTable() {
       })),
     ),
     ...(view.max !== null ? [{ key: "max", label: `Up to ${usd(view.max)}`, remove: () => change({ max: null }) }] : []),
+    ...view.styles.map((id) => ({
+      key: `style-${id}`,
+      label: planStyles.find((s) => s.id === id)?.label ?? id,
+      remove: () => toggleStyle(id),
+    })),
   ]
   const activeFilters = chips.length
-  const clearAll = () => change({ filters: {}, max: null })
+  const clearAll = () => change({ filters: {}, styles: [], max: null })
   const missLabel = (id: Miss) =>
     id === "price"
       ? `price over ${usd(view.max ?? 0)}`
-      : `${filterDefs.find((d) => d.id === id)!.label}: ${(view.filters[id] ?? [])
-          .map((v) => filterDefs.find((d) => d.id === id)!.options.find(([o]) => o === v)?.[1] ?? v)
-          .join(" or ")}`
+      : id === "style"
+        ? `style: ${view.styles.map((s) => planStyles.find((x) => x.id === s)?.label ?? s).join(" or ")}`
+        : `${filterDefs.find((d) => d.id === id)!.label}: ${(view.filters[id] ?? [])
+            .map((v) => filterDefs.find((d) => d.id === id)!.options.find(([o]) => o === v)?.[1] ?? v)
+            .join(" or ")}`
   const drop = (id: Miss) => {
     if (id === "price") change({ max: null })
+    else if (id === "style") change({ styles: [] })
     else {
       const filters = { ...view.filters }
       delete filters[id]
@@ -282,7 +329,7 @@ export function CompareTable() {
   // Nothing fits everything: show what misses only one choice, or two if no plan gets that close.
   const near = (() => {
     if (shown.length) return null
-    const scored = options.map((o) => ({ o, m: misses(o.plan, view.filters, priceFor(o), view.max) }))
+    const scored = options.map((o) => ({ o, m: misses(o.plan, view.filters, priceFor(o), view.max, view.styles) }))
     const fewest = Math.min(...scored.map((x) => x.m.length))
     if (fewest > 2) return null
     const list = scored
@@ -291,15 +338,20 @@ export function CompareTable() {
     const drops = [...new Set(list.flatMap((x) => x.m))].map((id) => ({ id, count: list.filter((x) => x.m.includes(id)).length }))
     return { fewest, list: list.slice(0, 12), total: list.length, drops }
   })()
-  const copyLink = async () => {
+  const copyText = async (url: string, id: string) => {
     haptic()
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}${viewQuery(view)}`)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(url)
+      setShared(id)
+      setTimeout(() => setShared((cur) => (cur === id ? null : cur)), 2000)
     } catch {
-      // The address bar already holds the same link.
+      // The address bar already holds the same link when it is the current view.
     }
+  }
+  const copyLink = async () => {
+    await copyText(`${window.location.origin}${window.location.pathname}${viewQuery(view)}`, "page")
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
   const sizeLabel = sizes.find((s) => s.id === view.size)!.label
 
@@ -351,27 +403,61 @@ export function CompareTable() {
           </ul>
         ) : null}
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={view.code}
-          onClick={() => {
-            haptic(12)
-            change({ code: !view.code })
-          }}
-          className={cn("flex min-h-11 w-fit items-center gap-3 rounded-full text-left text-sm font-medium", ring)}
-        >
-          <span aria-hidden className={cn("flex h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors", view.code ? "bg-primary" : "bg-muted-foreground/30")}>
-            <span className={cn("size-5 rounded-full bg-background transition-transform", view.code && "translate-x-5")} />
-          </span>
-          Show prices with my discount (code {site.referralCode} or my link)
-        </button>
-        {view.code ? (
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            A tick marks a discount verified at checkout. The others are not checked at checkout yet, so look at the
-            total before paying.
-          </p>
-        ) : null}
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Prices include each firm&apos;s discount. The list price is struck through. A tick means that discount was checked at checkout.
+        </p>
+      </section>
+
+      <section aria-label="Quick presets" className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium">Start from</h2>
+        <div className="flex flex-wrap gap-2">
+          <Chip on={view.styles.length === 1 && view.styles[0] === "turbo" && sort === "price"} onClick={() => { setSort("price"); change({ styles: ["turbo"] }) }}>Cheapest Turbo</Chip>
+          <Chip on={view.styles.length === 1 && view.styles[0] === "classic" && sort === "price"} onClick={() => { setSort("price"); change({ styles: ["classic"] }) }}>Cheapest Classic</Chip>
+          <Chip on={view.styles.length === 1 && view.styles[0] === "nodaily"} onClick={() => change({ styles: ["nodaily"] })}>No daily limit</Chip>
+          <Chip on={view.styles.length === 1 && view.styles[0] === "instant"} onClick={() => change({ styles: ["instant"] })}>Skip evaluation</Chip>
+          <Chip on={view.filters.kyc?.length === 1 && view.filters.kyc[0] === "none"} onClick={() => change({ filters: { ...view.filters, kyc: ["none"] } })}>No KYC</Chip>
+        </div>
+      </section>
+
+      <section aria-label="Popular comparisons" className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium">Popular comparisons</h2>
+        <ChipScroll label="Popular comparisons">
+          {(
+            [
+              ["turbo", "Turbo plans compared"],
+              ["instant", "Instant plans compared"],
+              ["classic", "Classic plans compared"],
+              ["nodaily", "No daily limit plans"],
+            ] as const
+          ).map(([id, label]) => (
+            <span key={id} className="flex shrink-0 items-center gap-1">
+              <Chip on={view.mode === "table" && view.styles.length === 1 && view.styles[0] === id} onClick={() => change({ styles: [id], mode: "table" })}>
+                {label}
+              </Chip>
+              <button
+                type="button"
+                aria-label={`Copy link for ${label}`}
+                onClick={() => copyText(`${window.location.origin}/compare?view=table&style=${id}`, id)}
+                className={cn("grid size-11 shrink-0 place-items-center rounded-full border", ring)}
+              >
+                <LinkIcon aria-hidden className="size-4" />
+                <span className="sr-only">{shared === id ? "Link copied" : "Copy link"}</span>
+              </button>
+            </span>
+          ))}
+        </ChipScroll>
+      </section>
+
+      <section aria-label="Program style" className="flex flex-col gap-3">
+        <h2 className="font-serif text-2xl tracking-tight">Program style</h2>
+        <ChipScroll label="Program style">
+          {planStyles.map((s) => (
+            <Chip key={s.id} on={view.styles.includes(s.id)} onClick={() => toggleStyle(s.id)}>
+              {s.label}
+              <span className={cn("font-mono text-xs", view.styles.includes(s.id) ? "text-primary-foreground/80" : "text-muted-foreground")}>{styleCount(s.id)}</span>
+            </Chip>
+          ))}
+        </ChipScroll>
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -397,7 +483,17 @@ export function CompareTable() {
       </div>
 
       {view.mode === "side" ? (
-        <SideBySide picked={picked} view={view} priceOf={priceOf} remove={toggle} browse={() => change({ mode: "table" })} />
+        <SideBySide
+          picked={picked}
+          priceOf={priceOf}
+          codeOf={codeOf}
+          remove={toggle}
+          switchPlan={(fromId, toId) => {
+            if (fromId === toId || view.picked.includes(toId)) return
+            change({ picked: view.picked.map((id) => (id === fromId ? toId : id)) })
+          }}
+          browse={() => change({ mode: "table" })}
+        />
       ) : ranked.length === 0 ? (
         <div className="flex flex-col gap-4">
           <div className="surface flex flex-col items-start gap-3 rounded-3xl p-5 sm:p-6">
@@ -432,7 +528,7 @@ export function CompareTable() {
                       caption={planCaption(o.plan, true)}
                       sub={<span className="block text-xs font-normal text-muted-foreground">{planCaption(o.plan, true)}</span>}
                     />
-                    <Price price={priceOf(o)} />
+                    <Price price={priceOf(o)} code={codeOf(o)} />
                     <p className="text-xs text-chart-4">Misses: {m.map(missLabel).join("; ")}</p>
                   </div>
                   <PickButton on={view.picked.includes(o.plan.id)} label={`${o.firm.name} ${o.plan.name}`} onClick={() => toggle(o.plan.id)} />
@@ -442,9 +538,9 @@ export function CompareTable() {
           ) : null}
         </div>
       ) : view.mode === "grid" ? (
-        <Grid list={ranked} view={view} priceOf={priceOf} toggle={toggle} sort={sort} setSort={setSort} />
+        <Grid list={ranked} view={view} priceOf={priceOf} codeOf={codeOf} toggle={toggle} sort={sort} setSort={setSort} />
       ) : (
-        <Table list={ranked} view={view} priceOf={priceOf} toggle={toggle} sort={sort} setSort={setSort} />
+        <Table list={ranked} view={view} priceOf={priceOf} codeOf={codeOf} toggle={toggle} sort={sort} setSort={setSort} />
       )}
 
       {view.mode !== "side" && picked.length > 1 ? (
@@ -511,7 +607,7 @@ export function CompareTable() {
         open={panel === "quiz"}
         onClose={() => setPanel(null)}
         onApply={(v) => {
-          change({ size: v.size, max: v.max, filters: v.filters, mode: view.mode === "side" ? "table" : view.mode })
+          change({ size: v.size, max: v.max, filters: v.filters, styles: v.styles, mode: view.mode === "side" ? "table" : view.mode })
           setPanel(null)
         }}
       />
@@ -526,6 +622,7 @@ type ListProps = {
   list: Option[]
   view: View
   priceOf: PriceOf
+  codeOf: (o: Option) => string | null
   toggle: (id: string) => void
   sort: SortId
   setSort: (id: SortId) => void
@@ -533,16 +630,24 @@ type ListProps = {
 
 const sortable: { id: SortId; label: string }[] = [{ id: "price", label: "Price" }, ...stats]
 
-function Price({ price, big }: { price: ReturnType<typeof planPrice>; big?: boolean }) {
+function Price({ price, code, big, align = "start" }: { price: ReturnType<typeof planPrice>; code?: string | null; big?: boolean; align?: "start" | "end" }) {
   if (!price) return <span className="text-muted-foreground">Not published</span>
+  const saved = Math.round((price.list - price.pay) * 100) / 100
   return (
     <span className="block">
       <span className={cn("block tabular-nums", big ? "font-serif text-4xl tracking-tight" : "font-semibold")}>{usd(price.pay)}</span>
       {price.off ? (
-        <span className="block text-xs font-normal text-muted-foreground">
-          <s>{usd(price.list)}</s> <span className="text-primary">{price.off}% off</span>
-          {price.verified ? <CheckIcon aria-label="verified at checkout" className="ml-1 inline size-3 text-primary" /> : null}
-          {price.note ? <span className="block">{price.note}</span> : null}
+        <span className={cn("mt-1 flex flex-col gap-1 text-xs font-normal text-muted-foreground", align === "end" ? "items-end" : "items-start")}>
+          <span>
+            <s>{usd(price.list)}</s> <span className="text-primary">{price.off}% off</span>
+            {price.verified ? <CheckIcon aria-label="verified at checkout" className="ml-1 inline size-3 text-primary" /> : null}
+          </span>
+          {code && saved > 0 ? (
+            <span className="w-fit rounded-full bg-primary/15 px-2 py-0.5 font-medium text-primary">
+              Save {usd(saved)} with {code}
+            </span>
+          ) : null}
+          {price.note ? <span>{price.note}</span> : null}
         </span>
       ) : null}
     </span>
@@ -567,7 +672,7 @@ function PickButton({ on, label, onClick }: { on: boolean; label: string; onClic
   )
 }
 
-function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
+function Table({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps) {
   return (
     <WideScroll watch={list.length}>
       <table className="w-full min-w-[46rem] table-fixed border-collapse text-sm tabular-nums">
@@ -602,7 +707,7 @@ function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
         </thead>
         <tbody>
           {list.map((o) => (
-            <tr key={o.plan.id} className="border-t transition-colors hover:bg-primary/5">
+            <tr key={o.plan.id} className="border-t transition-colors hover:bg-primary/5 motion-safe:animate-[compare-row_0.28s_ease-out]">
               <th scope="row" className="sticky left-0 z-10 bg-background px-3 sm:px-4 py-3 text-left align-middle">
                 <FirmButton
                   firm={o.firm}
@@ -616,7 +721,7 @@ function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
                 />
               </th>
               <td className="px-2 py-3 text-right align-middle">
-                <Price price={priceOf(o)} />
+                <Price price={priceOf(o)} code={codeOf(o)} align="end" />
               </td>
               {stats.map((s) => (
                 <td key={s.id} className="px-2 py-3 text-right align-middle">
@@ -638,7 +743,8 @@ function Table({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
 /** A phone would scroll through all 36 cards, so show the first dozen. */
 const gridFirst = 12
 
-function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
+function Grid({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps) {
+  const reduce = useReducedMotion()
   const [all, setAll] = useState(false)
   const shown = all ? list : list.slice(0, gridFirst)
   return (
@@ -657,9 +763,17 @@ function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
           ))}
         </select>
       </label>
+      <LayoutGroup>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((o) => (
-          <li key={o.plan.id} className="surface surface-hover flex flex-col gap-4 rounded-3xl p-5">
+          <motion.li
+            key={o.plan.id}
+            layout={reduce ? false : true}
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.25 }}
+            className="surface surface-hover flex flex-col gap-4 rounded-3xl p-5"
+          >
             <div className="flex items-start gap-3">
               <h2 className="min-w-0 flex-1">
                 <FirmButton
@@ -674,7 +788,7 @@ function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
               </h2>
               <PickButton on={view.picked.includes(o.plan.id)} label={`${o.firm.name} ${o.plan.name}`} onClick={() => toggle(o.plan.id)} />
             </div>
-            <Price price={priceOf(o)} big />
+            <Price price={priceOf(o)} code={codeOf(o)} big />
             <dl className="grid grid-cols-2 gap-2">
               {stats.map((s) => (
                 <div key={s.id} className="surface-inset rounded-xl p-3">
@@ -691,9 +805,10 @@ function Grid({ list, view, priceOf, toggle, sort, setSort }: ListProps) {
             <div className="mt-auto">
               <Start firm={o.firm} plan={o.plan} />
             </div>
-          </li>
+          </motion.li>
         ))}
       </ul>
+      </LayoutGroup>
       {list.length > gridFirst && !all ? (
         <Button variant="outline" size="lg" className="min-h-12 self-center" onClick={() => setAll(true)}>
           Show all {list.length} plans
@@ -742,15 +857,17 @@ const firmRows = rows.filter((r) => !["price", "code", "target", "daily", "drawd
 
 function SideBySide({
   picked,
-  view,
   priceOf,
+  codeOf,
   remove,
+  switchPlan,
   browse,
 }: {
   picked: Option[]
-  view: View
   priceOf: PriceOf
+  codeOf: (o: Option) => string | null
   remove: (id: string) => void
+  switchPlan: (fromId: string, toId: string) => void
   browse: () => void
 }) {
   const [onlyDiff, setOnlyDiff] = useState(false)
@@ -806,6 +923,31 @@ function SideBySide({
                   <span className="block text-xs font-normal text-muted-foreground">
                     {plan.name} · {plan.type}
                   </span>
+                  <span className="mt-2 flex flex-wrap gap-1">
+                    {options
+                      .filter((s) => s.firm.id === firm.id)
+                      .map((sib) => {
+                        const siblings = options.filter((s) => s.firm.id === firm.id && s.plan.style === sib.plan.style)
+                        const style = planStyles.find((s) => s.id === sib.plan.style)?.label ?? sib.plan.name
+                        const label = siblings.length > 1 ? sib.plan.name : style
+                        const on = sib.plan.id === plan.id
+                        return (
+                          <button
+                            key={sib.plan.id}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => switchPlan(plan.id, sib.plan.id)}
+                            className={cn(
+                              "min-h-11 rounded-full border px-3 text-xs",
+                              ring,
+                              on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/40",
+                            )}
+                          >
+                            {label}
+                          </button>
+                        )
+                      })}
+                  </span>
                 </th>
               ))}
             </tr>
@@ -819,7 +961,7 @@ function SideBySide({
                 {picked.map((o) => (
                   <td key={o.plan.id} className={cell}>
                     <span className={cn("inline-block", cheapest !== null && priceOf(o)?.pay === cheapest && win)}>
-                      <Price price={priceOf(o)} />
+                      <Price price={priceOf(o)} code={codeOf(o)} />
                     </span>
                   </td>
                 ))}
@@ -845,7 +987,7 @@ function SideBySide({
                 </tr>
               )
             })}
-            {view.code && differs(code.map((c) => c?.text)) ? (
+            {differs(code.map((c) => c?.text)) ? (
               <FirmRow label="Discount" picked={picked} cells={code} cell={cell} head={head} />
             ) : null}
             {firmRows.map((row) => {

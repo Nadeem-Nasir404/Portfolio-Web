@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react"
 
 import { Modal } from "@/components/modal"
 import { Button } from "@/components/ui/button"
-import { pricePresets, quizView, type View } from "@/content/firm-plans"
+import { planStyles, pricePresets, quizView, type PlanStyle, type View } from "@/content/firm-plans"
 import { sizes, type Size } from "@/content/firm-rules"
 import { haptic } from "@/lib/haptic"
 import { cn } from "@/lib/utils"
@@ -28,12 +28,15 @@ function Pick({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
-/** Four questions in one screen. Only the answers given become filters. */
+/** Six questions in one screen. Only the answers given become filters. */
 export function FindFirm({ open, onClose, onApply }: { open: boolean; onClose: () => void; onApply: (view: View) => void }) {
   const [budget, setBudget] = useState<number | null>(null)
   const [size, setSize] = useState<Size>("10k")
   const [noKyc, setNoKyc] = useState(false)
   const [payout, setPayout] = useState<"instant" | "24h" | null>(null)
+  const [styles, setStyles] = useState<PlanStyle[]>([])
+  const [drawdown, setDrawdown] = useState<"tight" | "medium" | "wide" | "nodaily" | null>(null)
+  const toggleStyle = (id: PlanStyle) => setStyles((cur) => (cur.includes(id) ? cur.filter((s) => s !== id) : [...cur, id]))
 
   return (
     <Modal open={open} onClose={onClose} title="Find my firm" variant="sheet">
@@ -41,7 +44,7 @@ export function FindFirm({ open, onClose, onApply }: { open: boolean; onClose: (
         className="flex flex-col gap-6 p-4 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault()
-          onApply(quizView({ budget, size, noKyc, payout }))
+          onApply(quizView({ budget, size, noKyc, payout, styles, drawdown }))
         }}
       >
         <fieldset className="flex flex-col gap-2">
@@ -59,6 +62,26 @@ export function FindFirm({ open, onClose, onApply }: { open: boolean; onClose: (
             {sizes.map((s) => (
               <Pick key={s.id} on={size === s.id} onClick={() => setSize(s.id)}>{s.label}</Pick>
             ))}
+          </div>
+        </fieldset>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">Program style</legend>
+          <div className="flex flex-wrap gap-2">
+            {planStyles.map((s) => (
+              <Pick key={s.id} on={styles.includes(s.id)} onClick={() => toggleStyle(s.id)}>
+                {s.label}
+              </Pick>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">Drawdown room</legend>
+          <div className="flex flex-wrap gap-2">
+            <Pick on={drawdown === null} onClick={() => setDrawdown(null)}>Any</Pick>
+            <Pick on={drawdown === "tight"} onClick={() => setDrawdown("tight")}>Tight</Pick>
+            <Pick on={drawdown === "medium"} onClick={() => setDrawdown("medium")}>Medium</Pick>
+            <Pick on={drawdown === "wide"} onClick={() => setDrawdown("wide")}>Wide</Pick>
+            <Pick on={drawdown === "nodaily"} onClick={() => setDrawdown("nodaily")}>No daily</Pick>
           </div>
         </fieldset>
         <fieldset className="flex flex-col gap-2">

@@ -241,6 +241,11 @@
   color: var(--primary-foreground);
 }
 
+@keyframes compare-row {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes marquee {
   from {
     transform: translate3d(0, 0, 0);

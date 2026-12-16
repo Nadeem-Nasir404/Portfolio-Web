@@ -9,11 +9,27 @@ export const plansCheckedOn = "15 December 2026"
 export type PlanType = "instant" | "1-step" | "2-step"
 type Prices = (number | null)[]
 
+/** The nine program styles. Name matches win; the rest follow the rule clusters. */
+export const planStyles = [
+  { id: "turbo", label: "Turbo" },
+  { id: "classic", label: "Classic" },
+  { id: "pro", label: "Pro" },
+  { id: "mid", label: "Mid DD" },
+  { id: "wider", label: "Wider room" },
+  { id: "nodaily", label: "No daily" },
+  { id: "instant", label: "Instant" },
+  { id: "2-step", label: "2-Step" },
+  { id: "other", label: "Other" },
+] as const
+
+export type PlanStyle = (typeof planStyles)[number]["id"]
+
 export type Plan = {
   id: string
   firm: string
   name: string
   type: PlanType
+  style: PlanStyle
   /** List price in USD per entry of `sizes`. null: not sold, or not published. */
   prices: Prices
   /** Profit target in percent. 0: no target. */
@@ -35,8 +51,40 @@ export type Plan = {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-")
 const unpublished: Prices = [null, null, null, null, null, null]
 
-function plan(firm: string, name: string, type: PlanType, rest: Omit<Plan, "id" | "firm" | "name" | "type">): Plan {
-  return { id: `${firm}-${slug(name)}`, firm, name, type, ...rest }
+/** A name that already says the style. 2-Step and Instant win when a name has two of these. */
+function styleFromName(name: string): PlanStyle | null {
+  const n = name.toLowerCase()
+  if (n.includes("2-step")) return "2-step"
+  if (n.includes("instant")) return "instant"
+  if (n.includes("turbo")) return "turbo"
+  if (n.includes("classic")) return "classic"
+  if (/\bpro\b/.test(n)) return "pro"
+  return null
+}
+
+/** Plans whose names do not say the style. Keyed by id. */
+const styleByRules: Record<string, PlanStyle> = {
+  "goat-goat": "other",
+  "vest-1-step": "nodaily",
+  "hypernova-tight-risk": "turbo",
+  "hypernova-low-risk": "classic",
+  "hypernova-medium-risk": "wider",
+  "myfundedperps-elite-3-daily": "mid",
+  "myfundedperps-elite-no-daily-limit": "nodaily",
+  "myfundedperps-select": "turbo",
+  "myfundedperps-direct": "instant",
+  "propr-1-step-max": "mid",
+  "iceberg-1-step-unlimited": "classic",
+  "iceberg-1-step-rwa": "pro",
+  "northbook-1-step-base": "turbo",
+  "northbook-1-step-prime": "wider",
+}
+
+function plan(firm: string, name: string, type: PlanType, rest: Omit<Plan, "id" | "firm" | "name" | "type" | "style">): Plan {
+  const id = `${firm}-${slug(name)}`
+  const style = styleFromName(name) ?? styleByRules[id]
+  if (!style) throw new Error(`No program style for ${id}`)
+  return { id, firm, name, type, style, ...rest }
 }
 
 /** Target, daily limit, drawdown. Most 1-step plans are balance-based and static. */
@@ -228,7 +276,7 @@ export type FilterId = (typeof filterDefs)[number]["id"]
 /** Several choices in one filter mean "any of these". Different filters all have to hold. */
 export type Filters = Partial<Record<FilterId, string[]>>
 /** What a plan fails on: one of the filters, or the price cap. */
-export type Miss = FilterId | "price"
+export type Miss = FilterId | "price" | "style"
 
 /** Price caps offered, in USD. */
 export const pricePresets = [50, 100, 250, 500, 1000]
@@ -260,39 +308,76 @@ function fits(p: Plan, id: FilterId, value: string) {
 }
 
 /** The filters (and the price cap) a plan fails. Empty means it fits everything. */
-export function misses(p: Plan, f: Filters, price: number | null = null, max: number | null = null): Miss[] {
+export function misses(
+  p: Plan,
+  f: Filters,
+  price: number | null = null,
+  max: number | null = null,
+  styles: readonly PlanStyle[] = [],
+): Miss[] {
   const out: Miss[] = []
   for (const def of filterDefs) {
     const chosen = f[def.id]
     if (chosen?.length && !chosen.some((v) => fits(p, def.id, v))) out.push(def.id)
   }
+  if (styles.length && !styles.includes(p.style)) out.push("style")
   if (max !== null && (price === null || price > max)) out.push("price")
   return out
 }
 
-export function matches(p: Plan, f: Filters, price: number | null = null, max: number | null = null) {
-  return misses(p, f, price, max).length === 0
+export function matches(
+  p: Plan,
+  f: Filters,
+  price: number | null = null,
+  max: number | null = null,
+  styles: readonly PlanStyle[] = [],
+) {
+  return misses(p, f, price, max, styles).length === 0
 }
 
 export type Mode = "table" | "grid" | "side"
-export type View = { mode: Mode; size: Size; code: boolean; filters: Filters; max: number | null; picked: string[] }
+export type View = {
+  mode: Mode
+  size: Size
+  code: boolean
+  filters: Filters
+  styles: PlanStyle[]
+  max: number | null
+  picked: string[]
+}
 
 export const maxPicked = 3
 export const defaultView: View = {
   mode: "table",
   size: "10k",
-  code: false,
+  code: true,
   filters: {},
+  styles: [],
   max: null,
   picked: [],
 }
 
+const drawdownStyle = {
+  tight: "turbo",
+  medium: "mid",
+  wide: "wider",
+  nodaily: "nodaily",
+} as const satisfies Record<string, PlanStyle>
+
 /** Turns the "Find my firm" answers into a view. Only what the buyer said becomes a filter. */
-export function quizView(a: { budget: number | null; size: Size; noKyc: boolean; payout: "instant" | "24h" | null }): View {
+export function quizView(a: {
+  budget: number | null
+  size: Size
+  noKyc: boolean
+  payout: "instant" | "24h" | null
+  styles?: PlanStyle[]
+  drawdown?: keyof typeof drawdownStyle | null
+}): View {
   const filters: Filters = {}
   if (a.noKyc) filters.kyc = ["none"]
   if (a.payout) filters.payout = [a.payout]
-  return { ...defaultView, size: a.size, max: a.budget, filters }
+  const styles = [...new Set([...(a.styles ?? []), ...(a.drawdown ? [drawdownStyle[a.drawdown]] : [])])]
+  return { ...defaultView, size: a.size, max: a.budget, filters, styles }
 }
 
 /** Reads a shared link. Anything unknown falls back to the default. */
@@ -306,22 +391,30 @@ export function parseView(search: string): View {
   const picked = [...new Set(q.get("plans")?.split(",") ?? [])]
     .filter((id) => plans.some((p) => p.id === id))
     .slice(0, maxPicked)
+  const styles = [...new Set((q.get("style")?.split(",") ?? []).filter((id): id is PlanStyle => planStyles.some((s) => s.id === id)))]
   const mode = q.get("view")
   const max = Number(q.get("max"))
   return {
     mode: mode === "grid" || mode === "side" ? mode : "table",
     size: sizes.find((s) => s.id === q.get("size"))?.id ?? defaultView.size,
-    code: q.get("code") === "1",
+    // Prices always include the discount. Old links that turned it off are ignored.
+    code: true,
     filters,
+    styles,
     max: pricePresets.includes(max) ? max : null,
     picked: picked.length ? picked : defaultView.picked,
   }
 }
 
+/** A shareable query. Defaults (table, 10K, discount on, no picks) stay out of the URL. */
 export function viewQuery(view: View) {
-  const q = new URLSearchParams({ view: view.mode, size: view.size, plans: view.picked.join(",") })
+  const q = new URLSearchParams()
+  if (view.mode !== defaultView.mode) q.set("view", view.mode)
+  if (view.size !== defaultView.size) q.set("size", view.size)
+  if (view.picked.length) q.set("plans", view.picked.join(","))
   for (const def of filterDefs) if (view.filters[def.id]?.length) q.set(def.id, view.filters[def.id]!.join(","))
+  if (view.styles.length) q.set("style", view.styles.join(","))
   if (view.max !== null) q.set("max", String(view.max))
-  if (view.code) q.set("code", "1")
-  return `?${q}`
+  const s = q.toString()
+  return s ? `?${s}` : ""
 }

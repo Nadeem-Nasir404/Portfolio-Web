@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { codeFor, defaultView, filterDefs, matches, misses, parseView, planPrice, plans, quizView, traits, viewQuery } from "./firm-plans.ts"
+import { codeFor, defaultView, filterDefs, matches, misses, parseView, planPrice, planStyles, plans, quizView, traits, viewQuery } from "./firm-plans.ts"
 import { firmRules } from "./firm-rules.ts"
 
 const get = (id: string) => plans.find((p) => p.id === id)!
@@ -74,9 +74,48 @@ test("a shared link round trips and junk falls back", () => {
     size: "200k" as const,
     code: true,
     filters: { type: ["instant", "1-step"], fees: ["low"] },
+    styles: ["turbo" as const, "instant" as const],
     max: 250,
     picked: ["o2-turbo-instant"],
   }
   assert.deepEqual(parseView(viewQuery(view)), view)
+  assert.equal(viewQuery({ ...defaultView, styles: ["turbo"], mode: "table" }), "?style=turbo")
   assert.deepEqual(parseView("?view=nope&size=5&plans=x&type=9&max=7"), defaultView)
+})
+
+test("every plan has one of the nine styles", () => {
+  const expectStyle: Record<string, string> = {
+    "o2-turbo-challenge": "turbo",
+    "o2-turbo-instant": "instant",
+    "goat-turbo": "turbo",
+    "goat-classic": "classic",
+    "goat-goat": "other",
+    "vanta-classic-3-daily": "classic",
+    "vanta-classic-5-daily": "classic",
+    "propr-classic-2-step": "2-step",
+    "propr-1-step-max": "mid",
+    "myfundedperps-direct": "instant",
+    "vest-1-step": "nodaily",
+    "northbook-1-step-prime": "wider",
+    "iceberg-1-step-rwa": "pro",
+  }
+  for (const [id, style] of Object.entries(expectStyle)) assert.equal(get(id).style, style, id)
+  const counts = Object.fromEntries(planStyles.map((s) => [s.id, plans.filter((p) => p.style === s.id).length]))
+  assert.equal(plans.length, 36)
+  assert.deepEqual(counts, {
+    turbo: 9,
+    classic: 9,
+    pro: 5,
+    mid: 2,
+    wider: 2,
+    nodaily: 2,
+    instant: 5,
+    "2-step": 1,
+    other: 1,
+  })
+})
+
+test("the quiz can ask for a style and a drawdown", () => {
+  const v = quizView({ budget: null, size: "10k", noKyc: false, payout: null, styles: ["classic"], drawdown: "tight" })
+  assert.deepEqual(v.styles, ["classic", "turbo"])
 })
