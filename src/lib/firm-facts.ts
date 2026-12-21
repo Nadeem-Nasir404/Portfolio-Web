@@ -1,4 +1,4 @@
-import { defaultFirmRates } from "@/lib/cashback/config"
+import type { FirmRate } from "@/lib/cashback/rates"
 import { plans, planPrice, traits, type Offer } from "@/content/firm-plans"
 import { checkedOn, firmRules, sizes, type Size } from "@/content/firm-rules"
 import { firms, type Firm } from "@/content/site"
@@ -7,10 +7,6 @@ export { checkedOn }
 
 export function rulesFor(id: string) {
   return firmRules.find((firm) => firm.id === id) ?? null
-}
-
-export function cashbackFor(id: string) {
-  return defaultFirmRates[id] ?? null
 }
 
 /** Lowest published price after the firm's own discount. Null when nothing is published. */
@@ -42,8 +38,7 @@ export function hasNoKyc(firmId: string) {
 }
 
 /** Price after the code, then the first-purchase cashback rate. No rate means code-only. */
-export function trueCost(pay: number, firmId: string) {
-  const rate = cashbackFor(firmId)
+export function trueCost(pay: number, rate: FirmRate | null | undefined) {
   if (!rate || rate.firstBp <= 0) return { pay, cashback: null as number | null, net: pay, rateBp: 0 }
   const cashback = Math.round((pay * rate.firstBp) / 100) / 100
   return { pay, cashback, net: Math.round((pay - cashback) * 100) / 100, rateBp: rate.firstBp }
@@ -91,4 +86,14 @@ export function splitLabel(firmId: string) {
 
 export function payoutLabel(firmId: string) {
   return rulesFor(firmId)?.cells.frequency?.short ?? rulesFor(firmId)?.cells.frequency?.text ?? null
+}
+
+/** "10% on every purchase", or "10% on the first purchase, then 5% after". Null when the firm pays nothing. */
+export function cashbackLine(rate: FirmRate | null | undefined) {
+  if (!rate || (rate.firstBp <= 0 && rate.repeatBp <= 0)) return null
+  const first = rate.firstBp / 100
+  const repeat = rate.repeatBp / 100
+  if (rate.firstBp === rate.repeatBp) return `${first}% on every purchase at this firm.`
+  if (rate.repeatBp <= 0) return `${first}% on the first purchase at this firm only.`
+  return `${first}% on the first purchase at this firm, then ${repeat}% after.`
 }

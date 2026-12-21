@@ -12,7 +12,8 @@ import { plans, planPrice, planStyles } from "@/content/firm-plans"
 import { approvedNote } from "@/content/firm-notes"
 import { checkedOn, rows, sizes } from "@/content/firm-rules"
 import { firms, links, liveOffer, site } from "@/content/site"
-import { cashbackFor, firmPairs, payoutLabel, rulesFor, splitLabel } from "@/lib/firm-facts"
+import { publicFirmRates } from "@/lib/cashback/public-rates"
+import { cashbackLine, firmPairs, payoutLabel, rulesFor, splitLabel } from "@/lib/firm-facts"
 import { createMetadata } from "@/lib/metadata"
 import { todayUTC } from "@/lib/today"
 import { cn } from "@/lib/utils"
@@ -42,7 +43,8 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
   const offer = liveOffer(firm, today)
   const rules = rulesFor(firm.id)
   const own = plans.filter((plan) => plan.firm === firm.id)
-  const rate = cashbackFor(firm.id)
+  const rates = await publicFirmRates()
+  const rateLine = cashbackLine(rates[firm.id])
   const note = approvedNote(firm.id)
   const others = firmPairs().filter((pair) => pair.a === firm.id || pair.b === firm.id)
   const code = firm.code ?? offer?.code ?? null
@@ -172,11 +174,8 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
 
       <section className="surface flex flex-col gap-3 rounded-2xl p-4 sm:p-6">
         <h2 className="font-serif text-2xl">Cashback</h2>
-        {rate ? (
-          <p className="text-sm">
-            {rate.firstBp / 100}% on the first purchase at this firm
-            {rate.repeatBp === rate.firstBp ? "." : `, then ${rate.repeatBp / 100}% after.`}
-          </p>
+        {rateLine ? (
+          <p className="text-sm">{rateLine}</p>
         ) : (
           <p className="text-sm text-muted-foreground">No cashback rate is stored for this firm. The price below is code-only.</p>
         )}
@@ -187,7 +186,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
 
       <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
         <h2 className="font-serif text-2xl">True cost</h2>
-        <TrueCost firmId={firm.id} />
+        <TrueCost firmId={firm.id} rates={rates} />
       </section>
 
       {note ? (
