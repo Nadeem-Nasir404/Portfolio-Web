@@ -152,13 +152,21 @@ create table if not exists cb_deal_emails (
   email text primary key,
   created_at timestamptz not null default now()
 );
+
+-- One row per click on a firm's referral link. path is the page it was clicked on.
+create table if not exists cb_clicks (
+  firm_id text not null,
+  path text not null default '',
+  at timestamptz not null default now()
+);
+create index if not exists cb_clicks_at_idx on cb_clicks (at);
 `
 
 /**
  * Bump this whenever the schema text above changes. The database remembers the last version
  * it was set up to, so cold starts skip the setup (and its table locks) when nothing changed.
  */
-const SCHEMA_VERSION = 4
+const SCHEMA_VERSION = 5
 
 /** Any fixed number: one setup at a time across every instance. */
 const SETUP_LOCK_KEY = 7_204_311

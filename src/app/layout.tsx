@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next"
+import Script from "next/script"
 import { Suspense } from "react"
 
+import { ClickTracker } from "@/components/click-tracker"
 import { JsonLd } from "@/components/json-ld"
 import { MobileCta } from "@/components/mobile-cta"
 import { Providers } from "@/components/providers"
@@ -80,7 +82,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
           <SiteFooter />
           <MobileCta />
+          <ClickTracker />
         </Providers>
+        {/* Vercel Web Analytics: page views and visitors, no cookies. Only loads on Vercel. */}
+        <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
       </body>
     </html>
   )
