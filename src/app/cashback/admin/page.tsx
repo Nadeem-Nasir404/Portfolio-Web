@@ -2,6 +2,7 @@ import { Suspense } from "react"
 
 import { adminLoginAction } from "@/lib/cashback/admin-actions"
 import { isAdmin } from "@/lib/cashback/auth"
+import { clickStats } from "@/lib/cashback/clicks"
 
 import { AuthForm } from "../_components/auth-form"
 import { AuthShell, AuthSkeleton } from "../_components/auth-shell"
@@ -28,6 +29,6 @@ async function AdminGate() {
       </AuthShell>
     )
   }
-  const data = await loadAdmin()
-  return <Overview entries={data.entries} buyers={data.buyers} />
+  const [data, clicks] = await Promise.all([loadAdmin(), clickStats().catch(() => null)])
+  return <Overview entries={data.entries} buyers={data.buyers} clicks={clicks} />
 }

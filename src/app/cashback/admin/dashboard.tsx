@@ -22,6 +22,7 @@ import { useLayoutEffect, type ReactNode } from "react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { adminLogoutAction } from "@/lib/cashback/admin-actions"
+import type { ClickStat } from "@/lib/cashback/clicks"
 import { formatDate, formatUsd } from "@/lib/cashback/format"
 import { cn } from "@/lib/utils"
 
@@ -250,9 +251,12 @@ export function AdminFrame({
 export function Overview({
   entries,
   buyers,
+  clicks,
 }: {
   entries: AdminEntry[]
   buyers: AdminBuyer[]
+  /** Null when the clicks couldn't be loaded. */
+  clicks: ClickStat[] | null
 }) {
   const pending = entries.filter((e) => e.status === "pending")
   const approved = entries.filter((e) => e.status === "approved")
@@ -420,8 +424,56 @@ export function Overview({
             )}
           </CardContent>
         </Card>
+
+        <LinkClicks clicks={clicks} />
       </div>
     </div>
+  )
+}
+
+/** Clicks on each firm's referral link, counted on the site. A click is not a sale. */
+function LinkClicks({ clicks }: { clicks: ClickStat[] | null }) {
+  const total7 = clicks?.reduce((n, c) => n + c.last7, 0) ?? 0
+  const total30 = clicks?.reduce((n, c) => n + c.last30, 0) ?? 0
+  const top = clicks?.[0]?.last30 || 1
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          Link clicks
+          <span className="ml-2 font-mono text-sm font-normal text-muted-foreground">
+            {total7} this week · {total30} in 30 days
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {clicks === null ? (
+          <p className="text-sm text-muted-foreground">Couldn&apos;t load clicks. Reload to try again.</p>
+        ) : clicks.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No clicks on firm links in the last 30 days yet.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {clicks.map((c) => (
+              <li key={c.firmId} className="flex flex-col gap-1">
+                <span className="flex justify-between gap-3 text-sm">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <FirmMark name={c.firmName} className="size-6 rounded-md text-[9px]" />
+                    <span className="truncate">{c.firmName}</span>
+                  </span>
+                  <span className="shrink-0 font-mono tabular-nums">
+                    {c.last7} <span className="text-muted-foreground">/ {c.last30}</span>
+                  </span>
+                </span>
+                <span aria-hidden className="h-1.5 rounded-full bg-muted">
+                  <span className="block h-full rounded-full bg-primary" style={{ width: `${(c.last30 / top) * 100}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-muted-foreground">7 days / 30 days. Visits and page views are in Vercel Analytics.</p>
+      </CardContent>
+    </Card>
   )
 }
 
