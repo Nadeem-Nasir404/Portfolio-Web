@@ -49,7 +49,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
 
   return (
     <Container className="flex flex-col gap-6 pt-12 pb-20 md:pt-16">
-      <Link href="/deals" className="self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+      <Link href="/deals" className="inline-flex min-h-11 items-center self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
         All firms
       </Link>
       <header className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
@@ -214,7 +214,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
             )
           })}
         </ul>
-        <Link href="/compare" className="text-sm text-primary underline-offset-4 hover:underline">
+        <Link href="/compare" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
           Open the full compare table
         </Link>
       </section>

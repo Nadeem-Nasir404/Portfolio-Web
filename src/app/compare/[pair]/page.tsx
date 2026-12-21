@@ -105,7 +105,7 @@ export default async function PairPage({ params }: PageProps<"/compare/[pair]">)
           </section>
         ))}
       </div>
-      <Link href="/compare" className="text-sm text-primary underline-offset-4 hover:underline">
+      <Link href="/compare" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
         Open the full compare table
       </Link>
     </Container>
