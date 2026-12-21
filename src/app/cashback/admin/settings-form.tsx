@@ -3,9 +3,10 @@
 import { useActionState } from "react"
 
 import { FirmLogo } from "@/components/firm-logo"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { updateSettingsAction, type FormState } from "@/lib/cashback/admin-actions"
+
+import { ConfirmSubmit } from "./confirm"
 
 export type AdminRate = { id: string; name: string; logo: string | null; first: number; repeat: number }
 
@@ -48,9 +49,21 @@ export function SettingsForm({ rates }: { rates: AdminRate[] }) {
           {state.message}
         </p>
       ) : null}
-      <Button type="submit" size="lg" disabled={pending} className="self-start">
+      <ConfirmSubmit
+        size="lg"
+        disabled={pending}
+        className="self-start"
+        title="Save these rates?"
+        confirmLabel="Save rates"
+        body={
+          <p className="text-muted-foreground">
+            Every unpaid entry is recalculated with the new rates, including approved ones waiting to be paid. Paid
+            entries keep the rate they were paid at. Buyers see the new rates right away.
+          </p>
+        }
+      >
         {pending ? "Saving…" : "Save rates"}
-      </Button>
+      </ConfirmSubmit>
     </form>
   )
 }

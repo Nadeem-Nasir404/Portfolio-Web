@@ -2,7 +2,8 @@
 
 import { CheckCircle2Icon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, InboxIcon, RotateCcwIcon, SlidersHorizontalIcon, Trash2Icon, WalletIcon, XCircleIcon, XIcon } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Fragment, useEffect, useState } from "react"
+import { Fragment, useEffect, useRef, useState, useTransition } from "react"
+import { toast } from "sonner"
 
 import { FirmMark } from "../_components/firm-mark"
 
@@ -18,6 +19,8 @@ import { cn } from "@/lib/utils"
 import { StatTile } from "../_components/stat-tile"
 import { StatusBadge } from "../_components/status-badge"
 import { EditDetails, ReadFlags } from "./entry-review"
+import { ConfirmSubmit } from "./confirm"
+import { Modal } from "@/components/modal"
 import { firms, liveOffer } from "@/content/site"
 import { firmKey } from "@/lib/cashback/rates"
 
@@ -111,6 +114,8 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
     const onKey = (event: KeyboardEvent) => {
       const el = event.target as HTMLElement | null
       if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return
+      // A popup (reject, delete) handles its own keys.
+      if (document.querySelector("dialog[open]")) return
       if (event.key === "Escape") setParams({ open: null })
       if (event.key === "ArrowRight" || event.key === "j") step(1)
       if (event.key === "ArrowLeft" || event.key === "k") step(-1)
@@ -199,25 +204,7 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
         </div>
       ) : null}
 
-      {picked.length > 0 ? (
-        <form
-          action={bulkEntryAction}
-          onSubmit={(event) => {
-            if (!window.confirm(`Apply this to ${picked.length} receipts?`)) event.preventDefault()
-          }}
-          className="fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border bg-card/95 p-3 shadow-2xl backdrop-blur lg:bottom-6"
-        >
-          {picked.map((id) => (
-            <input key={id} type="hidden" name="id" value={id} />
-          ))}
-          <span className="mr-auto text-sm font-medium">{picked.length} selected</span>
-          <button type="button" onClick={() => setPicked([])} className="text-sm text-muted-foreground underline-offset-4 hover:underline">Clear</button>
-          <Button type="submit" name="action" value="approve" size="sm" className="min-h-11">Approve</Button>
-          <input name="reason" placeholder="Reject reason" aria-label="Reject reason for selected" className="h-11 rounded-xl border border-input bg-background px-3 text-sm" />
-          <Button type="submit" name="action" value="reject" size="sm" variant="destructive" className="min-h-11">Reject</Button>
-          <Button type="submit" name="action" value="paid" size="sm" variant="outline" className="min-h-11">Mark paid</Button>
-        </form>
-      ) : null}
+      {picked.length > 0 ? <BulkBar picked={picked} onDone={() => setPicked([])} onClear={() => setPicked([])} /> : null}
       {shown.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
@@ -288,12 +275,19 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
                           {e.firm ? <FirmMark name={e.firm} /> : <span className="size-9 shrink-0 rounded-lg bg-muted" />}
                           <span className="min-w-0">
                             <span className="block truncate font-medium">{e.buyerName}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{e.firm || "Firm unknown"}
-                              {e.status === "pending" ? <span className="text-warning">{" · waiting "}{ageOf(e.createdAt).replace(" ago", "")}</span> : null}
-                              <span className="sm:hidden">
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {e.firm || "Firm unknown"}
+                              <span className="font-medium text-foreground tabular-nums sm:hidden">
                                 {" · "}
                                 {e.amountPaidCents > 0 ? formatUsd(e.amountPaidCents) : "amount needed"}
                               </span>
+                              {e.status === "pending" ? (
+                                <span className="text-warning">
+                                  {" · "}
+                                  <span className="hidden sm:inline">waiting </span>
+                                  {ageOf(e.createdAt).replace(" ago", "")}
+                                </span>
+                              ) : null}
                             </span>
                           </span>
                         </span>
@@ -403,16 +397,7 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
           Submitted {ageOf(e.createdAt)}
         </p>
       </div>
-      <a
-        href={receipt}
-        target="_blank"
-        rel="noreferrer"
-        className="block h-80 w-full overflow-hidden rounded-2xl border bg-muted"
-        aria-label={`Open receipt from ${e.buyerName}`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
-        <img src={receipt} alt="" loading="lazy" className="size-full object-contain" />
-      </a>
+      <ReceiptPreview src={receipt} label={`Open receipt from ${e.buyerName}`} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {facts.map(([label, value]) => (
@@ -448,12 +433,18 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
             </Button>
           ) : null}
           {e.status !== "rejected" && !e.paidAt ? (
-            <>
-              <input name="reason" placeholder="Reject reason (optional)" aria-label="Reject reason" className="h-11 min-w-40 flex-1 rounded-lg border px-2 text-sm" />
-              <Button type="submit" name="action" value="reject" size="sm" variant="destructive">
-                <XIcon aria-hidden /> Reject
-              </Button>
-            </>
+            <ConfirmSubmit
+              name="action"
+              value="reject"
+              size="sm"
+              variant="destructive"
+              danger
+              title={`Reject ${e.buyerName}'s purchase?`}
+              confirmLabel="Reject"
+              body={<RejectReason />}
+            >
+              <XIcon aria-hidden /> Reject
+            </ConfirmSubmit>
           ) : null}
           {e.rejectReason ? <p className="w-full text-sm text-destructive">Reason: {e.rejectReason}</p> : null}
           {e.status === "approved" && !e.paidAt ? (
@@ -472,21 +463,177 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
             </Button>
           ) : null}
           {!e.paidAt ? (
-            <Button
-              type="submit"
+            <ConfirmSubmit
               name="action"
               value="delete"
               size="sm"
               variant="ghost"
               className="ml-auto text-destructive"
-              onClick={(event) => {
-                if (!window.confirm("Delete this entry and its receipt? This can't be undone.")) event.preventDefault()
-              }}
+              danger
+              title="Delete this entry?"
+              confirmLabel="Delete for good"
+              body={<p className="text-muted-foreground">The entry and its receipt are removed. This can&apos;t be undone.</p>}
             >
               <Trash2Icon aria-hidden /> Delete
-            </Button>
+            </ConfirmSubmit>
           ) : null}
         </form>
+    </>
+  )
+}
+
+const REJECT_REASONS = [
+  "Not bought with code NADXBT or my link",
+  "Already submitted",
+  "Refunded or charged back",
+  "Receipt can't be read",
+  "Doesn't match the receipt",
+]
+
+/** The reject reason box, with one-tap reasons. The buyer sees this text on the purchase. */
+function RejectReason({ name = "reason" }: { name?: string }) {
+  const [value, setValue] = useState("")
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor="reject-reason" className="text-muted-foreground">
+        Reason the buyer will see (optional)
+      </label>
+      <input
+        id="reject-reason"
+        name={name}
+        value={value}
+        maxLength={500}
+        onChange={(event) => setValue(event.target.value)}
+        className="h-11 rounded-lg border bg-background px-3 text-base sm:text-sm"
+      />
+      <div className="flex flex-wrap gap-1.5">
+        {REJECT_REASONS.map((r) => (
+          <button
+            key={r}
+            type="button"
+            onClick={() => setValue(r)}
+            className={cn(
+              "rounded-full border px-2.5 py-1 text-xs transition-colors",
+              value === r ? "border-primary/50 bg-primary/10 text-primary" : "text-muted-foreground hover:border-primary/30",
+            )}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** The receipt image, with a loading state while the private image streams in. */
+function ReceiptPreview({ src, label }: { src: string; label: string }) {
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading")
+  return (
+    <a
+      href={src}
+      target="_blank"
+      rel="noreferrer"
+      className="relative block h-80 w-full overflow-hidden rounded-2xl border bg-muted"
+      aria-label={label}
+    >
+      {state !== "ready" ? (
+        <span className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
+          {state === "loading" ? (
+            <span className="flex items-center gap-2">
+              <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden />
+              Loading receipt…
+            </span>
+          ) : (
+            "Couldn't load the receipt. Tap to open it."
+          )}
+        </span>
+      ) : null}
+      {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
+      <img
+        src={src}
+        alt=""
+        onLoad={() => setState("ready")}
+        onError={() => setState("error")}
+        className={cn("size-full object-contain transition-opacity", state === "ready" ? "opacity-100" : "opacity-0")}
+      />
+    </a>
+  )
+}
+
+const BULK_LABEL = { approve: "Approve", reject: "Reject", paid: "Mark paid" } as const
+
+/** Actions for the picked entries. Each one asks first and says what was done. */
+function BulkBar({ picked, onDone, onClear }: { picked: string[]; onDone: () => void; onClear: () => void }) {
+  const [action, setAction] = useState<keyof typeof BULK_LABEL | null>(null)
+  const [pending, start] = useTransition()
+  const form = useRef<HTMLFormElement>(null)
+  const n = picked.length
+  const noun = n === 1 ? "receipt" : "receipts"
+  return (
+    <>
+      <div className="fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-3xl flex-col gap-2 rounded-2xl border bg-card/95 p-3 shadow-2xl backdrop-blur sm:flex-row sm:items-center lg:bottom-6">
+        <div className="flex items-center justify-between gap-3 sm:mr-auto">
+          <span className="text-sm font-medium">{n} selected</span>
+          <button type="button" onClick={onClear} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            Clear
+          </button>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <Button type="button" size="sm" className="min-h-11" disabled={pending} onClick={() => setAction("approve")}>
+            Approve
+          </Button>
+          <Button type="button" size="sm" variant="destructive" className="min-h-11" disabled={pending} onClick={() => setAction("reject")}>
+            Reject
+          </Button>
+          <Button type="button" size="sm" variant="outline" className="min-h-11" disabled={pending} onClick={() => setAction("paid")}>
+            Mark paid
+          </Button>
+        </div>
+      </div>
+      <Modal
+        open={action !== null}
+        onClose={() => setAction(null)}
+        title={action ? `${BULK_LABEL[action]} ${n} ${noun}?` : ""}
+        variant="sheet"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" size="lg" className="min-h-12" onClick={() => setAction(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              variant={action === "reject" ? "destructive" : "default"}
+              className="min-h-12"
+              autoFocus
+              onClick={() => {
+                if (!action || !form.current) return
+                const data = new FormData(form.current)
+                data.set("action", action)
+                for (const id of picked) data.append("id", id)
+                setAction(null)
+                start(async () => {
+                  const result = await bulkEntryAction(data)
+                  toast(result.message)
+                  onDone()
+                })
+              }}
+            >
+              {action ? `${BULK_LABEL[action]} ${n}` : "OK"}
+            </Button>
+          </div>
+        }
+      >
+        <form ref={form} onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-3 px-4 py-5 text-sm sm:px-6">
+          {action === "approve" ? (
+            <p className="text-muted-foreground">Entries missing the firm or amount are skipped. Buyers get an email if email is on.</p>
+          ) : null}
+          {action === "paid" ? (
+            <p className="text-muted-foreground">Only approved, unpaid entries are marked. Send the USDT first.</p>
+          ) : null}
+          {action === "reject" ? <RejectReason /> : null}
+        </form>
+      </Modal>
     </>
   )
 }

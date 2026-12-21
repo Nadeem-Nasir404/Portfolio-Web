@@ -35,7 +35,7 @@ const views = [
   { href: "/cashback/admin", label: "Overview", icon: LayoutDashboardIcon, hint: "What needs you and where the money stands" },
   { href: "/cashback/admin/entries", label: "Entries", icon: InboxIcon, hint: "Check each receipt, then approve, reject or mark paid" },
   { href: "/cashback/admin/buyers", label: "Buyers", icon: UsersIcon, hint: "Accounts, wallets and what each buyer is owed" },
-  { href: "/cashback/admin/rates", label: "Rates", icon: PercentIcon, hint: "Cashback rates and the upgrade threshold" },
+  { href: "/cashback/admin/rates", label: "Rates", icon: PercentIcon, hint: "Cashback rate per firm, first buy and later buys" },
   { href: "/cashback/admin/emails", label: "Emails", icon: MailIcon, hint: "People who asked for new deals by email" },
 ] as const
 
@@ -57,11 +57,13 @@ const tones = {
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-/** Approved purchases for the six months ending at the newest one. */
+/** Approved purchases for the six months ending this month (or at the newest purchase, if later). */
 function lastSixMonths(approved: AdminEntry[]) {
   const key = (e: AdminEntry) => e.purchaseDate.slice(0, 7)
-  const newest = approved.map(key).sort().at(-1)
-  if (!newest) return []
+  const latest = approved.map(key).sort().at(-1)
+  if (!latest) return []
+  const thisMonth = new Date().toISOString().slice(0, 7)
+  const newest = latest > thisMonth ? latest : thisMonth
   const [year, month] = newest.split("-").map(Number)
   return Array.from({ length: 6 }, (_, i) => {
     const index = year * 12 + month - 1 - (5 - i)
@@ -170,11 +172,32 @@ export function AdminFrame({
       <div className="flex min-w-0 flex-col gap-6 px-4 py-6 pb-28 md:px-8 md:py-8 lg:pb-8">
         <div className="flex items-center justify-between gap-3 lg:hidden">
           <p className="text-lg font-semibold">Cashback admin</p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <ThemeToggle />
-            <Link href="/" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
-              View site
+            <a
+              href="/cashback/admin/export"
+              aria-label="Export CSV"
+              title="Export CSV"
+              className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <DownloadIcon className="size-4" aria-hidden />
+            </a>
+            <Link
+              href="/"
+              aria-label="View site"
+              title="View site"
+              className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <ExternalLinkIcon className="size-4" aria-hidden />
             </Link>
+            <form action={adminLogoutAction}>
+              <button
+                type="submit"
+                className="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <LogOutIcon className="size-4" aria-hidden /> Sign out
+              </button>
+            </form>
           </div>
         </div>
         {warnShortPassword ? (
@@ -264,7 +287,7 @@ export function Overview({
               </p>
             </div>
             <Link
-              href="/cashback/admin/buyers"
+              href="/cashback/admin/buyers?status=owed"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               Pay buyers <ChevronRightIcon className="size-4" aria-hidden />
@@ -421,7 +444,7 @@ function ToPay({ buyers }: { buyers: AdminBuyer[] }) {
             {owed.map(({ b, cents }) => (
               <li key={b.id}>
                 <Link
-                  href="/cashback/admin/buyers"
+                  href={`/cashback/admin/buyers?q=${encodeURIComponent(b.email)}`}
                   className="flex min-h-12 items-center gap-3 rounded-lg py-2.5 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-xs font-medium">
