@@ -84,7 +84,7 @@ async function BuyerView() {
       </FadeIn>
 
       <FadeIn delay={0.05}>
-        <section aria-label="Your totals" className="grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+        <section id="totals" aria-label="Your totals" className="scroll-mt-28 grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <BalanceCard cents={summary.cashbackDueCents} handle={buyer.username} name={buyer.name} xHandle={buyer.xHandle} />
           <div className="flex min-w-0 flex-col gap-5">
           <dl className="grid grid-cols-3 gap-2.5 sm:gap-5">

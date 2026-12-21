@@ -82,6 +82,9 @@ export function ManualForm({
   const [hideSent, setHideSent] = useState(false)
   /** The form data waiting on the buyer's OK in the confirm popup. */
   const [confirming, setConfirming] = useState<FormData | null>(null)
+  /** What was just sent, shown in the "submitted" popup once the server says it went through. */
+  const [submitted, setSubmitted] = useState<{ firm: string; amountPaidCents: number | null } | null>(null)
+  const [doneOpen, setDoneOpen] = useState(false)
   const uid = useId()
 
   const entered: Entered = useMemo(
@@ -98,6 +101,7 @@ export function ManualForm({
   if (state.status === "success" && state.at !== sentAt) {
     setSentAt(state.at)
     setHideSent(false)
+    setDoneOpen(true)
     setAmount("")
     setOrderId("")
     setDate(today())
@@ -238,6 +242,7 @@ export function ManualForm({
   function confirmSubmit() {
     if (!confirming || busy) return
     const data = confirming
+    setSubmitted({ firm, amountPaidCents: entered.amountPaidCents })
     setConfirming(null)
     startTransition(() => formAction(data))
   }
@@ -488,6 +493,51 @@ export function ManualForm({
               scan read. You can still submit, and Nad will check it.
             </p>
           ) : null}
+        </div>
+      </Modal>
+
+      <Modal
+        open={doneOpen}
+        onClose={() => setDoneOpen(false)}
+        title="Submitted for review"
+        variant="sheet"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" size="lg" className="min-h-12" onClick={() => setDoneOpen(false)}>
+              Add another
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              className="min-h-12"
+              autoFocus
+              onClick={() => {
+                setDoneOpen(false)
+                document.getElementById("totals")?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }}
+            >
+              See pending
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col items-center gap-3 px-4 py-6 text-center sm:px-6">
+          <span className="grid size-14 place-items-center rounded-2xl bg-primary/12 text-primary ring-1 ring-primary/30">
+            <CheckCircle2Icon className="size-7" aria-hidden />
+          </span>
+          <p className="text-lg font-medium">Done, your purchase is in</p>
+          {submitted?.firm ? (
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <FirmMark name={submitted.firm} className="size-6 rounded-md text-[8px]" />
+              {submitted.firm}
+              {submitted.amountPaidCents !== null ? (
+                <span className="text-muted-foreground">· {formatUsd(submitted.amountPaidCents)}</span>
+              ) : null}
+            </p>
+          ) : null}
+          <p className="max-w-sm text-sm text-muted-foreground text-pretty">
+            It now shows in your Pending section. Check there for updates: it moves to approved once Nad reviews it.
+          </p>
         </div>
       </Modal>
     </div>
