@@ -16,6 +16,8 @@ export const defaultFirmRates: Record<string, { firstBp: number; repeatBp: numbe
   iceberg: { firstBp: 500, repeatBp: 500 },
   hypernova: { firstBp: 500, repeatBp: 500 },
   bungee: { firstBp: 500, repeatBp: 500 },
+  /** Added 21 December 2026. */
+  legend: { firstBp: 500, repeatBp: 500 },
 }
 
 /** Purchases dated before the affiliate program started don't earn cashback. */

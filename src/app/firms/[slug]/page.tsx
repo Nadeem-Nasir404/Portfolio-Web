@@ -81,6 +81,8 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
 
       <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
         <h2 className="font-serif text-2xl">Plans</h2>
+        {own.length ? (
+          <>
         <ul className="flex flex-col gap-3 md:hidden">
           {own.map((plan) => (
             <li key={plan.id} className="surface-inset rounded-xl p-3">
@@ -145,6 +147,10 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
           </table>
         </div>
         <p className="text-xs text-muted-foreground">Prices use the discount already stored for this firm. A dash means that size is not published.</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">No plans are stored for this firm yet. Visit {firm.name} for its current plans.</p>
+        )}
       </section>
 
       {rules ? (
