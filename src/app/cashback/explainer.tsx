@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { Container } from "@/components/container"
+import { FirmLogo } from "@/components/firm-logo"
 import { firms } from "@/content/site"
 import { formatRate } from "@/lib/cashback/format"
 import type { RateSettings } from "@/lib/cashback/rates"
@@ -22,7 +23,7 @@ const faq = [
 export function CashbackExplainer({ settings }: { settings: RateSettings }) {
   const rows = firms.map((firm) => {
     const rate = settings.firms[firmKey(firm.name)]
-    return { name: firm.name, first: rate?.firstBp ?? 0, repeat: rate?.repeatBp ?? 0 }
+    return { name: firm.name, logo: firm.logo ?? null, first: rate?.firstBp ?? 0, repeat: rate?.repeatBp ?? 0 }
   })
   return (
     <Container className="flex flex-col gap-10 pb-24 pt-10 md:pt-16">
@@ -55,7 +56,10 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
         <ul className="grid gap-2 sm:grid-cols-2">
           {rows.map((row) => (
             <li key={row.name} className="surface flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
-              <span className="font-medium">{row.name}</span>
+              <span className="flex min-w-0 items-center gap-2.5 font-medium">
+                <FirmLogo firm={row} className="size-8 rounded-lg text-[10px]" />
+                <span className="truncate">{row.name}</span>
+              </span>
               <span className="text-sm text-muted-foreground">
                 {formatRate(row.first)} first · {formatRate(row.repeat)} after
               </span>

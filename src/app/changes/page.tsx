@@ -1,4 +1,5 @@
 import { Container } from "@/components/container"
+import { FirmLogo } from "@/components/firm-logo"
 import { PageHeader } from "@/components/page-header"
 import changes from "@/content/firm-changelog.json"
 import { firms } from "@/content/site"
@@ -9,6 +10,17 @@ export const metadata = createMetadata({
   description: "Before and after for prices, codes, discounts, and rule fields, taken from the firm data history.",
   path: "/changes",
 })
+
+/** Firm cell: logo plus name. A firm that is no longer in the data keeps its id and a monogram. */
+function FirmCell({ id }: { id: string }) {
+  const firm = firms.find((f) => f.id === id)
+  return (
+    <span className="flex items-center gap-2">
+      <FirmLogo firm={{ name: firm?.name ?? id, logo: firm?.logo ?? null }} className="size-6 rounded-md text-[10px]" />
+      <span>{firm?.name ?? id}</span>
+    </span>
+  )
+}
 
 const labels: Record<string, string> = {
   code: "Code",
@@ -48,7 +60,7 @@ export default function ChangesPage() {
           {rows.map((row, index) => (
             <li key={`${row.sha}-${row.firm}-${row.field}-${index}`} className="surface flex flex-col gap-2 rounded-2xl p-4">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="font-medium">{firms.find((firm) => firm.id === row.firm)?.name ?? row.firm}</p>
+                <p className="font-medium"><FirmCell id={row.firm} /></p>
                 <p className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.date}</p>
               </div>
               <p className="text-xs text-muted-foreground">{labels[row.field] ?? row.field}</p>
@@ -76,7 +88,7 @@ export default function ChangesPage() {
               {rows.map((row, index) => (
                 <tr key={`${row.sha}-${row.firm}-${row.field}-${index}`} className="border-b last:border-0">
                   <td className="px-3 py-2 whitespace-nowrap tabular-nums">{row.date}</td>
-                  <td className="px-3 py-2">{firms.find((firm) => firm.id === row.firm)?.name ?? row.firm}</td>
+                  <td className="px-3 py-2"><FirmCell id={row.firm} /></td>
                   <td className="px-3 py-2">{labels[row.field] ?? row.field}</td>
                   <td className="px-3 py-2 text-muted-foreground">{show(row.field, row.before)}</td>
                   <td className="px-3 py-2">{show(row.field, row.after)}</td>

@@ -31,7 +31,7 @@ export type AdminBuyer = {
 }
 
 const statusStyle = {
-  pending: "border-amber-500/50 bg-amber-400/15 text-amber-700 dark:text-amber-300",
+  pending: "border-warning/50 bg-warning/15 text-warning",
   active: "border-primary/40 bg-primary/10 text-primary",
   disabled: "border-border text-muted-foreground",
 } as const

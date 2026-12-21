@@ -101,7 +101,7 @@ export function ReadFlags({
             className={cn(
               "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] [&_svg]:size-3",
               c.tone === "good" && "border-primary/40 bg-primary/10 text-primary",
-              c.tone === "warn" && "border-amber-500/50 bg-amber-400/15 text-amber-700 dark:text-amber-300",
+              c.tone === "warn" && "border-warning/50 bg-warning/15 text-warning",
               c.tone === "bad" && "border-destructive/50 bg-destructive/15 text-destructive",
               c.tone === "muted" && "text-muted-foreground",
             )}
@@ -112,7 +112,7 @@ export function ReadFlags({
         ))}
       </div>
       {edits.length ? (
-        <ul className="flex flex-col gap-0.5 text-xs text-amber-700 dark:text-amber-300">
+        <ul className="flex flex-col gap-0.5 text-xs text-warning">
           {edits.map(([field, read]) => (
             <li key={field} className="flex items-start gap-1">
               <AlertTriangleIcon className="mt-px size-3 shrink-0" aria-hidden />

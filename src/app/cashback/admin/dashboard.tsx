@@ -27,7 +27,6 @@ import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { FirmMark } from "../_components/firm-mark"
 import { CountUp } from "../_components/motion"
-import { ActivityFeed } from "./activity-feed"
 import type { AdminBuyer } from "./buyers-panel"
 import type { AdminEntry } from "./entries-panel"
 
@@ -44,10 +43,10 @@ const navItem =
 const quiet = cn(navItem, "text-muted-foreground hover:bg-muted/60 hover:text-foreground")
 
 const tones = {
-  amber: { chip: "bg-amber-400/15 text-amber-700 dark:text-amber-300", edge: "bg-amber-500" },
-  violet: { chip: "bg-violet-400/15 text-violet-700 dark:text-violet-300", edge: "bg-violet-500" },
+  amber: { chip: "bg-warning/15 text-warning", edge: "bg-warning" },
+  violet: { chip: "bg-primary/15 text-primary", edge: "bg-primary" },
   cyan: { chip: "bg-primary/15 text-primary", edge: "bg-primary" },
-  emerald: { chip: "bg-emerald-400/15 text-emerald-700 dark:text-emerald-300", edge: "bg-emerald-500" },
+  emerald: { chip: "bg-success/15 text-success", edge: "bg-success" },
 } as const
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -94,7 +93,7 @@ export function AdminFrame({
   return (
     <div className="mx-auto w-full max-w-[1500px] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="hidden min-w-0 flex-col gap-4 border-b p-3 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:border-r lg:border-b-0 lg:p-4">
-        <p className="flex items-center gap-2.5 px-2 pt-1 font-serif text-xl tracking-tight">
+        <p className="flex items-center gap-2.5 px-2 pt-1 text-lg font-semibold tracking-tight">
           <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <CoinsIcon className="size-4" />
           </span>
@@ -132,7 +131,7 @@ export function AdminFrame({
       </aside>
       <div className="flex min-w-0 flex-col gap-6 px-4 py-6 pb-28 md:px-8 md:py-8 lg:pb-8">
         <div className="flex items-center justify-between gap-3 lg:hidden">
-          <p className="font-serif text-xl">Cashback admin</p>
+          <p className="text-lg font-semibold">Cashback admin</p>
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link href="/" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
@@ -141,17 +140,17 @@ export function AdminFrame({
           </div>
         </div>
         {warnShortPassword ? (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-400/10 px-3 py-2 text-sm">
+          <p className="rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
             This admin password is shorter than 16 characters. Set a longer CASHBACK_ADMIN_PASSWORD in the host
             environment, then sign in again.
           </p>
         ) : null}
-        <header className="flex items-center gap-4 border-b pb-5">
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <current.icon className="size-6" />
+        <header className="flex items-center gap-3.5 border-b pb-5">
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
+            <current.icon className="size-5" />
           </span>
           <div className="min-w-0">
-            <h1 className="font-serif text-3xl tracking-tight md:text-4xl">{current.label}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{current.label}</h1>
             <p className="text-sm text-muted-foreground">{current.hint}</p>
           </div>
           <div className="ml-auto hidden lg:block">
@@ -208,14 +207,22 @@ export function Overview({
   const monthly = lastSixMonths(approved)
   const peak = Math.max(1, ...monthly.map((m) => m.cents))
   const statuses = [
-    { label: "Pending", count: pending.length, color: "bg-amber-500" },
-    { label: "Approved", count: approved.length, color: "bg-emerald-500" },
+    { label: "Pending", count: pending.length, color: "bg-warning" },
+    { label: "Approved", count: approved.length, color: "bg-success" },
     { label: "Rejected", count: entries.length - pending.length - approved.length, color: "bg-destructive" },
   ]
 
   const volume = approved.reduce((s, e) => s + e.amountPaidCents, 0)
   return (
     <div className="flex flex-col gap-5">
+      <section aria-label="Money" className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Money</h2>
+        <div className="grid gap-3 md:grid-cols-3">
+          <Money hero label="Cashback owed" cents={owed} note="Still to pay" />
+          <Money label="Cashback paid" cents={paid} note="Already sent" />
+          <Money label="Purchase volume" cents={volume} note="Approved purchases" />
+        </div>
+      </section>
       <section aria-label="Needs you" className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-muted-foreground">Needs you</h2>
         <div className="grid grid-cols-2 gap-3">
@@ -227,15 +234,7 @@ export function Overview({
           </Kpi>
         </div>
       </section>
-      <section aria-label="Money" className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">Money</h2>
-        <div className="grid gap-3 md:grid-cols-3">
-          <Money hero label="Cashback owed" cents={owed} note="Still to pay" />
-          <Money label="Cashback paid" cents={paid} note="Already sent" />
-          <Money label="Purchase volume" cents={volume} note="Approved purchases" />
-        </div>
-      </section>
-      <ActivityFeed />
+      <ToPay buyers={buyers} />
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <Card>
@@ -270,7 +269,7 @@ export function Overview({
             <CardTitle>Entries by status</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="font-serif text-4xl tracking-tight">
+            <p className="text-3xl font-semibold tracking-tight">
               {entries.length} <span className="font-sans text-sm text-muted-foreground">total</span>
             </p>
             <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted">
@@ -333,7 +332,10 @@ export function Overview({
                 {firmRows.map(([firm, cents]) => (
                   <li key={firm} className="flex flex-col gap-1">
                     <span className="flex justify-between gap-3 text-sm">
-                      <span className="truncate">{firm}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        {firm ? <FirmMark name={firm} className="size-6 rounded-md text-[9px]" /> : null}
+                        <span className="truncate">{firm || "Firm unknown"}</span>
+                      </span>
                       <span className="font-mono tabular-nums">{formatUsd(cents)}</span>
                     </span>
                     <span aria-hidden className="h-1.5 rounded-full bg-muted">
@@ -350,16 +352,62 @@ export function Overview({
   )
 }
 
+/** Buyers who are owed cashback, biggest first, with whether a wallet is on file so you know who you can pay now. */
+function ToPay({ buyers }: { buyers: AdminBuyer[] }) {
+  const owed = buyers
+    .map((b) => ({ b, cents: b.dueCents - b.paidCents }))
+    .filter((r) => r.cents > 0)
+    .sort((a, c) => c.cents - a.cents)
+    .slice(0, 6)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Cashback to pay</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {owed.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody is owed anything right now.</p>
+        ) : (
+          <ul className="divide-y">
+            {owed.map(({ b, cents }) => (
+              <li key={b.id}>
+                <Link
+                  href="/cashback/admin/buyers"
+                  className="flex min-h-12 items-center gap-3 rounded-lg py-2.5 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-xs font-medium">
+                    {b.name.slice(0, 2).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{b.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {b.payoutAddress ? `${b.payoutNetwork ?? "Wallet"} wallet on file` : "No wallet yet"}
+                    </span>
+                  </span>
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", b.payoutAddress ? "bg-success/15 text-success" : "bg-warning/15 text-warning")}>
+                    {b.payoutAddress ? "Ready" : "Needs wallet"}
+                  </span>
+                  <span className="w-20 text-right font-mono text-sm tabular-nums">{formatUsd(cents)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 function Money({ label, cents, note, hero }: { label: string; cents: number; note: string; hero?: boolean }) {
   return (
     <div
       className={cn(
-        "surface relative flex flex-col gap-1 overflow-hidden rounded-2xl p-5",
-        hero && "bg-gradient-to-br from-primary/20 via-primary/5 to-transparent ring-1 ring-primary/40",
+        "surface relative flex flex-col gap-2 overflow-hidden rounded-2xl p-5",
+        hero && "bg-primary/5 ring-1 ring-primary/40",
       )}
     >
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn("font-serif text-4xl tracking-tight md:text-5xl", hero && "text-primary")}>
+      <p className={cn("text-3xl font-semibold tracking-tight md:text-4xl", hero && "text-primary")}>
         <CountUp cents={cents} />
       </p>
       <p className="text-xs text-muted-foreground">{note}</p>
@@ -383,20 +431,21 @@ function Kpi({
   children: ReactNode
 }) {
   const className = cn(
-    "surface relative flex min-h-11 min-w-0 flex-col gap-1 overflow-hidden rounded-2xl p-4 text-left outline-none",
+    "surface relative flex min-h-11 min-w-0 flex-col gap-3 overflow-hidden rounded-2xl p-5 text-left outline-none",
     href && "surface-hover focus-visible:ring-3 focus-visible:ring-ring/50",
   )
   const body = (
     <>
-      <span aria-hidden className={cn("absolute inset-x-0 top-0 h-1", tones[tone].edge)} />
-      <span className="flex items-start justify-between gap-2">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <span aria-hidden className={cn("hidden size-9 shrink-0 items-center justify-center rounded-xl sm:flex", tones[tone].chip)}>
-          <Icon className="size-4" />
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2.5 text-sm text-muted-foreground">
+          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
+            <Icon className="size-4" />
+          </span>
+          {label}
         </span>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", Number(children) > 0 ? tones[tone].chip : "bg-muted text-muted-foreground")}>{note}</span>
       </span>
-      <span className="truncate font-serif text-3xl tracking-tight md:text-4xl">{children}</span>
-      <span className="truncate text-xs text-muted-foreground">{note}</span>
+      <span className="truncate text-3xl font-semibold tracking-tight">{children}</span>
     </>
   )
   return href ? (
