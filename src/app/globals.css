@@ -535,3 +535,78 @@ html:not(.dark) :where(input, textarea, select):not([type="checkbox"]):not([type
 html[data-admin] [data-site-chrome] {
   display: none !important;
 }
+
+/* Cashback pages: graphite neutrals, one cyan spark, plain sans. Scoped by the .cb wrapper in cashback/layout.tsx. */
+:root:has(.cb) {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius: 0.75rem;
+}
+:root:not(.dark):has(.cb) {
+  --background: oklch(0.975 0.003 260);
+  --foreground: oklch(0.18 0.01 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.01 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.01 260);
+  --primary: oklch(0.21 0.012 260);
+  --primary-hover: oklch(0.3 0.012 260);
+  --primary-foreground: oklch(0.98 0.003 260);
+  --elevated: oklch(1 0 0 / 0.9);
+  --glow: oklch(0.6 0.1 210);
+  --secondary: oklch(0.955 0.004 260);
+  --secondary-foreground: oklch(0.21 0.012 260);
+  --muted: oklch(0.955 0.004 260);
+  --muted-foreground: oklch(0.45 0.012 260);
+  --accent: oklch(0.945 0.006 260);
+  --accent-foreground: oklch(0.21 0.012 260);
+  --border: oklch(0.2 0.01 260 / 10%);
+  --input: oklch(0.2 0.01 260 / 14%);
+  --ring: oklch(0.55 0.11 210);
+  --surface-top: oklch(1 0 0);
+  --surface-bottom: oklch(0.992 0.002 260);
+  --surface-edge-top: oklch(0.2 0.01 260 / 11%);
+  --surface-edge-bottom: oklch(0.2 0.01 260 / 8%);
+  --surface-inset: oklch(0.962 0.004 260);
+}
+.dark:has(.cb) {
+  --background: oklch(0.135 0.005 260);
+  --foreground: oklch(0.96 0.004 260);
+  --card: oklch(0.18 0.006 260);
+  --card-foreground: oklch(0.96 0.004 260);
+  --popover: oklch(0.18 0.006 260);
+  --popover-foreground: oklch(0.96 0.004 260);
+  --primary: oklch(0.83 0.12 205);
+  --primary-hover: oklch(0.88 0.11 205);
+  --primary-foreground: oklch(0.15 0.02 230);
+  --elevated: oklch(0.2 0.006 260 / 0.9);
+  --glow: oklch(0.83 0.12 205);
+  --secondary: oklch(0.23 0.006 260);
+  --secondary-foreground: oklch(0.96 0.004 260);
+  --muted: oklch(0.21 0.006 260);
+  --muted-foreground: oklch(0.7 0.01 260);
+  --accent: oklch(0.26 0.008 260);
+  --accent-foreground: oklch(0.96 0.004 260);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.83 0.12 205);
+  --surface-top: oklch(0.2 0.006 260);
+  --surface-bottom: oklch(0.17 0.006 260);
+  --surface-edge-top: oklch(1 0 0 / 12%);
+  --surface-edge-bottom: oklch(1 0 0 / 6%);
+  --surface-highlight: oklch(1 0 0 / 4%);
+  --surface-inset: oklch(0.14 0.005 260);
+}
+:root:has(.cb) :is(h1, h2, h3) {
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.cb {
+  font-variant-numeric: tabular-nums;
+}
+:root:has(.cb),
+:root:has(.cb) :is(body, h1, h2, h3, h4, .font-sans, .font-serif, .font-heading) {
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
