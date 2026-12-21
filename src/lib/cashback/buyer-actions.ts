@@ -32,6 +32,7 @@ import { readReceipt, type ReceiptRead } from "./receipt-reader"
 import { email, firstErrors, loginFields, payoutFields, profileFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
 import { pingNewPurchase, pingNewSignup } from "./discord"
 import { resetEmailEnabled, sendResetEmail } from "./email"
+import { notifyEntryInReview } from "./notify"
 import { deleteFile, readFileBytes, saveFile, storageMode } from "./storage"
 
 export type AuthState =
@@ -307,6 +308,7 @@ export async function submitEntry(_prev: SubmitState, formData: FormData): Promi
   }
 
   after(() => pingNewPurchase(final.firm, formatUsd(final.amountPaidCents)))
+  after(() => notifyEntryInReview(buyer, final))
   refresh()
   return {
     status: "success",
