@@ -45,6 +45,9 @@ async function fonts(origin: string) {
 }
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[entryId]">) {
+  // Fonts and the avatar don't depend on the buyer, so fetch them while the database answers instead of after.
+  const origin = req.nextUrl.origin
+  const shared = Promise.all([image(origin, "/avatar.jpg"), fonts(origin)])
   const buyer = await currentBuyer()
   const { entryId } = await ctx.params
   if (!buyer || !uuid.safeParse(entryId).success) return new Response("Not found", { status: 404 })
@@ -72,8 +75,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[e
     .filter(Boolean)
     .join(" · ")
 
-  const origin = req.nextUrl.origin
-  const [firmLogo, avatar, fontList] = await Promise.all([image(origin, known?.logo), image(origin, "/avatar.jpg"), fonts(origin)])
+  const [firmLogo, [avatar, fontList]] = await Promise.all([image(origin, known?.logo), shared])
 
   return new ImageResponse(
     (

@@ -53,13 +53,26 @@ export function CardDownload({ id }: { id: string }) {
   const src = urlFor(theme)
   const ratio = formats.find((x) => x.id === format)!.ratio
 
-  // Warm the browser cache so the next style or size click is instant.
+  // Warm the browser cache so the next style or size click is instant. This waits until the card on screen
+  // has loaded and then asks for one image at a time: asking for all five at once made each of them render
+  // on its own cold server, so the one the buyer is looking at came last.
   useEffect(() => {
-    if (!open) return
-    for (const t of themes) new Image().src = urlFor(t.id)
-    new Image().src = urlFor(theme, format === "post" ? "story" : "post")
+    if (!open || load !== "ready") return
+    let stopped = false
+    const queue = [...themes.filter((t) => t.id !== theme).map((t) => urlFor(t.id)), urlFor(theme, format === "post" ? "story" : "post")]
+    const next = () => {
+      const url = queue.shift()
+      if (stopped || !url) return
+      const img = new Image()
+      img.onload = img.onerror = next
+      img.src = url
+    }
+    next()
+    return () => {
+      stopped = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- urlFor reads the options below
-  }, [open, id, format, handle, size])
+  }, [open, load, id, theme, format, handle, size])
 
   const reset = () => {
     setLoad("loading")
@@ -154,12 +167,16 @@ export function CardDownload({ id }: { id: string }) {
           reset()
           setOpen(true)
         }}
+        // Start making the card as soon as a finger or mouse goes down, before the click lands.
         onPointerEnter={() => {
           new Image().src = urlFor(theme)
         }}
-        className="flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 font-medium text-primary transition-colors hover:bg-primary/20"
+        onPointerDown={() => {
+          new Image().src = urlFor(theme)
+        }}
+        className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 font-medium whitespace-nowrap text-primary transition-colors hover:bg-primary/20"
       >
-        <DownloadIcon className="size-3.5" aria-hidden /> Download card
+        <DownloadIcon className="size-3.5 shrink-0" aria-hidden /> Download card
       </button>
       <Modal
         open={open}
@@ -226,8 +243,18 @@ export function CardDownload({ id }: { id: string }) {
               style={{ aspectRatio: ratio }}
             >
               {load === "loading" ? (
-                <span className="absolute inset-0 grid place-items-center bg-muted-foreground/10" aria-hidden>
-                  <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+                <span className="absolute inset-0 flex flex-col justify-between bg-muted-foreground/10 p-[6%]" role="status">
+                  <span className="flex items-center gap-3">
+                    <span className="size-10 animate-pulse rounded-xl bg-muted-foreground/15" />
+                    <span className="h-3 w-1/3 animate-pulse rounded-full bg-muted-foreground/15" />
+                  </span>
+                  <span className="flex flex-col gap-2">
+                    <span className="h-8 w-1/2 animate-pulse rounded-lg bg-muted-foreground/15" />
+                    <span className="h-3 w-2/5 animate-pulse rounded-full bg-muted-foreground/15" />
+                  </span>
+                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> Making your card…
+                  </span>
                 </span>
               ) : null}
               {load === "error" ? (
