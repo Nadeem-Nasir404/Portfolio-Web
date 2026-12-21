@@ -544,6 +544,20 @@ html[data-admin] [data-site-chrome] {
   --radius: 0.75rem;
 }
 :root:not(.dark) {
+  --discord: var(--primary);
+  --discord-hover: var(--primary-hover);
+  --discord-foreground: var(--primary-foreground);
+  --destructive: oklch(0.55 0.2 25);
+  --sidebar: oklch(0.99 0.002 260);
+  --sidebar-foreground: oklch(0.18 0.01 260);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --pattern: oklch(0.4 0.01 260 / 0.4);
+  --logo-plate: oklch(0.18 0.008 260);
   --background: oklch(0.975 0.003 260);
   --foreground: oklch(0.18 0.01 260);
   --card: oklch(1 0 0);
@@ -578,6 +592,20 @@ html[data-admin] [data-site-chrome] {
   --surface-inset: oklch(0.962 0.004 260);
 }
 .dark {
+  --discord: var(--primary);
+  --discord-hover: var(--primary-hover);
+  --discord-foreground: var(--primary-foreground);
+  --destructive: oklch(0.7 0.17 22);
+  --sidebar: oklch(0.16 0.006 260);
+  --sidebar-foreground: oklch(0.96 0.004 260);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --pattern: oklch(0.8 0.01 260 / 0.5);
+  --logo-plate: oklch(0.14 0.005 260);
   --background: oklch(0.135 0.005 260);
   --foreground: oklch(0.96 0.004 260);
   --card: oklch(0.18 0.006 260);

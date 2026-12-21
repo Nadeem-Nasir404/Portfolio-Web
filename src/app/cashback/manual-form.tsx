@@ -485,7 +485,7 @@ function ReceiptCheck({
       <p className="flex items-center gap-2 text-sm font-medium">
         {mismatches ? (
           <>
-            <AlertTriangleIcon className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+            <AlertTriangleIcon className="size-4 text-warning" aria-hidden />
             {mismatches} {mismatches === 1 ? "thing differs" : "things differ"} from the receipt
           </>
         ) : (
@@ -500,7 +500,7 @@ function ReceiptCheck({
           {rows.map((r) => (
             <li key={r.field} className="flex items-start justify-between gap-3 py-1.5">
               <span className="text-muted-foreground">{r.label}</span>
-              <span className={cn("text-right", r.match ? "" : "text-amber-700 dark:text-amber-300")}>
+              <span className={cn("text-right", r.match ? "" : "text-warning")}>
                 {r.match ? (
                   r.entered
                 ) : (
@@ -517,7 +517,7 @@ function ReceiptCheck({
       <p
         className={cn(
           "flex items-start gap-1.5 text-xs",
-          scan.codeSeen ? "text-primary" : "text-amber-700 dark:text-amber-300",
+          scan.codeSeen ? "text-primary" : "text-warning",
         )}
       >
         {scan.codeSeen ? (
