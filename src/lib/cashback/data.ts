@@ -5,7 +5,15 @@ import { firms } from "@/content/site"
 import { currentBuyerId } from "./auth"
 import { db } from "./db"
 import type { ReceiptRead } from "./receipt-reader"
-import { firmKey, rateEntries, summarize, type EntryStatus, type FirmRate, type RateSettings } from "./rates"
+import {
+  firmKey,
+  rateEntries,
+  summarize,
+  withBuyerRate,
+  type EntryStatus,
+  type FirmRate,
+  type RateSettings,
+} from "./rates"
 
 export type BuyerStatus = "pending" | "active" | "disabled"
 
@@ -22,6 +30,8 @@ export type Buyer = {
   xHandle: string | null
   approvedAt: string | null
   adminNote: string | null
+  /** The buyer's own cashback rate in basis points, or null for the firm rates. */
+  customRateBp: number | null
 }
 
 type BuyerRow = {
@@ -37,10 +47,11 @@ type BuyerRow = {
   x_handle: string | null
   approved_at: Date | null
   admin_note: string | null
+  custom_rate_bp: number | null
 }
 
 const buyerColumns =
-  "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at, username, x_handle, approved_at, admin_note"
+  "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at, username, x_handle, approved_at, admin_note, custom_rate_bp"
 
 function toBuyer(r: BuyerRow): Buyer {
   return {
@@ -56,6 +67,7 @@ function toBuyer(r: BuyerRow): Buyer {
     xHandle: r.x_handle,
     approvedAt: r.approved_at?.toISOString() ?? null,
     adminNote: r.admin_note,
+    customRateBp: r.custom_rate_bp,
   }
 }
 
@@ -231,6 +243,12 @@ export async function setBuyerStatus(buyerId: string, status: BuyerStatus) {
     return
   }
   await sql`update cb_buyers set status = ${status} where id = ${buyerId}`
+}
+
+/** null goes back to the firm rates. */
+export async function setBuyerRate(buyerId: string, customRateBp: number | null) {
+  const sql = await db()
+  await sql`update cb_buyers set custom_rate_bp = ${customRateBp} where id = ${buyerId}`
 }
 
 export async function setBuyerNote(buyerId: string, note: string | null) {
@@ -459,9 +477,13 @@ export async function setEntryPaid(id: string, paid: boolean) {
   `
 }
 
-/** One buyer's entries with computed rates, newest purchase first, and totals. */
+/**
+ * One buyer's entries with computed rates, newest purchase first, and totals.
+ * settings are this buyer's own rates, with their custom rate applied.
+ */
 export async function buyerLedger(buyerId: string) {
-  const [entries, settings] = await Promise.all([listEntriesForBuyer(buyerId), getSettings()])
+  const [entries, firmSettings, buyer] = await Promise.all([listEntriesForBuyer(buyerId), getSettings(), getBuyer(buyerId)])
+  const settings = withBuyerRate(firmSettings, buyer?.customRateBp)
   const rated = rateEntries(entries, settings)
   const summary = summarize(rated)
   const paidCents = rated.reduce((sum, e) => sum + (e.paidAt ? e.cashbackCents : 0), 0)
@@ -474,7 +496,10 @@ export async function adminLedger() {
   const byBuyer = new Map<string, Entry[]>()
   for (const e of entries) byBuyer.set(e.buyerId, [...(byBuyer.get(e.buyerId) ?? []), e])
   const buyerNames = new Map(buyers.map((b) => [b.id, b.name]))
-  const rated = [...byBuyer.values()].flatMap((list) => rateEntries(list, settings))
+  const customRates = new Map(buyers.map((b) => [b.id, b.customRateBp]))
+  const rated = [...byBuyer].flatMap(([buyerId, list]) =>
+    rateEntries(list, withBuyerRate(settings, customRates.get(buyerId))),
+  )
   const totals = new Map<string, ReturnType<typeof summarize> & { paidCents: number }>()
   for (const [buyerId] of byBuyer) {
     const own = rated.filter((e) => e.buyerId === buyerId)

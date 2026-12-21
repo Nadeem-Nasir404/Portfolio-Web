@@ -85,6 +85,12 @@ const percentBp = z
 
 export const firmRate = z.object({ firstBp: percentBp, repeatBp: percentBp })
 
+/** A buyer's own rate. Empty means "use the firm rates". */
+export const customRate = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+  percentBp.nullable(),
+)
+
 export const profileFields = z.object({
   username: z.preprocess(
     (v) => (typeof v === "string" && v.trim() ? v.trim().replace(/^@/, "").toLowerCase() : null),

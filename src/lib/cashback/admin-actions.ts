@@ -15,6 +15,7 @@ import {
   missingDetails,
   orderExistsExcept,
   setBuyerNote,
+  setBuyerRate,
   setBuyerStatus,
   setEntryNote,
   setEntryPaid,
@@ -23,7 +24,7 @@ import {
   updateEntryDetails,
   updateFirmRates,
 } from "./data"
-import { entryFields, firmRate, firstErrors, uuid } from "./schemas"
+import { customRate, entryFields, firmRate, firstErrors, uuid } from "./schemas"
 import { deleteFile } from "./storage"
 
 export type FormState =
@@ -171,6 +172,26 @@ export async function updateBuyerAction(formData: FormData) {
     await setBuyerStatus(parsed.id, "active")
   }
   refresh()
+}
+
+/**
+ * Sets a buyer's own cashback rate, or clears it with an empty value or the "default" button.
+ * Unpaid entries are recalculated. Paid entries keep the rate they were paid at.
+ */
+export async function setBuyerRateAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin()
+  const id = uuid.safeParse(formData.get("id"))
+  if (!id.success) return { status: "error", message: "Unknown buyer." }
+  const parsed = customRate.safeParse(formData.get("intent") === "default" ? "" : (formData.get("rate") ?? ""))
+  if (!parsed.success) return { status: "error", message: parsed.error.issues[0].message }
+  await lockPaidEntries()
+  await setBuyerRate(id.data, parsed.data)
+  refresh()
+  return {
+    status: "success",
+    message: parsed.data === null ? "Back on the firm rates." : "Saved. Unpaid entries are recalculated.",
+    at: Date.now(),
+  }
 }
 
 /** Makes a one-time password reset link for a buyer. Only its hash is stored. */

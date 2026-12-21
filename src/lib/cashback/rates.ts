@@ -46,6 +46,22 @@ export function compareEntries(a: RateInput, b: RateInput) {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }
 
+/**
+ * Applies a buyer's custom rate on top of the firm rates. The custom rate replaces every
+ * firm rate that pays something, first buy and later buys alike. A rate of 0% stays 0%,
+ * so firms that only pay on the first buy still pay nothing on later ones.
+ * No custom rate (null) leaves the firm rates as they are.
+ */
+export function withBuyerRate(settings: RateSettings, customRateBp: number | null | undefined): RateSettings {
+  if (customRateBp == null) return settings
+  const swap = (bp: number) => (bp > 0 ? customRateBp : 0)
+  return {
+    firms: Object.fromEntries(
+      Object.entries(settings.firms).map(([key, r]) => [key, { firstBp: swap(r.firstBp), repeatBp: swap(r.repeatBp) }]),
+    ),
+  }
+}
+
 export function cashbackFor(amountCents: number, rateBp: number) {
   return Math.round((amountCents * rateBp) / 10_000)
 }

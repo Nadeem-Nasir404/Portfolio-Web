@@ -1,14 +1,21 @@
 "use client"
 
-import { CheckIcon, ClockIcon, CopyIcon, KeyRoundIcon, SearchIcon, UsersIcon, WalletIcon } from "lucide-react"
+import { CheckIcon, ClockIcon, CopyIcon, KeyRoundIcon, PercentIcon, SearchIcon, UsersIcon, WalletIcon } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useActionState, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { resetLinkAction, saveBuyerNoteAction, updateBuyerAction, type FormState } from "@/lib/cashback/admin-actions"
-import { formatUsd } from "@/lib/cashback/format"
+import { Input } from "@/components/ui/input"
+import {
+  resetLinkAction,
+  saveBuyerNoteAction,
+  setBuyerRateAction,
+  updateBuyerAction,
+  type FormState,
+} from "@/lib/cashback/admin-actions"
+import { formatRate, formatUsd } from "@/lib/cashback/format"
 import { cn } from "@/lib/utils"
 
 import { StatTile } from "../_components/stat-tile"
@@ -29,6 +36,8 @@ export type AdminBuyer = {
   username: string | null
   xHandle: string | null
   adminNote: string | null
+  /** The buyer's own rate in basis points, or null for the firm rates. */
+  customRateBp: number | null
 }
 
 const statusStyle = {
@@ -188,6 +197,7 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
                     </form>
                     <ResetLink buyerId={b.id} />
                   </div>
+                  <BuyerRate buyerId={b.id} name={b.name} customRateBp={b.customRateBp} />
                   <details className="group border-t pt-3">
                     <summary className="flex cursor-pointer list-none items-center justify-between text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
                       Admin note{b.adminNote ? " · has note" : ""}
@@ -218,6 +228,63 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
 
 function SignupLink() {
   return <CopyText text="/cashback/signup" label="/cashback/signup" absolute />
+}
+
+function BuyerRate({ buyerId, name, customRateBp }: { buyerId: string; name: string; customRateBp: number | null }) {
+  const [state, action, pending] = useActionState(setBuyerRateAction, { status: "idle" } as FormState)
+  const custom = customRateBp !== null
+  return (
+    <details className="group border-t pt-3" open={state.status === "error" || undefined}>
+      <summary className="flex cursor-pointer list-none items-center justify-between text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-1.5">
+          <PercentIcon className="size-3.5" aria-hidden />
+          Cashback rate ·{" "}
+          {custom ? (
+            <span className="font-medium text-primary">{formatRate(customRateBp)} custom</span>
+          ) : (
+            "firm rates"
+          )}
+        </span>
+        <span className="transition-transform group-open:rotate-180" aria-hidden>▾</span>
+      </summary>
+      <form action={action} noValidate className="mt-2 flex flex-col gap-2">
+        <input type="hidden" name="id" value={buyerId} />
+        <div className="flex items-center gap-2">
+          <label htmlFor={`buyer-rate-${buyerId}`} className="sr-only">
+            Custom cashback percent for {name}
+          </label>
+          <Input
+            // Remounts after a save: React resets the form after an action.
+            key={String(customRateBp)}
+            id={`buyer-rate-${buyerId}`}
+            name="rate"
+            inputMode="decimal"
+            placeholder="e.g. 15"
+            defaultValue={custom ? String(customRateBp / 100) : ""}
+            className="h-10 w-24"
+          />
+          <span className="text-sm text-muted-foreground">%</span>
+          <Button type="submit" size="sm" variant="outline" disabled={pending} className="min-h-10">
+            {pending ? "Saving…" : "Save rate"}
+          </Button>
+          {custom ? (
+            <Button type="submit" name="intent" value="default" size="sm" variant="ghost" disabled={pending} className="min-h-10">
+              Use firm rates
+            </Button>
+          ) : null}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Replaces every firm rate above 0% for this buyer, first and later buys. Firms at 0% stay 0%. Paid entries
+          don&apos;t change.
+        </p>
+        {state.status !== "idle" ? (
+          <p role="status" className={`text-xs ${state.status === "error" ? "text-destructive" : "text-primary"}`}>
+            {state.message}
+          </p>
+        ) : null}
+      </form>
+    </details>
+  )
 }
 
 function ResetLink({ buyerId }: { buyerId: string }) {
