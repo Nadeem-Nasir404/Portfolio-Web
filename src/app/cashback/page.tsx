@@ -24,7 +24,7 @@ import type { Favorite } from "./manual-form"
 
 export default function BuyerPage() {
   return (
-    <Container className="max-w-3xl pb-24">
+    <Container className="max-w-6xl pb-24">
       <Suspense fallback={<BuyerSkeleton />}>
         <BuyerView />
       </Suspense>
@@ -34,13 +34,23 @@ export default function BuyerPage() {
 
 async function BuyerView() {
   const buyer = await currentBuyer()
-  if (!buyer) return <CashbackExplainer settings={await getSettings()} />
-  if (buyer.status !== "active") return <AwaitingApproval buyer={buyer} />
+  if (!buyer)
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <CashbackExplainer settings={await getSettings()} />
+      </div>
+    )
+  if (buyer.status !== "active")
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <AwaitingApproval buyer={buyer} />
+      </div>
+    )
 
   const { entries, summary, paidCents, settings } = await buyerLedger(buyer.id)
   const owed = summary.cashbackDueCents - paidCents
   const inReview = entries.filter((e) => e.status === "pending")
-  const inReviewCents = inReview.reduce((sum, e) => sum + e.amountPaidCents, 0)
+  const inReviewCents = inReview.reduce((sum, e) => sum + e.cashbackCents, 0)
   return (
     <div className="flex flex-col gap-6">
       <FadeIn>
@@ -63,12 +73,15 @@ async function BuyerView() {
         </header>
       </FadeIn>
 
+      <div className="grid gap-6 lg:grid-cols-[23rem_minmax(0,1fr)] lg:items-start">
+      <div className="flex flex-col gap-6 lg:sticky lg:top-24">
       <FadeIn delay={0.06}>
         <section
           aria-label="Your totals"
-          className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/35 via-primary/10 to-transparent p-px shadow-[0_30px_80px_-45px] shadow-primary/60"
+          className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/25 via-primary/10 to-sky-400/10 p-px shadow-[0_30px_80px_-40px] shadow-primary/70 backdrop-blur-xl"
         >
-          <div className="relative flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card p-5 backdrop-blur-xl sm:p-6 dark:bg-card/95">
+          <div className="relative flex flex-col gap-6 overflow-hidden rounded-[calc(1.5rem-1px)] bg-card/70 p-5 backdrop-blur-xl sm:p-6 dark:bg-card/60">
+            <span aria-hidden className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-primary/30 blur-3xl" />
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
                 <p className="text-sm text-muted-foreground">Approved so far</p>
@@ -79,14 +92,14 @@ async function BuyerView() {
               </div>
             </div>
             <dl className="relative grid grid-cols-3 gap-2 sm:gap-3">
-              <MiniStat icon={<ClockIcon />} label="Pending" cents={inReviewCents} />
+              <MiniStat icon={<ClockIcon />} label="Pending, est." cents={inReviewCents} />
               <MiniStat icon={<ReceiptTextIcon />} label="Still owed" cents={owed} />
               <MiniStat icon={<WalletIcon />} label="Paid" cents={paidCents} />
             </dl>
             {inReview.length > 0 ? (
               <p className="-mt-3 text-xs text-muted-foreground">
                 {inReview.length} {inReview.length === 1 ? "purchase" : "purchases"} waiting for Nad. Pending shows what you
-                paid, not the cashback.
+                would earn if approved.
               </p>
             ) : null}
             {!buyer.payoutAddress ? (
@@ -101,6 +114,9 @@ async function BuyerView() {
       <FadeIn delay={0.1}>
         <FirmRates settings={settings} />
       </FadeIn>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-6">
 
       <FadeIn delay={0.12}>
         <section aria-labelledby="submit-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
@@ -157,6 +173,8 @@ async function BuyerView() {
           <PayoutForm network={buyer.payoutNetwork} address={buyer.payoutAddress} />
         </section>
       </FadeIn>
+      </div>
+      </div>
 
       <p className="text-xs text-muted-foreground text-pretty">
         Cashback is paid on approved purchases only. A purchase that is refunded, charged back or can&apos;t be matched

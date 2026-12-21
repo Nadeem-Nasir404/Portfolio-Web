@@ -97,7 +97,7 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Filter entries" className="flex flex-wrap gap-1.5">
+        <div role="tablist" aria-label="Filter entries" className="flex w-full flex-wrap gap-1.5">
           {filters.map((f) => (
             <button
               key={f}
@@ -121,7 +121,7 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
           onChange={(e) => setParams({ q: e.target.value || null })}
           placeholder="Search buyer, firm, order ID"
           aria-label="Search entries"
-          className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:max-w-xs"
+          className="h-11 min-w-56 flex-1 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <input type="date" value={from} onChange={(e) => setParams({ from: e.target.value || null })} aria-label="From" className="h-11 rounded-lg border px-2 text-sm" />
         <input type="date" value={to} onChange={(e) => setParams({ to: e.target.value || null })} aria-label="To" className="h-11 rounded-lg border px-2 text-sm" />

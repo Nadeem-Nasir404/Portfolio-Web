@@ -77,6 +77,7 @@ export function ManualForm({
   const [clientFields, setClientFields] = useState<Record<string, string>>({})
   const [sentAt, setSentAt] = useState<number | null>(null)
   const [formKey, setFormKey] = useState(0)
+  const [hideSent, setHideSent] = useState(false)
   const uid = useId()
 
   const entered: Entered = useMemo(
@@ -92,6 +93,7 @@ export function ManualForm({
   // After a successful send, clear the purchase but keep the firm and size for the next one.
   if (state.status === "success" && state.at !== sentAt) {
     setSentAt(state.at)
+    setHideSent(false)
     setAmount("")
     setOrderId("")
     setDate(today())
@@ -106,10 +108,16 @@ export function ManualForm({
     }
   }, [preview])
 
+  useEffect(() => {
+    if (!sentAt) return
+    const timer = setTimeout(() => setHideSent(true), 6000)
+    return () => clearTimeout(timer)
+  }, [sentAt])
+
   const errors = { ...(state.status === "error" ? state.fields : {}), ...clientFields } as Record<string, string>
   const formError = clientError ?? (state.status === "error" ? state.message : null)
   const busy = pending || scanning
-  const showSent = state.status === "success" && sentAt === state.at
+  const showSent = state.status === "success" && sentAt === state.at && !hideSent
 
   function clearReceipt() {
     setFile(null)

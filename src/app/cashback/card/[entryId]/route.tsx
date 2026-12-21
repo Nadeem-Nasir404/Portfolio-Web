@@ -49,6 +49,23 @@ const themes = {
     codeText: "#0a0f14",
     divider: "rgba(255,255,255,0.12)",
   },
+  glass: {
+    bg: "linear-gradient(135deg, #0b1f2a 0%, #14506a 48%, #0a3a3a 100%)",
+    orbA: "rgba(110,231,183,0.55)",
+    orbB: "rgba(125,211,252,0.50)",
+    glass: "linear-gradient(135deg, rgba(255,255,255,0.28), rgba(255,255,255,0.08))",
+    border: "rgba(255,255,255,0.38)",
+    shadow: "0 30px 90px rgba(0,20,30,0.55)",
+    text: "#ffffff",
+    muted: "#cfe3ee",
+    amount: "#ffffff",
+    pillBg: "rgba(255,255,255,0.18)",
+    pillBorder: "rgba(255,255,255,0.45)",
+    pillText: "#d1fae5",
+    codeBg: "rgba(255,255,255,0.92)",
+    codeText: "#0b1f2a",
+    divider: "rgba(255,255,255,0.25)",
+  },
   light: {
     bg: "#e8f0f5",
     orbA: "rgba(16,185,129,0.30)",
@@ -77,7 +94,8 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[e
   if (!entry || entry.status !== "approved") return new Response("Not found", { status: 404 })
 
   const who = buyer.xHandle ? `@${buyer.xHandle.replace(/^@/, "")}` : buyer.username ? `@${buyer.username}` : ""
-  const mode = req.nextUrl.searchParams.get("theme") === "light" ? "light" : "dark"
+  const asked = req.nextUrl.searchParams.get("theme")
+  const mode = asked === "light" || asked === "glass" ? asked : "dark"
   const t = themes[mode]
   const download = req.nextUrl.searchParams.get("download") === "1"
   const fileName = `nadxbt-cashback-${entry.purchaseDate}-${mode}.png`
