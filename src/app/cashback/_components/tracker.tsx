@@ -1,6 +1,7 @@
 "use client"
 
 import { motion, useReducedMotion } from "framer-motion"
+import { CheckIcon, XIcon } from "lucide-react"
 
 import type { TimelineStep } from "@/lib/cashback/timeline"
 import { cn } from "@/lib/utils"
@@ -20,16 +21,24 @@ export function StatusTracker({ steps, horizontal = false }: { steps: TimelineSt
             ) : null}
             <span
               className={cn(
-                "relative z-10 size-4 rounded-full border bg-background",
+                "relative z-10 grid size-4 place-items-center rounded-full border bg-background text-primary-foreground",
                 step.state === "done" && "border-primary bg-primary",
                 step.state === "current" && "border-primary",
-                step.state === "rejected" && "border-destructive bg-destructive/15",
+                step.state === "rejected" && "border-destructive bg-destructive text-white",
                 step.state === "current" && !reduce && "animate-pulse",
               )}
-            />
+            >
+              {step.state === "done" ? <CheckIcon className="size-2.5" strokeWidth={3} aria-hidden /> : null}
+              {step.state === "rejected" ? <XIcon className="size-2.5" strokeWidth={3} aria-hidden /> : null}
+            </span>
             <span className={cn("text-[11px] leading-tight", step.state === "current" || step.state === "done" ? "font-medium" : "text-muted-foreground")}>
               {step.label}
             </span>
+            {step.at && step.state !== "current" ? (
+              <span className="text-[10px] leading-none text-muted-foreground tabular-nums">
+                {new Date(step.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
+              </span>
+            ) : null}
           </li>
         ))}
       </ol>

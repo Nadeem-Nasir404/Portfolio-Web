@@ -7,8 +7,9 @@ import { firms } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
 import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
 import { formatRate, formatUsd } from "@/lib/cashback/format"
-import { firmKey, pendingCashbackCents, type RateSettings } from "@/lib/cashback/rates"
+import { firmKey, nextRateBp, pendingCashbackCents, pendingEstimates, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
+import { emailEnabled } from "@/lib/cashback/email"
 
 import { BalanceCard } from "./_components/balance-card"
 import { cn } from "@/lib/utils"
@@ -53,6 +54,9 @@ async function BuyerView() {
   const owed = summary.cashbackDueCents - paidCents
   const inReview = entries.filter((e) => e.status === "pending")
   const inReviewCents = pendingCashbackCents(entries, settings)
+  const estimates = pendingEstimates(entries, settings)
+  // The rate a new purchase at each firm would earn, so the form can show the cashback before it is sent.
+  const nextRates = Object.fromEntries(firms.map((f) => [firmKey(f.name), nextRateBp(entries, settings, f.name)]))
   const rated = entries.length
   const approvedCount = entries.filter((e) => e.status === "approved").length
   return (
@@ -108,6 +112,7 @@ async function BuyerView() {
             />
           </dl>
           <StatusBreakdown
+            className="hidden sm:flex"
             pending={inReview.length}
             approved={approvedCount}
             rejected={entries.filter((e) => e.status === "rejected").length}
@@ -121,7 +126,7 @@ async function BuyerView() {
           <FadeIn delay={0.1}>
             <Panel id="add" icon={<PlusIcon />} title="Add a purchase" hint="Firm, size, amount, then the receipt">
               {rated === 0 ? <HowItWorks /> : null}
-              <AddPurchase buyerId={buyer.id} mode={storageMode()} favorites={favoritesFrom(entries)} />
+              <AddPurchase buyerId={buyer.id} mode={storageMode()} favorites={favoritesFrom(entries)} nextRates={nextRates} />
             </Panel>
           </FadeIn>
 
@@ -147,6 +152,8 @@ async function BuyerView() {
                   createdAt: e.createdAt,
                   reviewedAt: e.reviewedAt,
                   rejectReason: e.rejectReason,
+                  estimateCents: estimates.get(e.id)?.cashbackCents ?? null,
+                  estimateRateBp: estimates.get(e.id)?.rateBp ?? null,
                 }))}
               />
             </Panel>
@@ -179,7 +186,17 @@ async function BuyerView() {
   )
 }
 
-function StatusBreakdown({ pending, approved, rejected }: { pending: number; approved: number; rejected: number }) {
+function StatusBreakdown({
+  pending,
+  approved,
+  rejected,
+  className,
+}: {
+  pending: number
+  approved: number
+  rejected: number
+  className?: string
+}) {
   const total = pending + approved + rejected
   const rows = [
     { label: "In review", n: pending, bar: "bg-warning" },
@@ -187,7 +204,7 @@ function StatusBreakdown({ pending, approved, rejected }: { pending: number; app
     { label: "Rejected", n: rejected, bar: "bg-destructive" },
   ]
   return (
-    <Panel icon={<ListIcon />} title="Purchases by status" hint={total ? `${total} sent in` : "None yet"} className="flex-1 justify-between">
+    <Panel icon={<ListIcon />} title="Purchases by status" hint={total ? `${total} sent in` : "None yet"} className={cn("flex-1 justify-between", className)}>
       <div className="flex h-2.5 w-full gap-1 overflow-hidden rounded-full bg-muted" role="img" aria-label="Purchases by status">
         {total
           ? rows.filter((r) => r.n).map((r) => <span key={r.label} className={cn("h-full rounded-full", r.bar)} style={{ flexGrow: r.n }} />)
@@ -327,7 +344,10 @@ function AwaitingApproval({ buyer }: { buyer: { name: string; status: "pending" 
       <div className="surface flex flex-col gap-5 rounded-3xl p-5 sm:p-6">
         <StatusTracker steps={accountTimeline(buyer)} />
         <p className="text-sm text-muted-foreground text-pretty">
-          Nad checks new accounts by hand. Sign in with this email any time to see when it is approved. Nothing is emailed.
+          Nad checks new accounts by hand.{" "}
+          {emailEnabled()
+            ? "You'll get an email once it is approved. You can also sign in any time to check."
+            : "Sign in with this email any time to see when it is approved."}{" "}
           After approval you can add receipts and follow each one here.
         </p>
       </div>

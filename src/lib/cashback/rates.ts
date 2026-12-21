@@ -96,15 +96,45 @@ export function rateEntries<T extends RateInput>(
 }
 
 /**
- * What the buyer's pending entries would earn if each one is approved, in purchase order.
+ * What each pending entry would earn if it is approved, by entry id.
  * Pending entries are rated as if approved, so a second pending buy at the same firm gets
  * the repeat rate instead of the first-purchase rate a second time.
  */
-export function pendingCashbackCents<T extends RateInput>(entries: readonly T[], settings: RateSettings): number {
+export function pendingEstimates<T extends RateInput>(
+  entries: readonly T[],
+  settings: RateSettings,
+): Map<string, { rateBp: number; cashbackCents: number }> {
   const pending = new Set(entries.filter((e) => e.status === "pending").map((e) => e.id))
-  if (pending.size === 0) return 0
+  const out = new Map<string, { rateBp: number; cashbackCents: number }>()
+  if (pending.size === 0) return out
   const asApproved = entries.map((e) => (pending.has(e.id) ? { ...e, status: "approved" as const } : e))
-  return rateEntries(asApproved, settings).reduce((sum, e) => sum + (pending.has(e.id) ? e.cashbackCents : 0), 0)
+  for (const e of rateEntries(asApproved, settings)) {
+    if (pending.has(e.id)) out.set(e.id, { rateBp: e.rateBp, cashbackCents: e.cashbackCents })
+  }
+  return out
+}
+
+/** What the buyer's pending entries would earn if each one is approved. */
+export function pendingCashbackCents<T extends RateInput>(entries: readonly T[], settings: RateSettings): number {
+  let sum = 0
+  for (const v of pendingEstimates(entries, settings).values()) sum += v.cashbackCents
+  return sum
+}
+
+/**
+ * The rate a new purchase at this firm would earn: the first-purchase rate until the buyer has
+ * an approved, paid or pending purchase there, then the repeat rate.
+ */
+export function nextRateBp(
+  entries: readonly Pick<RateInput, "firm" | "status">[],
+  settings: RateSettings,
+  firm: string,
+): number {
+  const key = firmKey(firm)
+  const rate = settings.firms[key]
+  if (!key || !rate) return 0
+  const used = entries.some((e) => e.status !== "rejected" && firmKey(e.firm) === key)
+  return used ? rate.repeatBp : rate.firstBp
 }
 
 export function summarize(rated: readonly RatedEntry<RateInput>[]): CashbackSummary {
