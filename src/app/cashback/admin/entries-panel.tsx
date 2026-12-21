@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
 
 import { StatTile } from "../_components/stat-tile"
 import { StatusBadge } from "../_components/status-badge"
-import { EditDetails, ReadFlags } from "./entry-review"
+import { EditDetails, ReadFlags, RereadReceipt } from "./entry-review"
 import { ConfirmSubmit } from "./confirm"
 import { Modal } from "@/components/modal"
 import { firms, liveOffer } from "@/content/site"
@@ -408,6 +408,7 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
           ))}
         </dl>
         <ReadFlags aiRead={e.aiRead} buyerEdits={e.buyerEdits} missing={missing} offerCode={offerFor(e)?.code} />
+        {e.aiRead?.status !== "read" && !e.paidAt ? <RereadReceipt entryId={e.id} /> : null}
         {!e.paidAt ? <EditDetails entry={e} missing={missing.length > 0} /> : null}
         <form action={saveEntryNoteAction} className="flex flex-col gap-2">
           <label htmlFor={`note-${e.id}`} className="text-xs text-muted-foreground">Admin note</label>
