@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
-import { DownloadIcon, ExternalLinkIcon, InboxIcon, WalletIcon } from "lucide-react"
+import { ExternalLinkIcon, InboxIcon, WalletIcon } from "lucide-react"
 import { useState } from "react"
 
 import { formatDate, formatRate, formatUsd } from "@/lib/cashback/format"
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 
 import { purchaseTimeline } from "@/lib/cashback/timeline"
 
+import { CardDownload } from "./card-dialog"
 import { FirmMark } from "./_components/firm-mark"
 import { StatusBadge } from "./_components/status-badge"
 import { StatusTracker } from "./_components/tracker"
@@ -135,6 +136,7 @@ function PurchaseCard({ e }: { e: Purchase }) {
 
       <div className="col-span-3 border-t border-border/60 pt-2.5">
         <StatusTracker
+          horizontal
           steps={purchaseTimeline({
             status: e.status,
             createdAt: e.createdAt,
@@ -176,18 +178,7 @@ function PurchaseCard({ e }: { e: Purchase }) {
           View receipt <ExternalLinkIcon className="size-3" aria-hidden />
         </a>
         {e.status === "approved" ? (
-          <span className="flex items-center gap-1.5">
-            {(["dark", "light"] as const).map((theme) => (
-              <a
-                key={theme}
-                href={`/cashback/card/${e.id}?download=1&theme=${theme}`}
-                download
-                className="flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 font-medium text-primary capitalize transition-colors hover:bg-primary/20"
-              >
-                <DownloadIcon className="size-3.5" aria-hidden /> Card, {theme}
-              </a>
-            ))}
-          </span>
+          <CardDownload id={e.id} />
         ) : e.paidAt ? (
           <span className="text-primary">Cashback paid</span>
         ) : null}
