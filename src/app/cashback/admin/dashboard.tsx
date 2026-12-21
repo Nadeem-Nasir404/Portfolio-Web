@@ -299,16 +299,17 @@ export function Overview({
             </div>
             <p className="text-xs text-muted-foreground">{paidPct}% of all earned cashback is paid out</p>
           </div>
-          <dl className="grid grid-cols-3 gap-3 border-t pt-5">
+          {/* Two columns on phones: three side by side ran "$15,025.73" into the entries count. */}
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-4 border-t pt-5 sm:grid-cols-3 [&>div]:min-w-0">
             <div>
               <dt className="text-xs text-muted-foreground">Paid out</dt>
-              <dd className="text-xl font-semibold tabular-nums">{formatUsd(paid)}</dd>
+              <dd className="truncate text-xl font-semibold tabular-nums">{formatUsd(paid)}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Purchase volume</dt>
-              <dd className="text-xl font-semibold tabular-nums">{formatUsd(volume)}</dd>
+              <dd className="truncate text-xl font-semibold tabular-nums">{formatUsd(volume)}</dd>
             </div>
-            <div>
+            <div className="col-span-2 sm:col-span-1">
               <dt className="text-xs text-muted-foreground">Entries</dt>
               <dd className="flex flex-col gap-1.5">
                 <span className="text-xl font-semibold tabular-nums">{entries.length}</span>
