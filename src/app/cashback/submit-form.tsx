@@ -353,7 +353,7 @@ function ReviewForm({
                 </>
               ) : (
                 <>
-                  <AlertTriangleIcon className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden /> Add
+                  <AlertTriangleIcon className="size-4 shrink-0 text-warning" aria-hidden /> Add
                   the date and amount
                 </>
               )}
@@ -555,7 +555,7 @@ function CodeNote({ read }: { read: ReceiptRead }) {
     )
   }
   return (
-    <p className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+    <p className="flex items-start gap-1.5 text-xs text-warning">
       <AlertTriangleIcon className="mt-px size-3.5 shrink-0" aria-hidden />
       {read.codeOnReceipt
         ? `This receipt shows code ${read.codeOnReceipt}, not ${CODE}. Only purchases made with ${CODE} earn cashback.`

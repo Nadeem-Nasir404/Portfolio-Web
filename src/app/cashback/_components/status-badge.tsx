@@ -3,8 +3,8 @@ import type { EntryStatus } from "@/lib/cashback/rates"
 import { cn } from "@/lib/utils"
 
 const styles: Record<EntryStatus, string> = {
-  pending: "border-amber-500/50 bg-amber-400/15 text-amber-700 dark:text-amber-300",
-  approved: "border-emerald-500/50 bg-emerald-400/15 text-emerald-700 dark:text-emerald-300",
+  pending: "border-warning/50 bg-warning/15 text-warning",
+  approved: "border-success/50 bg-success/15 text-success",
   rejected: "border-destructive/40 bg-destructive/10 text-destructive",
 }
 

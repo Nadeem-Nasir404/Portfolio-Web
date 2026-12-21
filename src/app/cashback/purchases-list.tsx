@@ -36,7 +36,7 @@ const filters = ["all", "pending", "approved", "rejected"] as const
 type Filter = (typeof filters)[number]
 
 const accent: Record<EntryStatus, string> = {
-  pending: "before:bg-amber-400",
+  pending: "before:bg-warning",
   approved: "before:bg-primary",
   rejected: "before:bg-destructive",
 }
