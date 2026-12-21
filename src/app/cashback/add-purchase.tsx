@@ -1,16 +1,16 @@
 "use client"
 
-import type { Favorite } from "./manual-form"
-import { SubmitForm } from "./submit-form"
+import { ManualForm, type Favorite } from "./manual-form"
 
-/** Upload the receipt first. The same fields confirm what the scan filled in. */
+/** Firm, account size, total paid and the receipt. The receipt scan fills and checks the fields. */
 export function AddPurchase({
   buyerId,
   mode,
+  favorites,
 }: {
   buyerId: string
   mode: "blob" | "local"
   favorites: Favorite[]
 }) {
-  return <SubmitForm buyerId={buyerId} mode={mode} />
+  return <ManualForm buyerId={buyerId} mode={mode} favorites={favorites} />
 }
