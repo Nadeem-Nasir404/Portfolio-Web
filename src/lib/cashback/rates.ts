@@ -48,19 +48,15 @@ export function compareEntries(a: RateInput, b: RateInput) {
 
 /**
  * Applies a buyer's own rate exceptions on top of the firm rates. Keyed by firmKey(name).
- * An exception replaces that firm's rate for this buyer on every buy that pays something,
- * first and later alike. A 0% rate stays 0%, so a firm that only pays on the first buy
- * still pays nothing on later ones. Other firms keep their normal rates.
+ * An exception sets that firm's first-buy and later-buy rates for this buyer, replacing the
+ * firm's own. Other firms keep their normal rates.
  */
-export function withBuyerRates(settings: RateSettings, exceptions: Record<string, number> | null | undefined): RateSettings {
+export function withBuyerRates(
+  settings: RateSettings,
+  exceptions: Record<string, FirmRate> | null | undefined,
+): RateSettings {
   if (!exceptions || Object.keys(exceptions).length === 0) return settings
-  const firms = { ...settings.firms }
-  for (const [key, bp] of Object.entries(exceptions)) {
-    const rate = firms[key]
-    if (!rate) continue
-    firms[key] = { firstBp: rate.firstBp > 0 ? bp : 0, repeatBp: rate.repeatBp > 0 ? bp : 0 }
-  }
-  return { firms }
+  return { firms: { ...settings.firms, ...exceptions } }
 }
 
 export function cashbackFor(amountCents: number, rateBp: number) {

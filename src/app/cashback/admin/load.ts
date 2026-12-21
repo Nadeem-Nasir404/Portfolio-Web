@@ -29,7 +29,9 @@ export async function loadAdmin() {
       const own = buyerRates.get(b.id) ?? {}
       return {
         ...b,
-        rateExceptions: firms.flatMap((f) => (f.id in own ? [{ firmId: f.id, firmName: f.name, rateBp: own[f.id] }] : [])),
+        rateExceptions: firms.flatMap((f) =>
+          f.id in own ? [{ firmId: f.id, firmName: f.name, firstBp: own[f.id].firstBp, repeatBp: own[f.id].repeatBp }] : [],
+        ),
         approvedCents: t?.approvedTotalCents ?? 0,
         dueCents: t?.cashbackDueCents ?? 0,
         paidCents: t?.paidCents ?? 0,

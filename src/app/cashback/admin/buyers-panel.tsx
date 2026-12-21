@@ -41,7 +41,7 @@ export type AdminBuyer = {
   xHandle: string | null
   adminNote: string | null
   /** This buyer's own rates at single firms. Every other firm uses its normal rate. */
-  rateExceptions: { firmId: string; firmName: string; rateBp: number }[]
+  rateExceptions: { firmId: string; firmName: string; firstBp: number; repeatBp: number }[]
 }
 
 /** A firm and its normal rates in percent, for the rate exception picker. */
@@ -175,7 +175,7 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
                       </Badge>
                       {b.rateExceptions.map((x) => (
                         <Badge key={x.firmId} variant="outline" className="border-primary bg-primary text-primary-foreground">
-                          {x.firmName} {formatRate(x.rateBp)}
+                          {x.firmName} {ratePair(x)}
                         </Badge>
                       ))}
                     </div>
@@ -344,6 +344,11 @@ function SignupLink() {
   return <CopyText text="/cashback/signup" label="/cashback/signup" absolute />
 }
 
+/** "15%" when first and later buys match, "15% then 10%" when they don't. */
+function ratePair(r: { firstBp: number; repeatBp: number }) {
+  return r.firstBp === r.repeatBp ? formatRate(r.firstBp) : `${formatRate(r.firstBp)} then ${formatRate(r.repeatBp)}`
+}
+
 function BuyerRates({
   buyerId,
   name,
@@ -367,7 +372,7 @@ function BuyerRates({
           Cashback rate ·{" "}
           {exceptions.length ? (
             <span className="font-medium text-primary">
-              {exceptions.map((x) => `${formatRate(x.rateBp)} at ${x.firmName}`).join(", ")}
+              {exceptions.map((x) => `${ratePair(x)} at ${x.firmName}`).join(", ")}
             </span>
           ) : (
             "normal rates"
@@ -381,7 +386,10 @@ function BuyerRates({
             {exceptions.map((x) => (
               <li key={x.firmId} className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-2.5 py-1.5 text-sm">
                 <span>
-                  {x.firmName} <span className="font-semibold text-primary">{formatRate(x.rateBp)}</span>
+                  {x.firmName} <span className="font-semibold text-primary">{ratePair(x)}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {x.firstBp === x.repeatBp ? "every buy" : "first buy, then later buys"}
+                  </span>
                 </span>
                 <form action={action}>
                   <input type="hidden" name="id" value={buyerId} />
@@ -413,27 +421,31 @@ function BuyerRates({
               </option>
             ))}
           </select>
-          <label htmlFor={`buyer-rate-${buyerId}`} className="sr-only">
-            {name}&apos;s percent at {picked?.name ?? "this firm"}
-          </label>
-          <Input
-            // Remounts when the firm or its saved rate changes.
-            key={`${firmId}:${current?.rateBp ?? ""}`}
-            id={`buyer-rate-${buyerId}`}
-            name="rate"
-            inputMode="decimal"
-            placeholder="e.g. 15"
-            defaultValue={current ? String(current.rateBp / 100) : ""}
-            className="h-10 w-20"
-          />
-          <span className="text-sm text-muted-foreground">%</span>
+          <div className="flex items-center gap-2">
+            {(["first", "repeat"] as const).map((kind) => (
+              <label key={kind} className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
+                {kind === "first" ? "First buy %" : "Later buys %"}
+                <Input
+                  // Remounts when the firm or its saved rate changes.
+                  key={`${kind}:${firmId}:${current?.firstBp ?? ""}:${current?.repeatBp ?? ""}`}
+                  name={kind}
+                  inputMode="decimal"
+                  aria-label={`${name}'s ${kind === "first" ? "first-buy" : "later-buy"} percent at ${picked?.name ?? "this firm"}`}
+                  placeholder={kind === "first" ? "e.g. 15" : "same"}
+                  defaultValue={current ? String((kind === "first" ? current.firstBp : current.repeatBp) / 100) : ""}
+                  className="h-10 w-20 text-foreground"
+                />
+              </label>
+            ))}
+          </div>
           <Button type="submit" size="sm" variant="outline" disabled={pending || !firmId} className="min-h-10">
             {pending ? "Saving…" : "Save"}
           </Button>
         </form>
         <p className="text-xs text-muted-foreground">
-          An exception for this buyer at one firm only. It replaces that firm&apos;s rate on first and later buys; a
-          0% rate stays 0%. Other firms and other buyers keep the normal rates. Paid entries don&apos;t change.
+          An exception for this buyer at one firm only. It replaces that firm&apos;s first-buy and later-buy rates.
+          Leave &quot;Later buys&quot; empty to use the first-buy rate on every buy. Other firms and other buyers keep
+          the normal rates. Paid entries don&apos;t change.
         </p>
         {state.status !== "idle" ? (
           <p role="status" className={`text-xs ${state.status === "error" ? "text-destructive" : "text-primary"}`}>

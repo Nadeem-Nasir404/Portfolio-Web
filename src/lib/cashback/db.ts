@@ -112,6 +112,10 @@ create table if not exists cb_buyer_rates (
   updated_at timestamptz not null default now(),
   primary key (buyer_id, firm_id)
 );
+-- rate_bp is the first-buy rate; repeat_bp the rate on later buys. Rows saved before repeat_bp
+-- existed used one rate for every buy, so they get the same rate for later buys.
+alter table cb_buyer_rates add column if not exists repeat_bp int check (repeat_bp between 0 and 10000);
+update cb_buyer_rates set repeat_bp = rate_bp where repeat_bp is null;
 
 alter table cb_buyers add column if not exists username text;
 alter table cb_buyers add column if not exists x_handle text;
@@ -145,7 +149,7 @@ create table if not exists cb_deal_emails (
  * Bump this whenever the schema text above changes. The database remembers the last version
  * it was set up to, so cold starts skip the setup (and its table locks) when nothing changed.
  */
-const SCHEMA_VERSION = 3
+const SCHEMA_VERSION = 4
 
 /** Any fixed number: one setup at a time across every instance. */
 const SETUP_LOCK_KEY = 7_204_311
