@@ -1,6 +1,8 @@
 import Image from "next/image"
 
 import { site } from "@/content/site"
+import { formatUsd } from "@/lib/cashback/format"
+import { cn } from "@/lib/utils"
 
 import { CountUp } from "./motion"
 import { XAvatar } from "./x-avatar"
@@ -46,7 +48,14 @@ export function BalanceCard({
 
       <div className="flex flex-col gap-1">
         <p className="text-sm text-white/75">Approved so far</p>
-        <CountUp cents={cents} className="text-6xl font-semibold leading-none tracking-tight text-white dark:text-cyan-300 sm:text-7xl" />
+        <CountUp
+          cents={cents}
+          className={cn(
+            "block min-w-0 font-semibold leading-none tracking-tight text-white tabular-nums dark:text-cyan-300",
+            // Step down for long amounts so $12,345.67 still fits a 360px phone.
+            formatUsd(cents).length > 9 ? "text-4xl sm:text-5xl" : formatUsd(cents).length > 6 ? "text-5xl sm:text-6xl" : "text-6xl sm:text-7xl",
+          )}
+        />
       </div>
 
       <div className="flex items-center gap-2.5">

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
-import { ExternalLinkIcon, InboxIcon, WalletIcon } from "lucide-react"
+import { CircleAlertIcon, ExternalLinkIcon, InboxIcon, WalletIcon } from "lucide-react"
 import { useState } from "react"
 
 import { formatDate, formatRate, formatUsd } from "@/lib/cashback/format"
@@ -30,9 +30,12 @@ export type Purchase = {
   createdAt: string
   reviewedAt: string | null
   rejectReason: string | null
+  /** What a pending purchase would earn if approved. */
+  estimateCents?: number | null
+  estimateRateBp?: number | null
 }
 
-const filters = ["all", "pending", "approved", "rejected"] as const
+const filters = ["all", "pending", "approved", "paid", "rejected"] as const
 type Filter = (typeof filters)[number]
 
 const accent: Record<EntryStatus, string> = {
@@ -44,8 +47,9 @@ const accent: Record<EntryStatus, string> = {
 export function PurchasesList({ entries }: { entries: Purchase[] }) {
   const [filter, setFilter] = useState<Filter>("all")
   const reduce = useReducedMotion()
-  const shown = filter === "all" ? entries : entries.filter((e) => e.status === filter)
-  const count = (f: Filter) => (f === "all" ? entries.length : entries.filter((e) => e.status === f).length)
+  const match = (e: Purchase, f: Filter) => (f === "all" ? true : f === "paid" ? Boolean(e.paidAt) : e.status === f)
+  const shown = entries.filter((e) => match(e, filter))
+  const count = (f: Filter) => entries.filter((e) => match(e, f)).length
 
   if (entries.length === 0) {
     return (
@@ -132,7 +136,14 @@ function PurchaseCard({ e }: { e: Purchase }) {
         </p>
         {e.orderId ? <p className="truncate font-mono text-[11px] text-muted-foreground">#{e.orderId}</p> : null}
       </div>
-      <StatusBadge status={e.status} className="shrink-0" />
+      <span className="flex shrink-0 flex-col items-end gap-1">
+        <StatusBadge status={e.status} />
+        {e.paidAt ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
+            <WalletIcon className="size-3" aria-hidden /> Paid
+          </span>
+        ) : null}
+      </span>
 
       <div className="col-span-3 border-t border-border/60 pt-2.5">
         <StatusTracker
@@ -146,6 +157,12 @@ function PurchaseCard({ e }: { e: Purchase }) {
           })}
         />
       </div>
+      {e.status === "rejected" ? (
+        <p className="col-span-3 flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>{e.rejectReason ? `Reason: ${e.rejectReason}` : "Not eligible. Message Nad if you think this is a mistake."}</span>
+        </p>
+      ) : null}
       <div className="col-span-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
         <span className="text-muted-foreground">
           {e.amountPaidCents > 0 ? (
@@ -158,17 +175,25 @@ function PurchaseCard({ e }: { e: Purchase }) {
         </span>
         {e.status === "approved" ? (
           <span className="flex items-center gap-1.5">
-            {e.paidAt ? <WalletIcon className="size-3.5 text-primary" aria-label="Paid out" /> : null}
             <span className="font-medium text-primary">+{formatUsd(e.cashbackCents)}</span>
             <span className="text-xs text-muted-foreground">at {formatRate(e.rateBp)}</span>
           </span>
-        ) : (
+        ) : e.status === "pending" ? (
           <span className="text-xs text-muted-foreground">
-            {e.status === "pending" ? "Waiting for review" : "Not eligible"}
+            {e.estimateCents ? (
+              <>
+                About <span className="font-medium text-foreground">{formatUsd(e.estimateCents)}</span>
+                {e.estimateRateBp ? ` at ${formatRate(e.estimateRateBp)}` : ""} if approved
+              </>
+            ) : (
+              "Waiting for review"
+            )}
           </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">No cashback</span>
         )}
       </div>
-      <div className="col-span-3 flex items-center justify-between text-xs">
+      <div className="col-span-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <a
           href={`/cashback/receipt/${e.id}`}
           target="_blank"
@@ -177,11 +202,10 @@ function PurchaseCard({ e }: { e: Purchase }) {
         >
           View receipt <ExternalLinkIcon className="size-3" aria-hidden />
         </a>
-        {e.status === "approved" ? (
-          <CardDownload id={e.id} />
-        ) : e.paidAt ? (
-          <span className="text-primary">Cashback paid</span>
-        ) : null}
+        <span className="flex items-center gap-3">
+          {e.paidAt ? <span className="text-primary">Cashback paid {formatDate(e.paidAt.slice(0, 10))}</span> : null}
+          {e.status === "approved" ? <CardDownload id={e.id} /> : null}
+        </span>
       </div>
     </article>
   )

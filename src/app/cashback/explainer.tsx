@@ -17,7 +17,8 @@ const steps = [
 const faq = [
   { q: "Is this public?", a: "Yes. Anyone can create an account. Nad approves each one before receipts can be added." },
   { q: "When do I see cashback?", a: "After Nad approves the receipt. Paid cashback is marked on that purchase." },
-  { q: "What do I need?", a: "The firm, the date, the amount you paid, the order ID, and a screenshot of the receipt." },
+  { q: "What do I need?", a: "The firm, the account size, the amount you paid and a screenshot of the receipt. The order ID helps but is optional." },
+  { q: "How is it paid?", a: "In USDT to the wallet you add after sign-up, once Nad approves the purchase." },
 ]
 
 export function CashbackExplainer({ settings }: { settings: RateSettings }) {
@@ -42,12 +43,14 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
           </Link>
         </div>
       </header>
-      <ol className="grid gap-3 md:grid-cols-3">
+      <ol className="grid gap-2 md:grid-cols-3 md:gap-3">
         {steps.map((step) => (
-          <li key={step.n} className="surface flex flex-col gap-2 rounded-3xl p-5">
+          <li key={step.n} className="surface flex items-baseline gap-3 rounded-2xl px-4 py-3 md:flex-col md:items-start md:gap-2 md:rounded-3xl md:p-5">
             <span className="font-mono text-xs text-primary">{step.n}</span>
-            <h2 className="font-serif text-2xl">{step.title}</h2>
-            <p className="text-sm text-muted-foreground">{step.text}</p>
+            <span className="flex flex-col gap-1 md:gap-2">
+              <h2 className="text-base font-medium md:font-serif md:text-2xl md:font-normal">{step.title}</h2>
+              <p className="text-sm text-muted-foreground">{step.text}</p>
+            </span>
           </li>
         ))}
       </ol>
@@ -57,11 +60,12 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
           {rows.map((row) => (
             <li key={row.name} className="surface flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
               <span className="flex min-w-0 items-center gap-2.5 font-medium">
-                <FirmLogo firm={row} className="size-8 rounded-lg text-[10px]" />
+                <FirmLogo firm={row} className="size-8 shrink-0 rounded-lg text-[10px]" />
                 <span className="truncate">{row.name}</span>
               </span>
-              <span className="text-sm text-muted-foreground">
-                {formatRate(row.first)} first · {formatRate(row.repeat)} after
+              <span className="shrink-0 text-right text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{formatRate(row.first)}</span>{" "}
+                {row.first === row.repeat ? "every buy" : row.repeat ? `first, then ${formatRate(row.repeat)}` : "first buy only"}
               </span>
             </li>
           ))}

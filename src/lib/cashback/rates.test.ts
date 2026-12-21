@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { pendingCashbackCents, rateEntries, summarize, withBuyerRates, type EntryStatus, type RateSettings } from "./rates.ts"
+import { nextRateBp, pendingCashbackCents, pendingEstimates, rateEntries, summarize, withBuyerRates, type EntryStatus, type RateSettings } from "./rates.ts"
 
 const settings: RateSettings = {
   firms: { goatfundedperps: { firstBp: 1000, repeatBp: 1000 }, propr: { firstBp: 1000, repeatBp: 0 } },
@@ -128,5 +128,31 @@ describe("withBuyerRates", () => {
     // The paid entry keeps the 10% it was paid at; the next Vest buy earns 15%, Northbook stays 5%.
     assert.deepEqual(cash(rated), [10_00, 15_00, 5_00])
     assert.equal(pendingCashbackCents([entry("2026-09-05", 200, "Vest", "pending")], own), 30_00)
+  })
+})
+
+describe("pendingEstimates", () => {
+  it("gives the second pending buy at a firm the repeat rate", () => {
+    const s: RateSettings = { firms: { vest: { firstBp: 1500, repeatBp: 1000 } } }
+    const a = entry("2026-12-01", 100, "Vest", "pending")
+    const b = entry("2026-12-02", 100, "Vest", "pending")
+    const est = pendingEstimates([a, b], s)
+    assert.deepEqual(est.get(a.id), { rateBp: 1500, cashbackCents: 15_00 })
+    assert.deepEqual(est.get(b.id), { rateBp: 1000, cashbackCents: 10_00 })
+    assert.equal(pendingCashbackCents([a, b], s), 25_00)
+  })
+})
+
+describe("nextRateBp", () => {
+  const s: RateSettings = { firms: { vest: { firstBp: 1500, repeatBp: 1000 } } }
+  it("uses the first rate with no earlier buy there", () => {
+    assert.equal(nextRateBp([], s, "Vest"), 1500)
+    assert.equal(nextRateBp([entry("2026-12-01", 100, "Vest", "rejected")], s, "Vest"), 1500)
+  })
+  it("uses the repeat rate after an approved or pending buy", () => {
+    assert.equal(nextRateBp([entry("2026-12-01", 100, "vest", "pending")], s, "Vest"), 1000)
+  })
+  it("is zero for an unknown firm", () => {
+    assert.equal(nextRateBp([], s, "Nope"), 0)
   })
 })

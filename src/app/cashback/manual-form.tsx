@@ -20,7 +20,8 @@ import { Input } from "@/components/ui/input"
 import { readReceiptAction, submitEntry, type SubmitState } from "@/lib/cashback/buyer-actions"
 import { EARLIEST_PURCHASE_DATE } from "@/lib/cashback/config"
 import type { ReceiptRead } from "@/lib/cashback/receipt-reader"
-import { formatDate, formatUsd } from "@/lib/cashback/format"
+import { formatDate, formatRate, formatUsd } from "@/lib/cashback/format"
+import { cashbackFor, firmKey } from "@/lib/cashback/rates"
 import { checkReceipt, fillFrom, toCents, type Entered } from "@/lib/cashback/receipt-check"
 import { cn } from "@/lib/utils"
 
@@ -52,10 +53,13 @@ export function ManualForm({
   buyerId,
   mode,
   favorites,
+  nextRates = {},
 }: {
   buyerId: string
   mode: "blob" | "local"
   favorites: Favorite[]
+  /** The rate a new purchase at each firm would earn, keyed by firmKey. */
+  nextRates?: Record<string, number>
 }) {
   const [state, formAction, pending] = useActionState<SubmitState, FormData>(submitEntry, { status: "idle" })
   const first = favorites[0]
@@ -248,6 +252,8 @@ export function ManualForm({
   }
 
   const mismatches = rows.filter((r) => !r.match)
+  const rateBp = firm ? (nextRates[firmKey(firm)] ?? 0) : 0
+  const estimate = rateBp > 0 && entered.amountPaidCents ? cashbackFor(entered.amountPaidCents, rateBp) : null
 
   return (
     <div className="flex flex-col gap-6">
@@ -375,6 +381,16 @@ export function ManualForm({
           <p className="text-xs text-muted-foreground">
             Enter what the firm charged after your discount, as shown on the receipt.
           </p>
+          {estimate !== null ? (
+            <p className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 text-sm" aria-live="polite">
+              <span className="text-muted-foreground">Cashback if approved</span>
+              <span className="font-semibold text-primary tabular-nums">
+                {formatUsd(estimate)} <span className="text-xs font-normal text-muted-foreground">at {formatRate(rateBp)}</span>
+              </span>
+            </p>
+          ) : firm && rateBp === 0 && nextRates[firmKey(firm)] !== undefined ? (
+            <p className="text-xs text-warning">This firm pays no cashback on this purchase.</p>
+          ) : null}
         </Step>
 
         <Step n={4} title="Receipt" error={errors.receipt}>
@@ -485,6 +501,13 @@ export function ManualForm({
               </ConfirmRow>
             ) : null}
             <ConfirmRow label="Receipt">{file ? "Attached" : ""}</ConfirmRow>
+            {estimate !== null ? (
+              <ConfirmRow label="Cashback if approved">
+                <span className="text-primary">
+                  {formatUsd(estimate)} at {formatRate(rateBp)}
+                </span>
+              </ConfirmRow>
+            ) : null}
           </dl>
           {mismatches.length ? (
             <p className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs">

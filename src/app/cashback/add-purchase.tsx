@@ -7,10 +7,12 @@ export function AddPurchase({
   buyerId,
   mode,
   favorites,
+  nextRates,
 }: {
   buyerId: string
   mode: "blob" | "local"
   favorites: Favorite[]
+  nextRates: Record<string, number>
 }) {
-  return <ManualForm buyerId={buyerId} mode={mode} favorites={favorites} />
+  return <ManualForm buyerId={buyerId} mode={mode} favorites={favorites} nextRates={nextRates} />
 }

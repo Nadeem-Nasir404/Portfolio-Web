@@ -8,8 +8,8 @@ import { FadeIn } from "./motion"
 const perks = [
   {
     icon: BadgePercentIcon,
-    title: "Cashback on every purchase",
-    text: "Buy a challenge with code NADXBT and get part of it back.",
+    title: "Cashback on NADXBT purchases",
+    text: "Buy a challenge with code NADXBT and get part of it back. Some firms pay on the first buy only.",
   },
   {
     icon: ScanTextIcon,
