@@ -149,9 +149,16 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
                         ) : null}
                       </div>
                     </div>
-                    <Badge variant="outline" className={cn("shrink-0 capitalize", statusStyle[b.status])}>
-                      {b.status === "pending" ? "awaiting approval" : b.status}
-                    </Badge>
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      <Badge variant="outline" className={cn("capitalize", statusStyle[b.status])}>
+                        {b.status === "pending" ? "awaiting approval" : b.status}
+                      </Badge>
+                      {b.customRateBp !== null ? (
+                        <Badge variant="outline" className="border-primary bg-primary text-primary-foreground">
+                          {formatRate(b.customRateBp)} exception
+                        </Badge>
+                      ) : null}
+                    </div>
                   </div>
                   <dl className="grid grid-cols-3 gap-2">
                     {[
@@ -240,9 +247,9 @@ function BuyerRate({ buyerId, name, customRateBp }: { buyerId: string; name: str
           <PercentIcon className="size-3.5" aria-hidden />
           Cashback rate ·{" "}
           {custom ? (
-            <span className="font-medium text-primary">{formatRate(customRateBp)} custom</span>
+            <span className="font-medium text-primary">{formatRate(customRateBp)} for this buyer only</span>
           ) : (
-            "firm rates"
+            "same as everyone"
           )}
         </span>
         <span className="transition-transform group-open:rotate-180" aria-hidden>▾</span>
@@ -274,8 +281,8 @@ function BuyerRate({ buyerId, name, customRateBp }: { buyerId: string; name: str
           ) : null}
         </div>
         <p className="text-xs text-muted-foreground">
-          Replaces every firm rate above 0% for this buyer, first and later buys. Firms at 0% stay 0%. Paid entries
-          don&apos;t change.
+          An exception for this buyer only. It replaces every firm rate above 0% for them, first and later buys.
+          Firms at 0% stay 0%. Everyone else keeps the firm rates. Paid entries don&apos;t change.
         </p>
         {state.status !== "idle" ? (
           <p role="status" className={`text-xs ${state.status === "error" ? "text-destructive" : "text-primary"}`}>
