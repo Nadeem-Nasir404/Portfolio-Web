@@ -32,6 +32,7 @@ import {
 } from "./data"
 import { notifyAccountApproved, notifyEntriesApproved, notifyEntryApproved } from "./notify"
 import { customRate, entryFields, firmRate, firstErrors, uuid } from "./schemas"
+import { formatPayoutTx, parseTxHash } from "./payout"
 import { readReceipt } from "./receipt-reader"
 import { deleteFile, readFileBytes } from "./storage"
 
@@ -111,9 +112,13 @@ export async function bulkEntryAction(formData: FormData): Promise<BulkResult> {
 export async function markBuyerPaidAction(formData: FormData): Promise<BulkResult> {
   await requireAdmin()
   const id = uuid.parse(formData.get("id"))
+  const rawTx = String(formData.get("tx") ?? "").trim()
+  const hash = rawTx ? parseTxHash(rawTx) : null
+  if (rawTx && !hash) return { done: 0, skipped: 0, message: "That isn't a transaction hash. Paste the 0x… hash or the explorer link." }
+  const buyer = await getBuyer(id)
   await lockPaidEntries()
   const ids = (await listEntriesForBuyer(id)).filter((e) => e.status === "approved" && !e.paidAt).map((e) => e.id)
-  const done = await setEntriesPaid(ids)
+  const done = await setEntriesPaid(ids, hash ? formatPayoutTx(buyer?.payoutNetwork ?? null, hash) : null)
   refresh()
   return { done, skipped: ids.length - done, message: done ? `Marked ${done} ${done === 1 ? "purchase" : "purchases"} paid.` : "Nothing to mark paid." }
 }

@@ -5,11 +5,14 @@ import { refresh } from "next/cache"
 import { redirect } from "next/navigation"
 import { after } from "next/server"
 
-import { buyerLogout, endAllBuyerSessions, hashPassword, ipKey, randomToken, sha256, startBuyerSession, verifyOrDummy } from "./auth"
+import { buyerLogout, endAllBuyerSessions, hashPassword, ipKey, randomToken, sha256, startBuyerSession, verifyOrDummy, verifyPassword } from "./auth"
 import { buyerRules, uploadRules } from "./config"
 import {
   countRecentEntries,
   createBuyer,
+  deletePendingEntryOfBuyer,
+  getPasswordHash,
+  setPasswordHash,
   setResetToken,
   currentBuyer,
   findBuyerForLogin,
@@ -29,7 +32,7 @@ import { takeHit } from "./db"
 import { formatUsd } from "./format"
 import { cleanReceipt, extensionFor, ReceiptError } from "./image"
 import { readReceipt, type ReceiptRead } from "./receipt-reader"
-import { email, firstErrors, loginFields, payoutFields, profileFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
+import { changePasswordFields, email, firstErrors, loginFields, payoutFields, profileFields, resetFields, signupFields, submitFields, type EntryFieldErrors } from "./schemas"
 import { pingNewPurchase, pingNewSignup } from "./discord"
 import { resetEmailEnabled, sendResetEmail } from "./email"
 import { notifyEntryInReview } from "./notify"
@@ -352,4 +355,42 @@ export async function saveProfileAction(_prev: PayoutState, formData: FormData):
   }
   refresh()
   return { status: "success", message: "Profile saved." }
+}
+
+/** The buyer withdraws one of their purchases while it is still waiting for review. */
+export async function cancelEntryAction(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  const buyer = await currentBuyer()
+  if (!buyer) return { ok: false, message: "Your session ended. Sign in again." }
+  const id = String(formData.get("id") ?? "")
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, message: "Unknown purchase." }
+  const receipt = await deletePendingEntryOfBuyer(buyer.id, id)
+  if (!receipt) return { ok: false, message: "Only a purchase that is still in review can be removed." }
+  await deleteFile(receipt)
+  refresh()
+  return { ok: true, message: "Purchase removed. You can add it again." }
+}
+
+export type PasswordState = { status: "idle" } | { status: "error" | "success"; message: string; fields?: Partial<Record<string, string>> }
+
+/** Changes the password of the signed-in buyer. Every other device is signed out. */
+export async function changePasswordAction(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+  const buyer = await currentBuyer()
+  if (!buyer) return { status: "error", message: "Your session ended. Sign in again." }
+  if (!(await takeHit(`pw:${buyer.id}`, buyerRules.maxFailures, buyerRules.failureWindowMinutes)).ok) {
+    return { status: "error", message: `Too many tries. Try again in ${buyerRules.failureWindowMinutes} minutes.` }
+  }
+  const parsed = changePasswordFields.safeParse({
+    current: formData.get("current") ?? "",
+    password: formData.get("password") ?? "",
+    confirm: formData.get("confirm") ?? "",
+  })
+  if (!parsed.success) return { status: "error", message: "Check the highlighted fields.", fields: firstErrors(parsed.error) }
+  const stored = await getPasswordHash(buyer.id)
+  if (!stored || !(await verifyPassword(parsed.data.current, stored))) {
+    return { status: "error", message: "That current password isn't right.", fields: { current: "Not right" } }
+  }
+  await setPasswordHash(buyer.id, await hashPassword(parsed.data.password))
+  await endAllBuyerSessions(buyer.id)
+  await startBuyerSession(buyer.id)
+  return { status: "success", message: "Password changed. Other devices are signed out." }
 }

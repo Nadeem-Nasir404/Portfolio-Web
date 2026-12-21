@@ -23,6 +23,7 @@ import { ConfirmSubmit } from "./confirm"
 import { Modal } from "@/components/modal"
 import { firms, liveOffer } from "@/content/site"
 import { firmKey } from "@/lib/cashback/rates"
+import { payoutTxUrl } from "@/lib/cashback/payout"
 
 export type AdminEntry = {
   id: string
@@ -42,6 +43,7 @@ export type AdminEntry = {
   buyerEdits: BuyerEdits | null
   adminNote: string | null
   rejectReason: string | null
+  payoutTx?: string | null
 }
 
 function missingOf(e: AdminEntry) {
@@ -380,7 +382,7 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
     ["Bought", formatDate(e.purchaseDate)],
     ["Cashback", `${formatUsd(cashbackOf(e))} at ${formatRate(e.rateBp)}`],
     ["At this firm", e.first ? "First purchase" : "Later purchase"],
-    ...(e.paidAt ? [["Paid on", new Date(e.paidAt).toLocaleDateString()]] : []),
+    ...(e.paidAt ? [["Paid on", new Date(e.paidAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })]] : []),
   ]
   return (
     <>
@@ -407,6 +409,16 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
             </div>
           ))}
         </dl>
+        {payoutTxUrl(e.payoutTx ?? null) ? (
+          <a
+            href={payoutTxUrl(e.payoutTx ?? null)!}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-fit text-sm text-primary underline-offset-4 hover:underline"
+          >
+            View payout transaction
+          </a>
+        ) : null}
         <ReadFlags aiRead={e.aiRead} buyerEdits={e.buyerEdits} missing={missing} offerCode={offerFor(e)?.code} />
         {e.aiRead?.status !== "read" && !e.paidAt ? <RereadReceipt entryId={e.id} /> : null}
         {!e.paidAt ? <EditDetails entry={e} missing={missing.length > 0} /> : null}

@@ -3,7 +3,12 @@
 import { AnimatePresence, motion } from "framer-motion"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
 import { CircleAlertIcon, ExternalLinkIcon, InboxIcon, WalletIcon } from "lucide-react"
-import { useState } from "react"
+import { useState, useTransition } from "react"
+import { toast } from "sonner"
+
+import { Modal } from "@/components/modal"
+import { Button } from "@/components/ui/button"
+import { cancelEntryAction } from "@/lib/cashback/buyer-actions"
 
 import { formatDate, formatRate, formatUsd } from "@/lib/cashback/format"
 import type { EntryStatus } from "@/lib/cashback/rates"
@@ -32,6 +37,8 @@ export type Purchase = {
   rejectReason: string | null
   /** What a pending purchase would earn if approved. */
   estimateCents?: number | null
+  /** Explorer link for the payout, once Nad records it. */
+  payoutTxUrl?: string | null
   estimateRateBp?: number | null
 }
 
@@ -203,10 +210,77 @@ function PurchaseCard({ e }: { e: Purchase }) {
           View receipt <ExternalLinkIcon className="size-3" aria-hidden />
         </a>
         <span className="flex items-center gap-3">
-          {e.paidAt ? <span className="text-primary">Cashback paid {formatDate(e.paidAt.slice(0, 10))}</span> : null}
+          {e.paidAt ? (
+            e.payoutTxUrl ? (
+              <a
+                href={e.payoutTxUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+              >
+                Paid {formatDate(e.paidAt.slice(0, 10))} · transaction <ExternalLinkIcon className="size-3" aria-hidden />
+              </a>
+            ) : (
+              <span className="text-primary">Cashback paid {formatDate(e.paidAt.slice(0, 10))}</span>
+            )
+          ) : null}
           {e.status === "approved" ? <CardDownload id={e.id} /> : null}
+          {e.status === "pending" ? <RemovePurchase id={e.id} firm={e.firm} /> : null}
         </span>
       </div>
     </article>
+  )
+}
+
+/** Lets the buyer take back a purchase that is still in review, to fix a mistake and add it again. */
+function RemovePurchase({ id, firm }: { id: string; firm: string }) {
+  const [open, setOpen] = useState(false)
+  const [pending, start] = useTransition()
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        disabled={pending}
+        className="min-h-8 text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
+      >
+        {pending ? "Removing…" : "Remove"}
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Remove this purchase?"
+        variant="sheet"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" size="lg" className="min-h-12" onClick={() => setOpen(false)}>
+              Keep it
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="lg"
+              className="min-h-12"
+              onClick={() => {
+                setOpen(false)
+                start(async () => {
+                  const data = new FormData()
+                  data.set("id", id)
+                  const result = await cancelEntryAction(data)
+                  toast(result.message)
+                })
+              }}
+            >
+              Remove
+            </Button>
+          </div>
+        }
+      >
+        <p className="px-4 py-5 text-sm text-muted-foreground sm:px-6">
+          {firm ? `Your ${firm} purchase` : "This purchase"} and its receipt are removed from review. Use this if you made a
+          mistake, then add it again with the right details.
+        </p>
+      </Modal>
+    </>
   )
 }

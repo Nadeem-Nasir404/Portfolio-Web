@@ -10,6 +10,7 @@ import { formatRate, formatUsd } from "@/lib/cashback/format"
 import { firmKey, nextRateBp, pendingCashbackCents, pendingEstimates, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
 import { emailEnabled } from "@/lib/cashback/email"
+import { payoutTxUrl } from "@/lib/cashback/payout"
 
 import { BalanceCard } from "./_components/balance-card"
 import { cn } from "@/lib/utils"
@@ -152,6 +153,7 @@ async function BuyerView() {
                   createdAt: e.createdAt,
                   reviewedAt: e.reviewedAt,
                   rejectReason: e.rejectReason,
+                  payoutTxUrl: payoutTxUrl(e.payoutTx),
                   estimateCents: estimates.get(e.id)?.cashbackCents ?? null,
                   estimateRateBp: estimates.get(e.id)?.rateBp ?? null,
                 }))}
