@@ -148,7 +148,7 @@ function PurchaseCard({ e }: { e: Purchase }) {
         <span className="text-muted-foreground">
           {e.amountPaidCents > 0 ? (
             <>
-              Paid <span className="font-medium text-foreground">{formatUsd(e.amountPaidCents)}</span>
+              Spent <span className="font-medium text-foreground">{formatUsd(e.amountPaidCents)}</span>
             </>
           ) : (
             "Amount being checked"

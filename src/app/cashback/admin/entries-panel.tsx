@@ -44,7 +44,6 @@ function missingOf(e: AdminEntry) {
   const missing: string[] = []
   if (!e.firm) missing.push("firm")
   if (!(e.amountPaidCents > 0)) missing.push("amount")
-  if (!e.orderId) missing.push("order ID")
   return missing
 }
 

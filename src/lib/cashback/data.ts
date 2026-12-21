@@ -90,7 +90,7 @@ export function missingDetails(e: Pick<Entry, "firm" | "amountPaidCents" | "orde
   const missing: string[] = []
   if (!e.firm) missing.push("firm")
   if (!(e.amountPaidCents > 0)) missing.push("amount paid")
-  if (!e.orderId) missing.push("order ID")
+  // The order ID is optional on the form, so approving does not need it.
   return missing
 }
 
