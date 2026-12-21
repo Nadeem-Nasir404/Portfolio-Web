@@ -1,5 +1,6 @@
+import { FirmLogo } from "@/components/firm-logo"
 import { Badge } from "@/components/ui/badge"
-import { tiers, tierTone, type Tier } from "@/content/site"
+import { firms, tiers, tierTone, type Tier } from "@/content/site"
 import { cn } from "@/lib/utils"
 
 export function TierBoard() {
@@ -30,6 +31,7 @@ function TierRow({ tier }: { tier: Tier }) {
           {tier.firms.map((firm) => (
             <li key={firm.id} className="flex flex-col gap-2 rounded-lg border bg-background p-4 dark:bg-background/60">
               <div className="flex flex-wrap items-center gap-2">
+                <FirmLogo firm={{ name: firm.name, logo: firms.find((f) => f.id === firm.id)?.logo ?? null }} className="size-8 rounded-lg text-[10px]" />
                 <p className="font-medium text-foreground">{firm.name}</p>
                 {firm.partner ? <Badge variant="outline">Partner</Badge> : null}
                 {firm.url && firm.handle ? (

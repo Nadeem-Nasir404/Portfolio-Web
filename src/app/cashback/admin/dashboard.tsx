@@ -333,7 +333,10 @@ export function Overview({
                 {firmRows.map(([firm, cents]) => (
                   <li key={firm} className="flex flex-col gap-1">
                     <span className="flex justify-between gap-3 text-sm">
-                      <span className="truncate">{firm}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        {firm ? <FirmMark name={firm} className="size-6 rounded-md text-[9px]" /> : null}
+                        <span className="truncate">{firm || "Firm unknown"}</span>
+                      </span>
                       <span className="font-mono tabular-nums">{formatUsd(cents)}</span>
                     </span>
                     <span aria-hidden className="h-1.5 rounded-full bg-muted">
