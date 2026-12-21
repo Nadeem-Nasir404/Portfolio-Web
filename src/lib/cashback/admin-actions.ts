@@ -1,6 +1,7 @@
 "use server"
 
 import { refresh } from "next/cache"
+import { after } from "next/server"
 import { z } from "zod"
 
 import { firms } from "@/content/site"
@@ -10,6 +11,7 @@ import type { AuthState } from "./buyer-actions"
 import { buyerRules } from "./config"
 import {
   deleteEntry,
+  getBuyer,
   getEntry,
   lockPaidEntries,
   missingDetails,
@@ -23,6 +25,7 @@ import {
   updateEntryDetails,
   updateFirmRates,
 } from "./data"
+import { notifyAccountApproved, notifyEntriesApproved, notifyEntryApproved } from "./notify"
 import { entryFields, firmRate, firstErrors, uuid } from "./schemas"
 import { deleteFile } from "./storage"
 
@@ -60,17 +63,20 @@ export async function bulkEntryAction(formData: FormData) {
   const reason = z.string().trim().max(500).safeParse(formData.get("reason") ?? "")
   const ids = formData.getAll("id").map(String).filter((id) => uuid.safeParse(id).success)
   await lockPaidEntries()
+  const newlyApproved: string[] = []
   for (const id of ids) {
     if (action === "approve") {
       const entry = await getEntry(id)
       if (!entry || missingDetails(entry).length) continue
       await setEntryStatus(id, "approved")
+      if (entry.status !== "approved") newlyApproved.push(id)
     } else if (action === "reject") {
       await setEntryStatus(id, "rejected", reason.success && reason.data ? reason.data : null)
     } else {
       await setEntryPaid(id, true)
     }
   }
+  if (newlyApproved.length) after(() => notifyEntriesApproved(newlyApproved))
   refresh()
 }
 
@@ -87,6 +93,7 @@ export async function updateEntryAction(formData: FormData) {
       const entry = await getEntry(parsed.id)
       if (!entry || missingDetails(entry).length) return
       await setEntryStatus(parsed.id, "approved")
+      if (entry.status !== "approved") after(() => notifyEntryApproved(parsed.id))
       break
     }
     case "reject": {
@@ -168,7 +175,10 @@ export async function updateBuyerAction(formData: FormData) {
     await setBuyerStatus(parsed.id, "disabled")
     await endAllBuyerSessions(parsed.id)
   } else {
+    // Only a first approval gets the welcome email, not turning a disabled account back on.
+    const before = await getBuyer(parsed.id)
     await setBuyerStatus(parsed.id, "active")
+    if (before?.status === "pending") after(() => notifyAccountApproved(parsed.id))
   }
   refresh()
 }
