@@ -140,16 +140,62 @@ create table if not exists cb_deal_emails (
 );
 `
 
-/** Returns the SQL client after creating the tables once per process. */
+/**
+ * Bump this whenever the schema text above changes. The database remembers the last version
+ * it was set up to, so cold starts skip the setup (and its table locks) when nothing changed.
+ */
+const SCHEMA_VERSION = 2
+
+/** Any fixed number: one setup at a time across every instance. */
+const SETUP_LOCK_KEY = 7_204_311
+
+/** Below the 30s function limit, so a stuck setup fails here and closes its connection. */
+const SETUP_TIMEOUT_MS = 25_000
+
+async function schemaVersion(sql: Sql) {
+  try {
+    const [row] = await sql<{ version: number }[]>`select version from cb_schema_version where id = 1`
+    return row?.version ?? 0
+  } catch (error) {
+    // 42P01: the version table doesn't exist yet.
+    if ((error as { code?: string }).code === "42P01") return 0
+    throw error
+  }
+}
+
+/**
+ * Runs the schema once per version, not on every cold start. Each run of the schema takes
+ * ACCESS EXCLUSIVE locks on the main tables, and after a deploy many new instances used to
+ * run it at once, queuing behind each other (and sometimes deadlocking) until requests timed out.
+ */
+async function ensureSchema(sql: Sql) {
+  if ((await schemaVersion(sql)) >= SCHEMA_VERSION) return
+  await sql.begin(async (tx) => {
+    // Give up quickly instead of waiting behind another session's locks.
+    await tx.unsafe("set local lock_timeout = '8s'")
+    // Only one instance sets up; the others wait here, then see the new version and skip.
+    await tx.unsafe(`select pg_advisory_xact_lock(${SETUP_LOCK_KEY})`)
+    await tx.unsafe("create table if not exists cb_schema_version (id int primary key, version int not null)")
+    const [row] = await tx<{ version: number }[]>`select version from cb_schema_version where id = 1`
+    if ((row?.version ?? 0) >= SCHEMA_VERSION) return
+    await tx.unsafe(schema)
+    await tx`
+      insert into cb_schema_version (id, version) values (1, ${SCHEMA_VERSION})
+      on conflict (id) do update set version = excluded.version
+    `
+  })
+}
+
+/** Returns the SQL client after making sure the tables are set up, once per process. */
 export async function db(): Promise<Sql> {
   const sql = client()
   if (!globalForDb.cashbackSchema) {
     // postgres.js has no query timeout: a lock or dead socket here would hang every request on this instance.
     let timer: NodeJS.Timeout | undefined
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("Database setup timed out")), 45_000)
+      timer = setTimeout(() => reject(new Error("Database setup timed out")), SETUP_TIMEOUT_MS)
     })
-    globalForDb.cashbackSchema = Promise.race([sql.unsafe(schema), timeout]).then(
+    globalForDb.cashbackSchema = Promise.race([ensureSchema(sql), timeout]).then(
       () => clearTimeout(timer),
       (error) => {
         clearTimeout(timer)
