@@ -127,7 +127,8 @@ export async function readReceipt(bytes: Uint8Array): Promise<ReceiptRead> {
           ],
         },
       ],
-      providerOptions: { gateway: { zeroDataRetention: true } },
+      // Zero Data Retention needs a paid Vercel plan. Set CASHBACK_AI_ZDR=on once the team has one.
+      providerOptions: { gateway: { zeroDataRetention: process.env.CASHBACK_AI_ZDR === "on" } },
       abortSignal: AbortSignal.timeout(readerRules.timeoutMs),
       maxRetries: 1,
     })
