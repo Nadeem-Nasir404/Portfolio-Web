@@ -19,7 +19,7 @@ async function Emails() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl">Deal emails</h2>
+        <h2 className="text-lg font-semibold">Deal emails</h2>
         <Link href="/cashback/admin/emails/export" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
           Export CSV
         </Link>

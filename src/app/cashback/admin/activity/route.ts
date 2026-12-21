@@ -15,6 +15,7 @@ export async function GET() {
     id: `entry-${e.id}`,
     kind: "claim" as const,
     title: e.firm || "Claim",
+    firm: e.firm || null,
     detail: e.status,
     at: e.createdAt,
   }))

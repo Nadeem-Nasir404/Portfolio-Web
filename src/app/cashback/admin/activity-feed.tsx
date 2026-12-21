@@ -1,9 +1,12 @@
 "use client"
 
 import { motion, useReducedMotion } from "framer-motion"
+import { UserPlusIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 
-type Item = { id: string; kind: "signup" | "claim"; title: string; detail: string; at: string }
+import { FirmMark } from "../_components/firm-mark"
+
+type Item = { id: string; kind: "signup" | "claim"; title: string; detail: string; at: string; firm?: string | null }
 
 export function ActivityFeed() {
   const reduce = useReducedMotion()
@@ -32,8 +35,8 @@ export function ActivityFeed() {
   }, [])
 
   return (
-    <section className="surface rounded-3xl p-4">
-      <h2 className="font-serif text-2xl">Live activity</h2>
+    <section className="surface rounded-2xl p-5">
+      <h2 className="text-lg font-semibold">Live activity</h2>
       <p className="mb-3 text-sm text-muted-foreground">Newest signups and claims. Refreshes every 30 seconds.</p>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing yet.</p>
@@ -44,11 +47,20 @@ export function ActivityFeed() {
               key={item.id}
               initial={reduce || !fresh.includes(item.id) ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex items-center justify-between gap-3 rounded-2xl border px-3 py-2"
+              className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2"
             >
-              <span>
-                <span className="block text-sm font-medium">{item.title}</span>
-                <span className="block text-xs text-muted-foreground">{item.detail}</span>
+              <span className="flex min-w-0 items-center gap-3">
+                {item.firm ? (
+                  <FirmMark name={item.firm} className="size-8 rounded-lg text-[10px]" />
+                ) : (
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground" aria-hidden>
+                    <UserPlusIcon className="size-4" />
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{item.title}</span>
+                  <span className="block text-xs text-muted-foreground capitalize">{item.detail}</span>
+                </span>
               </span>
               <span className="text-xs text-muted-foreground">{new Date(item.at).toLocaleDateString()}</span>
             </motion.li>

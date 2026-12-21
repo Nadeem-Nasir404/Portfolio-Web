@@ -188,8 +188,8 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
                       <td
                         className={cn(
                           "w-full max-w-0 border-l-4",
-                          e.status === "pending" && "border-l-amber-500",
-                          e.status === "approved" && "border-l-emerald-500",
+                          e.status === "pending" && "border-l-warning",
+                          e.status === "approved" && "border-l-success",
                           e.status === "rejected" && "border-l-destructive",
                         )}
                       >
@@ -223,7 +223,7 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
                         {e.amountPaidCents > 0 ? (
                           formatUsd(e.amountPaidCents)
                         ) : (
-                          <span className="text-amber-700 dark:text-amber-300">Needed</span>
+                          <span className="text-warning">Needed</span>
                         )}
                       </td>
                       <td className="hidden text-right font-mono whitespace-nowrap tabular-nums md:table-cell">
