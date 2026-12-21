@@ -17,7 +17,7 @@ const steps = [
 const faq = [
   { q: "Is this public?", a: "Yes. Anyone can create an account. Nad approves each one before receipts can be added." },
   { q: "When do I see cashback?", a: "After Nad approves the receipt. Paid cashback is marked on that purchase." },
-  { q: "What do I need?", a: "The firm, the account size, the amount you paid and a screenshot of the receipt. The order ID helps but is optional." },
+  { q: "What do I need?", a: "The firm, the account size, the amount you paid and a screenshot of the receipt." },
   { q: "How is it paid?", a: "In USDT to the wallet you add after sign-up, once Nad approves the purchase." },
 ]
 
