@@ -9,7 +9,7 @@ import {
   firmKey,
   rateEntries,
   summarize,
-  withBuyerRate,
+  withBuyerRates,
   type EntryStatus,
   type FirmRate,
   type RateSettings,
@@ -30,8 +30,6 @@ export type Buyer = {
   xHandle: string | null
   approvedAt: string | null
   adminNote: string | null
-  /** The buyer's own cashback rate in basis points, or null for the firm rates. */
-  customRateBp: number | null
 }
 
 type BuyerRow = {
@@ -47,11 +45,10 @@ type BuyerRow = {
   x_handle: string | null
   approved_at: Date | null
   admin_note: string | null
-  custom_rate_bp: number | null
 }
 
 const buyerColumns =
-  "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at, username, x_handle, approved_at, admin_note, custom_rate_bp"
+  "id, name, email, status, created_at, payout_network, payout_address, payout_updated_at, username, x_handle, approved_at, admin_note"
 
 function toBuyer(r: BuyerRow): Buyer {
   return {
@@ -67,7 +64,6 @@ function toBuyer(r: BuyerRow): Buyer {
     xHandle: r.x_handle,
     approvedAt: r.approved_at?.toISOString() ?? null,
     adminNote: r.admin_note,
-    customRateBp: r.custom_rate_bp,
   }
 }
 
@@ -245,10 +241,41 @@ export async function setBuyerStatus(buyerId: string, status: BuyerStatus) {
   await sql`update cb_buyers set status = ${status} where id = ${buyerId}`
 }
 
-/** null goes back to the firm rates. */
-export async function setBuyerRate(buyerId: string, customRateBp: number | null) {
+/** A buyer's rate exceptions: buyer id to { firm id: basis points }. Pass a buyer id to read only theirs. */
+export async function getBuyerRates(buyerId?: string): Promise<Map<string, Record<string, number>>> {
   const sql = await db()
-  await sql`update cb_buyers set custom_rate_bp = ${customRateBp} where id = ${buyerId}`
+  const rows = buyerId
+    ? await sql<{ buyer_id: string; firm_id: string; rate_bp: number }[]>`
+        select buyer_id, firm_id, rate_bp from cb_buyer_rates where buyer_id = ${buyerId}`
+    : await sql<{ buyer_id: string; firm_id: string; rate_bp: number }[]>`
+        select buyer_id, firm_id, rate_bp from cb_buyer_rates`
+  const out = new Map<string, Record<string, number>>()
+  for (const r of rows) out.set(r.buyer_id, { ...(out.get(r.buyer_id) ?? {}), [r.firm_id]: r.rate_bp })
+  return out
+}
+
+/** Firm-id exceptions to the firmKey(name) keys that rate settings use. */
+function exceptionsByKey(byFirmId: Record<string, number> | undefined) {
+  if (!byFirmId) return undefined
+  return Object.fromEntries(
+    Object.entries(byFirmId).flatMap(([id, bp]) => {
+      const name = firms.find((f) => f.id === id)?.name
+      return name ? [[firmKey(name), bp]] : []
+    }),
+  )
+}
+
+/** Sets a buyer's own rate at one firm. null removes it, so the firm rate applies again. */
+export async function setBuyerRate(buyerId: string, firmId: string, rateBp: number | null) {
+  const sql = await db()
+  if (rateBp === null) {
+    await sql`delete from cb_buyer_rates where buyer_id = ${buyerId} and firm_id = ${firmId}`
+    return
+  }
+  await sql`
+    insert into cb_buyer_rates (buyer_id, firm_id, rate_bp) values (${buyerId}, ${firmId}, ${rateBp})
+    on conflict (buyer_id, firm_id) do update set rate_bp = excluded.rate_bp, updated_at = now()
+  `
 }
 
 export async function setBuyerNote(buyerId: string, note: string | null) {
@@ -479,11 +506,15 @@ export async function setEntryPaid(id: string, paid: boolean) {
 
 /**
  * One buyer's entries with computed rates, newest purchase first, and totals.
- * settings are this buyer's own rates, with their custom rate applied.
+ * settings are this buyer's own rates, with their rate exceptions applied.
  */
 export async function buyerLedger(buyerId: string) {
-  const [entries, firmSettings, buyer] = await Promise.all([listEntriesForBuyer(buyerId), getSettings(), getBuyer(buyerId)])
-  const settings = withBuyerRate(firmSettings, buyer?.customRateBp)
+  const [entries, firmSettings, buyerRates] = await Promise.all([
+    listEntriesForBuyer(buyerId),
+    getSettings(),
+    getBuyerRates(buyerId),
+  ])
+  const settings = withBuyerRates(firmSettings, exceptionsByKey(buyerRates.get(buyerId)))
   const rated = rateEntries(entries, settings)
   const summary = summarize(rated)
   const paidCents = rated.reduce((sum, e) => sum + (e.paidAt ? e.cashbackCents : 0), 0)
@@ -492,13 +523,17 @@ export async function buyerLedger(buyerId: string) {
 
 /** Every buyer's entries rated against their own history. */
 export async function adminLedger() {
-  const [entries, buyers, settings] = await Promise.all([listAllEntries(), listBuyers(), getSettings()])
+  const [entries, buyers, settings, buyerRates] = await Promise.all([
+    listAllEntries(),
+    listBuyers(),
+    getSettings(),
+    getBuyerRates(),
+  ])
   const byBuyer = new Map<string, Entry[]>()
   for (const e of entries) byBuyer.set(e.buyerId, [...(byBuyer.get(e.buyerId) ?? []), e])
   const buyerNames = new Map(buyers.map((b) => [b.id, b.name]))
-  const customRates = new Map(buyers.map((b) => [b.id, b.customRateBp]))
   const rated = [...byBuyer].flatMap(([buyerId, list]) =>
-    rateEntries(list, withBuyerRate(settings, customRates.get(buyerId))),
+    rateEntries(list, withBuyerRates(settings, exceptionsByKey(buyerRates.get(buyerId)))),
   )
   const totals = new Map<string, ReturnType<typeof summarize> & { paidCents: number }>()
   for (const [buyerId] of byBuyer) {
@@ -517,6 +552,8 @@ export async function adminLedger() {
     buyers,
     totals,
     settings,
+    /** Each buyer's rate exceptions by firm id. */
+    buyerRates,
   }
 }
 

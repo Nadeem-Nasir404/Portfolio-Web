@@ -36,9 +36,12 @@ export type AdminBuyer = {
   username: string | null
   xHandle: string | null
   adminNote: string | null
-  /** The buyer's own rate in basis points, or null for the firm rates. */
-  customRateBp: number | null
+  /** This buyer's own rates at single firms. Every other firm uses its normal rate. */
+  rateExceptions: { firmId: string; firmName: string; rateBp: number }[]
 }
+
+/** A firm and its normal rates in percent, for the rate exception picker. */
+export type RateFirm = { id: string; name: string; first: number; repeat: number }
 
 const statusStyle = {
   pending: "border-warning/50 bg-warning/15 text-warning",
@@ -49,7 +52,7 @@ const statusStyle = {
 const order = { pending: 0, active: 1, disabled: 2 } as const
 const PAGE = 12
 
-export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
+export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: RateFirm[] }) {
   const params = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -153,11 +156,11 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
                       <Badge variant="outline" className={cn("capitalize", statusStyle[b.status])}>
                         {b.status === "pending" ? "awaiting approval" : b.status}
                       </Badge>
-                      {b.customRateBp !== null ? (
-                        <Badge variant="outline" className="border-primary bg-primary text-primary-foreground">
-                          {formatRate(b.customRateBp)} exception
+                      {b.rateExceptions.map((x) => (
+                        <Badge key={x.firmId} variant="outline" className="border-primary bg-primary text-primary-foreground">
+                          {x.firmName} {formatRate(x.rateBp)}
                         </Badge>
-                      ) : null}
+                      ))}
                     </div>
                   </div>
                   <dl className="grid grid-cols-3 gap-2">
@@ -204,7 +207,7 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
                     </form>
                     <ResetLink buyerId={b.id} />
                   </div>
-                  <BuyerRate buyerId={b.id} name={b.name} customRateBp={b.customRateBp} />
+                  <BuyerRates buyerId={b.id} name={b.name} exceptions={b.rateExceptions} firms={firms} />
                   <details className="group border-t pt-3">
                     <summary className="flex cursor-pointer list-none items-center justify-between text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
                       Admin note{b.adminNote ? " · has note" : ""}
@@ -237,59 +240,103 @@ function SignupLink() {
   return <CopyText text="/cashback/signup" label="/cashback/signup" absolute />
 }
 
-function BuyerRate({ buyerId, name, customRateBp }: { buyerId: string; name: string; customRateBp: number | null }) {
+function BuyerRates({
+  buyerId,
+  name,
+  exceptions,
+  firms,
+}: {
+  buyerId: string
+  name: string
+  exceptions: AdminBuyer["rateExceptions"]
+  firms: RateFirm[]
+}) {
   const [state, action, pending] = useActionState(setBuyerRateAction, { status: "idle" } as FormState)
-  const custom = customRateBp !== null
+  const [firmId, setFirmId] = useState("")
+  const picked = firms.find((f) => f.id === firmId)
+  const current = exceptions.find((x) => x.firmId === firmId)
   return (
     <details className="group border-t pt-3" open={state.status === "error" || undefined}>
       <summary className="flex cursor-pointer list-none items-center justify-between text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-1.5">
           <PercentIcon className="size-3.5" aria-hidden />
           Cashback rate ·{" "}
-          {custom ? (
-            <span className="font-medium text-primary">{formatRate(customRateBp)} for this buyer only</span>
+          {exceptions.length ? (
+            <span className="font-medium text-primary">
+              {exceptions.map((x) => `${formatRate(x.rateBp)} at ${x.firmName}`).join(", ")}
+            </span>
           ) : (
-            "same as everyone"
+            "normal rates"
           )}
         </span>
         <span className="transition-transform group-open:rotate-180" aria-hidden>▾</span>
       </summary>
-      <form action={action} noValidate className="mt-2 flex flex-col gap-2">
-        <input type="hidden" name="id" value={buyerId} />
-        <div className="flex items-center gap-2">
+      <div className="mt-2 flex flex-col gap-2">
+        {exceptions.length ? (
+          <ul className="flex flex-col gap-1">
+            {exceptions.map((x) => (
+              <li key={x.firmId} className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-2.5 py-1.5 text-sm">
+                <span>
+                  {x.firmName} <span className="font-semibold text-primary">{formatRate(x.rateBp)}</span>
+                </span>
+                <form action={action}>
+                  <input type="hidden" name="id" value={buyerId} />
+                  <input type="hidden" name="firm" value={x.firmId} />
+                  <Button type="submit" name="intent" value="remove" size="sm" variant="ghost" disabled={pending}>
+                    Remove
+                  </Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <form action={action} noValidate className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="id" value={buyerId} />
+          <label htmlFor={`buyer-rate-firm-${buyerId}`} className="sr-only">
+            Firm for {name}&apos;s own rate
+          </label>
+          <select
+            id={`buyer-rate-firm-${buyerId}`}
+            name="firm"
+            value={firmId}
+            onChange={(e) => setFirmId(e.target.value)}
+            className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+          >
+            <option value="">Pick a firm</option>
+            {firms.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name} (normally {f.first}%{f.repeat !== f.first ? `, then ${f.repeat}%` : ""})
+              </option>
+            ))}
+          </select>
           <label htmlFor={`buyer-rate-${buyerId}`} className="sr-only">
-            Custom cashback percent for {name}
+            {name}&apos;s percent at {picked?.name ?? "this firm"}
           </label>
           <Input
-            // Remounts after a save: React resets the form after an action.
-            key={String(customRateBp)}
+            // Remounts when the firm or its saved rate changes.
+            key={`${firmId}:${current?.rateBp ?? ""}`}
             id={`buyer-rate-${buyerId}`}
             name="rate"
             inputMode="decimal"
             placeholder="e.g. 15"
-            defaultValue={custom ? String(customRateBp / 100) : ""}
-            className="h-10 w-24"
+            defaultValue={current ? String(current.rateBp / 100) : ""}
+            className="h-10 w-20"
           />
           <span className="text-sm text-muted-foreground">%</span>
-          <Button type="submit" size="sm" variant="outline" disabled={pending} className="min-h-10">
-            {pending ? "Saving…" : "Save rate"}
+          <Button type="submit" size="sm" variant="outline" disabled={pending || !firmId} className="min-h-10">
+            {pending ? "Saving…" : "Save"}
           </Button>
-          {custom ? (
-            <Button type="submit" name="intent" value="default" size="sm" variant="ghost" disabled={pending} className="min-h-10">
-              Use firm rates
-            </Button>
-          ) : null}
-        </div>
+        </form>
         <p className="text-xs text-muted-foreground">
-          An exception for this buyer only. It replaces every firm rate above 0% for them, first and later buys.
-          Firms at 0% stay 0%. Everyone else keeps the firm rates. Paid entries don&apos;t change.
+          An exception for this buyer at one firm only. It replaces that firm&apos;s rate on first and later buys; a
+          0% rate stays 0%. Other firms and other buyers keep the normal rates. Paid entries don&apos;t change.
         </p>
         {state.status !== "idle" ? (
           <p role="status" className={`text-xs ${state.status === "error" ? "text-destructive" : "text-primary"}`}>
             {state.message}
           </p>
         ) : null}
-      </form>
+      </div>
     </details>
   )
 }

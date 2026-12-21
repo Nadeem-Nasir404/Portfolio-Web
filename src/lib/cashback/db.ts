@@ -104,6 +104,15 @@ ${Object.entries(defaultFirmRates)
   .join(",\n")}
 on conflict (firm_id) do nothing;
 
+-- A buyer's own rate at one firm, an exception to cb_firm_rates. No row means the firm rate applies.
+create table if not exists cb_buyer_rates (
+  buyer_id uuid not null references cb_buyers(id) on delete cascade,
+  firm_id text not null,
+  rate_bp int not null check (rate_bp between 0 and 10000),
+  updated_at timestamptz not null default now(),
+  primary key (buyer_id, firm_id)
+);
+
 alter table cb_buyers add column if not exists username text;
 alter table cb_buyers add column if not exists x_handle text;
 alter table cb_buyers add column if not exists approved_at timestamptz;
@@ -111,8 +120,6 @@ alter table cb_buyers add column if not exists admin_note text;
 alter table cb_entries add column if not exists admin_note text;
 alter table cb_entries add column if not exists reject_reason text;
 create unique index if not exists cb_buyers_username_idx on cb_buyers (lower(username));
--- A buyer's own cashback rate. Null means the firm rates apply.
-alter table cb_buyers add column if not exists custom_rate_bp int check (custom_rate_bp between 0 and 10000);
 
 create table if not exists cb_sessions (
   id_hash text primary key,

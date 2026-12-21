@@ -47,19 +47,20 @@ export function compareEntries(a: RateInput, b: RateInput) {
 }
 
 /**
- * Applies a buyer's custom rate on top of the firm rates. The custom rate replaces every
- * firm rate that pays something, first buy and later buys alike. A rate of 0% stays 0%,
- * so firms that only pay on the first buy still pay nothing on later ones.
- * No custom rate (null) leaves the firm rates as they are.
+ * Applies a buyer's own rate exceptions on top of the firm rates. Keyed by firmKey(name).
+ * An exception replaces that firm's rate for this buyer on every buy that pays something,
+ * first and later alike. A 0% rate stays 0%, so a firm that only pays on the first buy
+ * still pays nothing on later ones. Other firms keep their normal rates.
  */
-export function withBuyerRate(settings: RateSettings, customRateBp: number | null | undefined): RateSettings {
-  if (customRateBp == null) return settings
-  const swap = (bp: number) => (bp > 0 ? customRateBp : 0)
-  return {
-    firms: Object.fromEntries(
-      Object.entries(settings.firms).map(([key, r]) => [key, { firstBp: swap(r.firstBp), repeatBp: swap(r.repeatBp) }]),
-    ),
+export function withBuyerRates(settings: RateSettings, exceptions: Record<string, number> | null | undefined): RateSettings {
+  if (!exceptions || Object.keys(exceptions).length === 0) return settings
+  const firms = { ...settings.firms }
+  for (const [key, bp] of Object.entries(exceptions)) {
+    const rate = firms[key]
+    if (!rate) continue
+    firms[key] = { firstBp: rate.firstBp > 0 ? bp : 0, repeatBp: rate.repeatBp > 0 ? bp : 0 }
   }
+  return { firms }
 }
 
 export function cashbackFor(amountCents: number, rateBp: number) {

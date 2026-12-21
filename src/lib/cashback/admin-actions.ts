@@ -185,21 +185,26 @@ export async function updateBuyerAction(formData: FormData) {
 }
 
 /**
- * Sets a buyer's own cashback rate, or clears it with an empty value or the "default" button.
+ * Sets a buyer's own rate at one firm, or removes it with an empty value or the "remove" button.
  * Unpaid entries are recalculated. Paid entries keep the rate they were paid at.
  */
 export async function setBuyerRateAction(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin()
   const id = uuid.safeParse(formData.get("id"))
   if (!id.success) return { status: "error", message: "Unknown buyer." }
-  const parsed = customRate.safeParse(formData.get("intent") === "default" ? "" : (formData.get("rate") ?? ""))
+  const firm = firms.find((f) => f.id === formData.get("firm"))
+  if (!firm) return { status: "error", message: "Pick a firm." }
+  const parsed = customRate.safeParse(formData.get("intent") === "remove" ? "" : (formData.get("rate") ?? ""))
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0].message }
   await lockPaidEntries()
-  await setBuyerRate(id.data, parsed.data)
+  await setBuyerRate(id.data, firm.id, parsed.data)
   refresh()
   return {
     status: "success",
-    message: parsed.data === null ? "Back on the firm rates." : "Saved. Unpaid entries are recalculated.",
+    message:
+      parsed.data === null
+        ? `${firm.name} is back on the normal rate.`
+        : `Saved for ${firm.name}. Unpaid entries are recalculated.`,
     at: Date.now(),
   }
 }
