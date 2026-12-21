@@ -150,10 +150,10 @@ const initials = (name: string) =>
     .slice(0, 2)
     .toUpperCase()
 
-/** Rough Inter ExtraBold advance widths in em, so the big number always fits its line. */
+/** Inter ExtraBold advance widths in em, on the generous side so the big number always fits its line. */
 function textWidthEm(s: string) {
   let w = 0
-  for (const ch of s) w += /[0-9$+]/.test(ch) ? 0.66 : /[.,]/.test(ch) ? 0.3 : 0.62
+  for (const ch of s) w += /[0-9$+]/.test(ch) ? 0.74 : /[.,]/.test(ch) ? 0.34 : 0.7
   return w
 }
 
@@ -176,7 +176,7 @@ export function CashbackCard(p: CardProps) {
 
   // Spacing scale per format. Post is a wide banner, story is a tall phone screen with a bigger type scale.
   const s = story
-    ? { pad: 88, inset: 40, logo: 200, logoR: 52, firm: 84, meta: 34, label: 26, amountMax: 280, chip: 30 }
+    ? { pad: 88, inset: 40, logo: 200, logoR: 52, firm: 84, meta: 34, label: 26, amountMax: 250, chip: 30 }
     : { pad: 60, inset: 24, logo: 92, logoR: 24, firm: 46, meta: 22, label: 17, amountMax: 150, chip: 20 }
 
   // Glass puts content on a panel inset from the edge, so its inner padding is a little smaller.
@@ -186,7 +186,7 @@ export function CashbackCard(p: CardProps) {
 
   const [whole, cents] = splitCents(p.amount)
   // The cents print at 56%, so they count for a little over half their width.
-  const amountSize = fitSize(whole + cents.slice(0, Math.ceil(cents.length * 0.56)), contentWidth * (story ? 1 : 0.9), s.amountMax)
+  const amountSize = fitSize(whole + cents.slice(0, Math.ceil(cents.length * 0.56)), contentWidth * (story ? 0.96 : 0.9), s.amountMax)
   const centsSize = Math.round(amountSize * 0.56)
 
   const chip = (children: ReactNode, strong = false) => (
@@ -306,9 +306,9 @@ export function CashbackCard(p: CardProps) {
           ...(t.amountGradient ? { backgroundImage: t.amountGradient, backgroundClip: "text", color: "transparent" } : {}),
         }}
       >
-        <div style={{ display: "flex", fontSize: amountSize, lineHeight: 1 }}>{whole}</div>
+        <div style={{ display: "flex", fontSize: amountSize, lineHeight: 1, whiteSpace: "nowrap" }}>{whole}</div>
         {cents ? (
-          <div style={{ display: "flex", fontSize: centsSize, lineHeight: 1, paddingBottom: Math.round(amountSize * 0.075), marginLeft: 2 }}>
+          <div style={{ display: "flex", fontSize: centsSize, lineHeight: 1, paddingBottom: Math.round(amountSize * 0.075), marginLeft: 2, whiteSpace: "nowrap" }}>
             {cents}
           </div>
         ) : null}
