@@ -231,7 +231,7 @@ function PurchaseCard({ e, open, onToggle }: { e: Purchase; open: boolean; onTog
         <span className="min-w-0">
           <span className="block truncate font-medium">{e.firm || "Firm being checked"}</span>
           <span className="block truncate text-xs text-muted-foreground">
-            {formatDate(e.purchaseDate)}
+            {shortDate(e.purchaseDate)}
             {e.accountSizeCents > 0 ? ` · ${formatSize(e.accountSizeCents)}` : ""}
           </span>
         </span>
@@ -286,6 +286,12 @@ function Amount({ e }: { e: Purchase }) {
       <span className="text-xs text-muted-foreground">In review</span>
     )
   return <span className="text-xs text-muted-foreground">No cashback</span>
+}
+
+/** "Dec 20" for this year's purchases, "Dec 20, 2025" for older ones, so the line fits on a phone. */
+function shortDate(isoDate: string) {
+  const full = formatDate(isoDate)
+  return isoDate.startsWith(`${new Date().getUTCFullYear()}-`) ? full.replace(/, \d{4}$/, "") : full
 }
 
 /** Account sizes read the way traders say them: $100K, $1.5M. Odd sizes keep the full figure. */
