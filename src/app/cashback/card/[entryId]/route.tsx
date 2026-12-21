@@ -94,16 +94,26 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[e
   const buyer = await currentBuyer()
   const { entryId } = await ctx.params
   if (!buyer || !uuid.safeParse(entryId).success) return new Response("Not found", { status: 404 })
-  const { entries } = await buyerLedger(buyer.id)
+  const { entries, summary } = await buyerLedger(buyer.id)
   const entry = entries.find((e) => e.id === entryId)
   if (!entry || entry.status !== "approved") return new Response("Not found", { status: 404 })
 
-  const who = buyer.xHandle ? `@${buyer.xHandle.replace(/^@/, "")}` : buyer.username ? `@${buyer.username}` : ""
-  const asked = req.nextUrl.searchParams.get("theme")
+  const q = req.nextUrl.searchParams
+  const asked = q.get("theme")
   const mode = asked === "light" || asked === "glass" ? asked : "dark"
   const t = themes[mode]
-  const download = req.nextUrl.searchParams.get("download") === "1"
-  const fileName = `nadxbt-cashback-${entry.purchaseDate}-${mode}.png`
+  const story = q.get("format") === "story"
+  const showHandle = q.get("handle") !== "0"
+  const showSize = q.get("size") !== "0"
+  const round = q.get("round") === "1"
+  const download = q.get("download") === "1"
+  const fileName = `nadxbt-cashback-${entry.purchaseDate}-${mode}${story ? "-story" : ""}.png`
+
+  const who = !showHandle ? "" : buyer.xHandle ? `@${buyer.xHandle.replace(/^@/, "")}` : buyer.username ? `@${buyer.username}` : ""
+  const money = (cents: number) => formatUsd(round ? Math.round(cents / 100) * 100 : cents)
+  const approvedCount = entries.filter((e) => e.status === "approved").length
+  const paid = Boolean(entry.paidAt)
+  const stamp = paid ? `Paid · ${formatDate(new Date(entry.paidAt as string).toISOString().slice(0, 10))}` : "Cashback approved"
 
   const firm = entry.firm || "Prop firm"
   const known = firms.find((f) => firmKey(f.name) === firmKey(firm))
@@ -111,163 +121,104 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[e
   const [firmLogo, avatar] = await Promise.all([image(origin, known?.logo), image(origin, "/avatar.jpg")])
 
   const glass = { display: "flex", background: t.glass, border: `1.5px solid ${t.border}` } as const
+  // One layout, two sizes. k scales type and spacing for the tall story format.
+  const k = story ? 1.35 : 1
+  const px = (n: number) => Math.round(n * k)
+  const size = story ? { width: 1080, height: 1920 } : { width: 1200, height: 630 }
+  const meta = [showSize && entry.accountSizeCents > 0 ? `${formatUsd(entry.accountSizeCents)} account` : "", formatDate(entry.purchaseDate)]
+    .filter(Boolean)
+    .join(" · ")
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          position: "relative",
-          background: t.bg,
-          color: t.text,
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            top: -200,
-            left: -140,
-            width: 760,
-            height: 760,
-            borderRadius: 760,
-            background: `radial-gradient(circle, ${t.orbA}, rgba(0,0,0,0) 68%)`,
-            display: "flex",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            bottom: -260,
-            right: -160,
-            width: 800,
-            height: 800,
-            borderRadius: 800,
-            background: `radial-gradient(circle, ${t.orbB}, rgba(0,0,0,0) 68%)`,
-            display: "flex",
-          }}
-        />
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: t.bg, color: t.text, fontFamily: "sans-serif" }}>
+        <div style={{ position: "absolute", top: -200, left: -140, width: 760, height: 760, borderRadius: 760, background: `radial-gradient(circle, ${t.orbA}, rgba(0,0,0,0) 68%)`, display: "flex" }} />
+        <div style={{ position: "absolute", bottom: -260, right: -160, width: 800, height: 800, borderRadius: 800, background: `radial-gradient(circle, ${t.orbB}, rgba(0,0,0,0) 68%)`, display: "flex" }} />
 
         <div
           style={{
             ...glass,
             flexDirection: "column",
             justifyContent: "space-between",
-            width: 1080,
-            height: 534,
+            width: story ? 960 : 1080,
+            height: story ? 1620 : 534,
             margin: "auto",
-            padding: "40px 52px 36px",
+            padding: story ? "64px 56px 56px" : "32px 48px 28px",
             borderRadius: 44,
             boxShadow: t.shadow,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", flexDirection: story ? "column" : "row", alignItems: story ? "flex-start" : "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", alignItems: "center" }}>
               {firmLogo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- Satori renders plain img tags
-                <img src={firmLogo} alt="" width={72} height={72} style={{ borderRadius: 22, objectFit: "cover" }} />
+                <img src={firmLogo} alt="" width={px(72)} height={px(72)} style={{ borderRadius: px(22), objectFit: "cover" }} />
               ) : (
-                <div
-                  style={{
-                    ...glass,
-                    width: 72,
-                    height: 72,
-                    borderRadius: 22,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 28,
-                    fontWeight: 700,
-                  }}
-                >
+                <div style={{ ...glass, width: px(72), height: px(72), borderRadius: px(22), alignItems: "center", justifyContent: "center", fontSize: px(28), fontWeight: 700 }}>
                   {initials(firm)}
                 </div>
               )}
-              <div style={{ display: "flex", flexDirection: "column", marginLeft: 20 }}>
-                <div style={{ display: "flex", fontSize: 34, fontWeight: 700 }}>{firm}</div>
-                <div style={{ display: "flex", fontSize: 20, color: t.muted }}>
-                  {entry.accountSizeCents > 0 ? `${formatUsd(entry.accountSizeCents)} account · ` : ""}
-                  {formatDate(entry.purchaseDate)}
-                </div>
+              <div style={{ display: "flex", flexDirection: "column", marginLeft: px(20) }}>
+                <div style={{ display: "flex", fontSize: px(34), fontWeight: 700 }}>{firm}</div>
+                <div style={{ display: "flex", fontSize: px(20), color: t.muted }}>{meta}</div>
               </div>
             </div>
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                padding: "10px 22px",
+                marginTop: story ? 36 : 0,
+                padding: `${px(10)}px ${px(22)}px`,
                 borderRadius: 999,
                 background: t.pillBg,
                 border: `1.5px solid ${t.pillBorder}`,
                 color: t.pillText,
-                fontSize: 20,
+                fontSize: px(20),
                 fontWeight: 700,
               }}
             >
-              Cashback approved
+              <div style={{ display: "flex", width: px(10), height: px(10), borderRadius: 99, background: t.pillText, marginRight: px(10) }} />
+              {stamp}
             </div>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", fontSize: 22, color: t.muted }}>Cashback earned</div>
-            <div style={{ display: "flex", fontSize: 152, fontWeight: 800, lineHeight: 1.02, color: t.amount }}>
-              +{formatUsd(entry.cashbackCents)}
+            <div style={{ display: "flex", fontSize: px(22), color: t.muted }}>Cashback earned</div>
+            <div style={{ display: "flex", fontSize: story ? 250 : 124, fontWeight: 800, lineHeight: 1.02, color: t.amount }}>
+              +{money(entry.cashbackCents)}
             </div>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-              <div style={{ display: "flex", fontSize: 22, color: t.muted }}>
-                {formatRate(entry.rateBp)} of {formatUsd(entry.amountPaidCents)} paid
+            <div style={{ display: "flex", fontSize: px(22), color: t.muted, marginTop: 6 }}>
+              {formatRate(entry.rateBp)} of {money(entry.amountPaidCents)} paid
+            </div>
+            <div style={{ display: "flex", alignItems: "center", marginTop: story ? 30 : 14 }}>
+              <div style={{ ...glass, flexDirection: "column", padding: `${px(12)}px ${px(22)}px`, borderRadius: px(20) }}>
+                <div style={{ display: "flex", fontSize: px(17), color: t.muted }}>Total earned</div>
+                <div style={{ display: "flex", fontSize: px(30), fontWeight: 800 }}>{money(summary.cashbackDueCents)}</div>
+              </div>
+              <div style={{ ...glass, flexDirection: "column", padding: `${px(12)}px ${px(22)}px`, borderRadius: px(20), marginLeft: px(14) }}>
+                <div style={{ display: "flex", fontSize: px(17), color: t.muted }}>Purchases</div>
+                <div style={{ display: "flex", fontSize: px(30), fontWeight: 800 }}>{approvedCount}</div>
               </div>
               {who ? (
-                <div
-                  style={{
-                    ...glass,
-                    alignItems: "center",
-                    padding: "8px 20px",
-                    borderRadius: 999,
-                    fontSize: 26,
-                    fontWeight: 700,
-                  }}
-                >
-                  {who}
-                </div>
+                <div style={{ ...glass, alignItems: "center", padding: `${px(8)}px ${px(20)}px`, borderRadius: 999, fontSize: px(26), fontWeight: 700, marginLeft: "auto" }}>{who}</div>
               ) : null}
             </div>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              borderTop: `1.5px solid ${t.divider}`,
-              paddingTop: 22,
-            }}
-          >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: `1.5px solid ${t.divider}`, paddingTop: px(22) }}>
             <div style={{ display: "flex", alignItems: "center" }}>
               {avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element -- Satori renders plain img tags
-                <img src={avatar} alt="" width={56} height={56} style={{ borderRadius: 18, objectFit: "cover" }} />
+                <img src={avatar} alt="" width={px(56)} height={px(56)} style={{ borderRadius: px(18), objectFit: "cover" }} />
               ) : null}
-              <div style={{ display: "flex", flexDirection: "column", marginLeft: avatar ? 16 : 0 }}>
-                <div style={{ display: "flex", fontSize: 26, fontWeight: 700 }}>{site.name}</div>
-                <div style={{ display: "flex", fontSize: 18, color: t.muted }}>{site.brand}</div>
+              <div style={{ display: "flex", flexDirection: "column", marginLeft: avatar ? px(16) : 0 }}>
+                <div style={{ display: "flex", fontSize: px(26), fontWeight: 700 }}>{site.name}</div>
+                <div style={{ display: "flex", fontSize: px(18), color: t.muted }}>{site.brand}</div>
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "center" }}>
-              <div style={{ display: "flex", fontSize: 20, color: t.muted, marginRight: 14 }}>Code</div>
-              <div
-                style={{
-                  display: "flex",
-                  padding: "10px 22px",
-                  borderRadius: 14,
-                  background: t.codeBg,
-                  color: t.codeText,
-                  fontSize: 26,
-                  fontWeight: 800,
-                  letterSpacing: 4,
-                }}
-              >
+              <div style={{ display: "flex", fontSize: px(20), color: t.muted, marginRight: 14 }}>Code</div>
+              <div style={{ display: "flex", padding: `${px(10)}px ${px(22)}px`, borderRadius: 14, background: t.codeBg, color: t.codeText, fontSize: px(26), fontWeight: 800, letterSpacing: 4 }}>
                 {site.referralCode}
               </div>
             </div>
@@ -276,8 +227,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[e
       </div>
     ),
     {
-      width: 1200,
-      height: 630,
+      ...size,
       headers: {
         "cache-control": "private, max-age=300",
         "x-robots-tag": "noindex",
