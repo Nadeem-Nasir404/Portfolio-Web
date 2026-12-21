@@ -76,6 +76,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[e
   const entry = entries.find((e) => e.id === entryId)
   if (!entry || entry.status !== "approved") return new Response("Not found", { status: 404 })
 
+  const who = buyer.xHandle ? `@${buyer.xHandle.replace(/^@/, "")}` : buyer.username ? `@${buyer.username}` : ""
   const mode = req.nextUrl.searchParams.get("theme") === "light" ? "light" : "dark"
   const t = themes[mode]
   const download = req.nextUrl.searchParams.get("download") === "1"
@@ -190,8 +191,24 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[e
             <div style={{ display: "flex", fontSize: 152, fontWeight: 800, lineHeight: 1.02, color: t.amount }}>
               +{formatUsd(entry.cashbackCents)}
             </div>
-            <div style={{ display: "flex", fontSize: 22, color: t.muted, marginTop: 6 }}>
-              {formatRate(entry.rateBp)} of {formatUsd(entry.amountPaidCents)} paid
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
+              <div style={{ display: "flex", fontSize: 22, color: t.muted }}>
+                {formatRate(entry.rateBp)} of {formatUsd(entry.amountPaidCents)} paid
+              </div>
+              {who ? (
+                <div
+                  style={{
+                    ...glass,
+                    alignItems: "center",
+                    padding: "8px 20px",
+                    borderRadius: 999,
+                    fontSize: 26,
+                    fontWeight: 700,
+                  }}
+                >
+                  {who}
+                </div>
+              ) : null}
             </div>
           </div>
 
