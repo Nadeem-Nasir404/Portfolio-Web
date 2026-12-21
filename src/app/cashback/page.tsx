@@ -1,12 +1,12 @@
-import { ClockIcon, LogOutIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
+import { ChevronDownIcon, ClockIcon, LogOutIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
 import { Suspense } from "react"
 
 import { Container } from "@/components/container"
 import { FirmLogo } from "@/components/firm-logo"
-import { firms, liveOffer } from "@/content/site"
+import { firms } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
 import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
-import { formatDate, formatRate } from "@/lib/cashback/format"
+import { formatRate } from "@/lib/cashback/format"
 import { firmKey, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
 import { cn } from "@/lib/utils"
@@ -171,38 +171,34 @@ function FirmRates({ settings }: { settings: RateSettings }) {
     .sort((a, b) => a.priority - b.priority)
     .flatMap((firm) => {
       const rate = settings.firms[firmKey(firm.name)]
-      return rate && (rate.firstBp || rate.repeatBp) ? [{ firm, rate, offer: liveOffer(firm) }] : []
+      return rate && (rate.firstBp || rate.repeatBp) ? [{ firm, rate }] : []
     })
+  const rates = list.map((l) => l.rate.firstBp)
+  const range = rates.length ? `${formatRate(Math.min(...rates))} to ${formatRate(Math.max(...rates))}` : ""
   return (
-    <section aria-labelledby="rates-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
-      <h2 id="rates-heading" className="font-serif text-xl">
-        Your cashback by firm
-      </h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {list.map(({ firm, rate, offer }) => (
-          <li key={firm.id} className="surface-inset flex items-center gap-3 rounded-2xl p-3">
-            <FirmLogo firm={firm} className="size-10 rounded-lg" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm leading-tight font-medium">{firm.name}</span>
-              <span className="block text-xs text-muted-foreground">
-                {rate.firstBp === rate.repeatBp
-                  ? "Every purchase"
-                  : rate.repeatBp
-                    ? `First buy, then ${formatRate(rate.repeatBp)}`
-                    : "First purchase only"}
-              </span>
-              {offer ? (
-                <span className="mt-0.5 block text-xs text-primary">
-                  Buy through my link with {offer.code}: {offer.percent}% off until {formatDate(offer.until)}
-                  {offer.condition ? `, ${offer.condition}` : ""}
-                </span>
-              ) : null}
+    <details className="surface group rounded-3xl px-5 py-1 sm:px-6">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <h2 id="rates-heading" className="font-serif text-lg">
+          Rates by firm
+        </h2>
+        <span className="flex items-center gap-2 text-sm text-muted-foreground">
+          {range}
+          <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+        </span>
+      </summary>
+      <ul className="grid gap-1.5 pt-1 pb-4 sm:grid-cols-2">
+        {list.map(({ firm, rate }) => (
+          <li key={firm.id} className="surface-inset flex items-center gap-2.5 rounded-xl px-2.5 py-2">
+            <FirmLogo firm={firm} className="size-7 rounded-md" />
+            <span className="min-w-0 flex-1 truncate text-sm">{firm.name}</span>
+            <span className="text-xs text-muted-foreground">
+              {rate.firstBp === rate.repeatBp ? "every buy" : rate.repeatBp ? `then ${formatRate(rate.repeatBp)}` : "first buy"}
             </span>
-            <span className="font-serif text-2xl text-primary">{formatRate(rate.firstBp)}</span>
+            <span className="w-9 text-right font-serif text-lg text-primary">{formatRate(rate.firstBp)}</span>
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   )
 }
 
