@@ -88,6 +88,8 @@ export type Entry = {
   buyerEdits: BuyerEdits | null
   adminNote: string | null
   rejectReason: string | null
+  /** The payout's transaction, as "NETWORK:0xhash", once Nad records it. */
+  payoutTx: string | null
 }
 
 export type EditableField = "firm" | "accountSizeCents" | "amountPaidCents" | "orderId" | "purchaseDate"
@@ -122,6 +124,7 @@ type EntryRow = {
   buyer_edits: BuyerEdits | null
   admin_note: string | null
   reject_reason: string | null
+  payout_tx: string | null
 }
 
 function toEntry(r: EntryRow): Entry {
@@ -145,6 +148,7 @@ function toEntry(r: EntryRow): Entry {
     buyerEdits: r.buyer_edits,
     adminNote: r.admin_note,
     rejectReason: r.reject_reason,
+    payoutTx: r.payout_tx,
   }
 }
 
@@ -152,7 +156,7 @@ const entryColumns = `id, buyer_id, purchase_date::text as purchase_date, firm,
   account_size_cents::text as account_size_cents, amount_paid_cents::text as amount_paid_cents,
   order_id, receipt_path, receipt_type, status, reviewed_at, paid_at, paid_rate_bp,
   paid_cashback_cents::text as paid_cashback_cents, created_at, ai_read, buyer_edits,
-  admin_note, reject_reason`
+  admin_note, reject_reason, payout_tx`
 
 export async function getSettings(): Promise<RateSettings> {
   const sql = await db()
@@ -423,6 +427,28 @@ export async function orderExistsExcept(firm: string, orderId: string, exceptId:
 }
 
 /** Deletes an unpaid entry and returns its receipt path. Paid entries stay as a record. */
+/** A buyer withdraws one of their own purchases while it is still waiting for review. */
+export async function deletePendingEntryOfBuyer(buyerId: string, id: string) {
+  const sql = await db()
+  const rows = await sql<{ receipt_path: string }[]>`
+    delete from cb_entries
+    where id = ${id} and buyer_id = ${buyerId} and status = 'pending' and paid_at is null
+    returning receipt_path
+  `
+  return rows[0]?.receipt_path ?? null
+}
+
+export async function getPasswordHash(buyerId: string) {
+  const sql = await db()
+  const [row] = await sql<{ password_hash: string }[]>`select password_hash from cb_buyers where id = ${buyerId}`
+  return row?.password_hash ?? null
+}
+
+export async function setPasswordHash(buyerId: string, passwordHash: string) {
+  const sql = await db()
+  await sql`update cb_buyers set password_hash = ${passwordHash}, reset_token_hash = null, reset_expires_at = null where id = ${buyerId}`
+}
+
 export async function deleteEntry(id: string) {
   const sql = await db()
   const rows = await sql<{ receipt_path: string }[]>`
@@ -498,7 +524,7 @@ export async function setEntryStatus(id: string, status: EntryStatus, rejectReas
 export async function setEntryPaid(id: string, paid: boolean) {
   const sql = await db()
   if (!paid) {
-    await sql`update cb_entries set paid_at = null, paid_rate_bp = null, paid_cashback_cents = null where id = ${id}`
+    await sql`update cb_entries set paid_at = null, paid_rate_bp = null, paid_cashback_cents = null, payout_tx = null where id = ${id}`
     return
   }
   const entry = await getEntry(id)
@@ -514,7 +540,7 @@ export async function setEntryPaid(id: string, paid: boolean) {
  * Marks approved, unpaid entries as paid at their current rate, loading the ledger once.
  * Entries that are not approved or already paid are skipped. Returns how many were marked.
  */
-export async function setEntriesPaid(ids: readonly string[]): Promise<number> {
+export async function setEntriesPaid(ids: readonly string[], payoutTx: string | null = null): Promise<number> {
   if (ids.length === 0) return 0
   const sql = await db()
   const wanted = new Set(ids)
@@ -523,7 +549,8 @@ export async function setEntriesPaid(ids: readonly string[]): Promise<number> {
   for (const e of entries) {
     if (!wanted.has(e.id) || e.status !== "approved" || e.paidAt) continue
     const rows = await sql`
-      update cb_entries set paid_at = now(), paid_rate_bp = ${e.rateBp}, paid_cashback_cents = ${e.cashbackCents}
+      update cb_entries set paid_at = now(), paid_rate_bp = ${e.rateBp}, paid_cashback_cents = ${e.cashbackCents},
+        payout_tx = ${payoutTx}
       where id = ${e.id} and status = 'approved' and paid_at is null
       returning id
     `

@@ -314,6 +314,16 @@ function PayBuyer({ buyer, owed }: { buyer: AdminBuyer; owed: number }) {
               <dt className="text-xs text-muted-foreground">Wallet (USDT {buyer.payoutNetwork})</dt>
               <dd className="font-mono text-xs break-all">{buyer.payoutAddress}</dd>
             </dl>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-muted-foreground">Transaction hash or explorer link (optional, the buyer sees it)</span>
+              <input
+                name="tx"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="0x…"
+                className="h-11 rounded-lg border bg-background px-3 font-mono text-base sm:text-sm"
+              />
+            </label>
             {recentlyChanged(buyer.payoutUpdatedAt) ? (
               <p className="font-medium text-warning">This wallet changed in the last 7 days.</p>
             ) : null}

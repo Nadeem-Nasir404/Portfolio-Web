@@ -153,3 +153,14 @@ export const resetFields = z
     path: ["confirm"],
     message: "Passwords don't match",
   })
+
+export const changePasswordFields = z
+  .object({
+    current: z.string().min(1, "Enter your current password").max(200),
+    password: newPassword,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, {
+    path: ["confirm"],
+    message: "Passwords don't match",
+  })

@@ -119,6 +119,7 @@ alter table cb_buyers add column if not exists approved_at timestamptz;
 alter table cb_buyers add column if not exists admin_note text;
 alter table cb_entries add column if not exists admin_note text;
 alter table cb_entries add column if not exists reject_reason text;
+alter table cb_entries add column if not exists payout_tx text;
 create unique index if not exists cb_buyers_username_idx on cb_buyers (lower(username));
 
 create table if not exists cb_sessions (
@@ -144,7 +145,7 @@ create table if not exists cb_deal_emails (
  * Bump this whenever the schema text above changes. The database remembers the last version
  * it was set up to, so cold starts skip the setup (and its table locks) when nothing changed.
  */
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 
 /** Any fixed number: one setup at a time across every instance. */
 const SETUP_LOCK_KEY = 7_204_311
