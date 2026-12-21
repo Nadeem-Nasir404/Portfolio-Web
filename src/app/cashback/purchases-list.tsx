@@ -121,7 +121,7 @@ export function PurchasesList({ entries }: { entries: Purchase[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <div role="tablist" aria-label="Filter purchases" className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-1">
+        <div role="tablist" aria-label="Filter purchases" className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
           {filters.map((f) => (
             <button
               key={f}
@@ -232,7 +232,7 @@ function PurchaseCard({ e, open, onToggle }: { e: Purchase; open: boolean; onTog
           <span className="block truncate font-medium">{e.firm || "Firm being checked"}</span>
           <span className="block truncate text-xs text-muted-foreground">
             {formatDate(e.purchaseDate)}
-            {e.accountSizeCents > 0 ? ` · ${formatUsd(e.accountSizeCents)}` : ""}
+            {e.accountSizeCents > 0 ? ` · ${formatSize(e.accountSizeCents)}` : ""}
           </span>
         </span>
         <span className="flex flex-col items-end gap-1">
@@ -288,19 +288,27 @@ function Amount({ e }: { e: Purchase }) {
   return <span className="text-xs text-muted-foreground">No cashback</span>
 }
 
+/** Account sizes read the way traders say them: $100K, $1.5M. Odd sizes keep the full figure. */
+function formatSize(cents: number) {
+  const dollars = cents / 100
+  if (dollars >= 1_000_000 && dollars % 100_000 === 0) return `$${dollars / 1_000_000}M`
+  if (dollars >= 1_000 && dollars % 1_000 === 0) return `$${dollars / 1_000}K`
+  return formatUsd(cents)
+}
+
 function Details({ e }: { e: Purchase }) {
   const cashback =
     e.status === "approved" ? (
       <>
         <span className="text-primary">+{formatUsd(e.cashbackCents)}</span>
-        <span className="text-muted-foreground"> at {formatRate(e.rateBp)}</span>
+        <span className="block text-xs font-normal text-muted-foreground">at {formatRate(e.rateBp)}</span>
       </>
     ) : e.status === "pending" ? (
       e.estimateCents ? (
         <>
           About {formatUsd(e.estimateCents)}
-          <span className="text-muted-foreground">
-            {e.estimateRateBp ? ` at ${formatRate(e.estimateRateBp)}` : ""} if approved
+          <span className="block text-xs font-normal text-muted-foreground">
+            {e.estimateRateBp ? `at ${formatRate(e.estimateRateBp)} ` : ""}if approved
           </span>
         </>
       ) : (
