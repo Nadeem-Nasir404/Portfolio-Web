@@ -1,4 +1,4 @@
-import { ChevronDownIcon, ClockIcon, LogOutIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
+import { ClockIcon, ListIcon, LogOutIcon, PercentIcon, PlusIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
 import { Suspense } from "react"
 
 import { Container } from "@/components/container"
@@ -9,10 +9,11 @@ import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
 import { formatRate } from "@/lib/cashback/format"
 import { cashbackFor, firmKey, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
-import { cn } from "@/lib/utils"
 
 import { BalanceCard } from "./_components/balance-card"
+import { cn } from "@/lib/utils"
 import { CashbackCelebrate } from "./_components/celebrate"
+import { Panel, Pill } from "./_components/panel"
 import { StatusTracker } from "./_components/tracker"
 import { accountTimeline } from "@/lib/cashback/timeline"
 import { CashbackExplainer } from "./explainer"
@@ -52,15 +53,18 @@ async function BuyerView() {
   const owed = summary.cashbackDueCents - paidCents
   const inReview = entries.filter((e) => e.status === "pending")
   const inReviewCents = inReview.reduce((sum, e) => sum + cashbackFor(e.amountPaidCents, e.rateBp), 0)
+  const rated = entries.length
+  const approvedCount = entries.filter((e) => e.status === "approved").length
   return (
     <div className="flex flex-col gap-6">
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <span className="absolute -top-48 left-[10%] hidden size-[34rem] rounded-full bg-primary/10 blur-3xl dark:block" />
       </div>
       <FadeIn>
-        <header className="flex flex-col gap-3 pt-10 md:pt-14">
-          <div className="flex items-center justify-between gap-3">
+        <header className="flex flex-col gap-4 pt-8 md:pt-12">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <EditProfile name={buyer.name} email={buyer.email} username={buyer.username} xHandle={buyer.xHandle} />
+            <SectionNav />
             <SignOut />
           </div>
           <CashbackCelebrate
@@ -70,100 +74,101 @@ async function BuyerView() {
               ...entries.filter((e) => e.paidAt).map((e) => ({ id: `paid-${e.id}` })),
             ]}
           />
-          <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">Cashback earned</h1>
-          <p className="max-w-xl text-muted-foreground text-pretty">
-            Add each purchase made with code NADXBT or through my link. It counts once Nad approves it.
-          </p>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl tracking-tight text-balance md:text-4xl">Cashback</h1>
+            <p className="max-w-xl text-sm text-muted-foreground text-pretty">
+              Add each purchase made with code NADXBT or through my link. It counts once Nad approves it.
+            </p>
+          </div>
         </header>
       </FadeIn>
 
-      <div className="grid gap-6 lg:grid-cols-[23rem_minmax(0,1fr)] lg:items-start">
-      <div className="flex flex-col gap-6 lg:sticky lg:top-24">
-      <FadeIn delay={0.06}>
-        <section aria-label="Your totals" className="flex flex-col gap-3">
+      <FadeIn delay={0.05}>
+        <section aria-label="Your totals" className="grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <BalanceCard cents={summary.cashbackDueCents} handle={buyer.username} name={buyer.name} xHandle={buyer.xHandle} />
-          <dl className="grid grid-cols-3 gap-2">
-            <MiniStat icon={<ClockIcon />} label="Pending" cents={inReviewCents} />
-            <MiniStat icon={<ReceiptTextIcon />} label="Still owed" cents={owed} />
-            <MiniStat icon={<WalletIcon />} label="Paid" cents={paidCents} />
+          <div className="flex min-w-0 flex-col gap-5">
+          <dl className="grid grid-cols-3 gap-2.5 sm:gap-5">
+            <StatCard
+              icon={<ClockIcon />}
+              label="Pending"
+              cents={inReviewCents}
+              pill={<Pill tone={inReview.length ? "warn" : "neutral"}>{inReview.length} in review</Pill>}
+            />
+            <StatCard
+              icon={<ReceiptTextIcon />}
+              label="Still owed"
+              cents={owed}
+              pill={<Pill tone={owed > 0 ? "accent" : "neutral"}>{approvedCount} approved</Pill>}
+            />
+            <StatCard
+              icon={<WalletIcon />}
+              label="Paid out"
+              cents={paidCents}
+              pill={<Pill tone={paidCents > 0 ? "good" : "neutral"}>{paidCents > 0 ? "Sent" : "Nothing yet"}</Pill>}
+            />
           </dl>
-          {inReview.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {inReview.length} {inReview.length === 1 ? "purchase" : "purchases"} waiting for Nad. Pending shows what you
-              would earn if approved.
-            </p>
-          ) : null}
-          {!buyer.payoutAddress ? (
-            <a href="#payout-heading" className="w-fit text-sm font-medium text-primary underline underline-offset-4">
-              Add your payout wallet
-            </a>
-          ) : null}
-        </section>
-      </FadeIn>
-
-      <FadeIn delay={0.1}>
-        <FirmRates settings={settings} />
-      </FadeIn>
-      </div>
-
-      <div className="flex min-w-0 flex-col gap-6">
-
-      <FadeIn delay={0.12}>
-        <section aria-labelledby="submit-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
-          <div className="flex flex-col gap-1">
-            <h2 id="submit-heading" className="font-serif text-xl">
-              Add purchases
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Pick the firm, date and amount, then attach the receipt. One purchase at a time.
-            </p>
-          </div>
-          {entries.length === 0 ? <HowItWorks /> : null}
-          <AddPurchase buyerId={buyer.id} mode={storageMode()} favorites={favoritesFrom(entries)} />
-        </section>
-      </FadeIn>
-
-      <FadeIn delay={0.18}>
-        <section aria-labelledby="entries-heading" className="flex flex-col gap-3">
-          <h2 id="entries-heading" className="font-serif text-xl">
-            Your purchases
-          </h2>
-          <PurchasesList
-            entries={entries.map((e) => ({
-              id: e.id,
-              firm: e.firm,
-              purchaseDate: e.purchaseDate,
-              accountSizeCents: e.accountSizeCents,
-              amountPaidCents: e.amountPaidCents,
-              orderId: e.orderId,
-              status: e.status,
-              rateBp: e.rateBp,
-              cashbackCents: e.cashbackCents,
-              paidAt: e.paidAt,
-              createdAt: e.createdAt,
-              reviewedAt: e.reviewedAt,
-              rejectReason: e.rejectReason,
-            }))}
+          <StatusBreakdown
+            pending={inReview.length}
+            approved={approvedCount}
+            rejected={entries.filter((e) => e.status === "rejected").length}
           />
+          </div>
         </section>
       </FadeIn>
 
-      <FadeIn delay={0.2}>
-        <section aria-labelledby="payout-heading" className="surface flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
-          <div className="flex flex-col gap-1">
-            <h2 id="payout-heading" className="scroll-mt-28 font-serif text-xl">
-              Payout wallet
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {buyer.payoutAddress
-                ? "Your cashback is sent here in USDT."
-                : "Add where to send your USDT, so approved cashback can be paid."}
-            </p>
-          </div>
-          <PayoutForm network={buyer.payoutNetwork} address={buyer.payoutAddress} />
-        </section>
-      </FadeIn>
-      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-5">
+          <FadeIn delay={0.1}>
+            <Panel id="add" icon={<PlusIcon />} title="Add a purchase" hint="Firm, size, amount, then the receipt">
+              {rated === 0 ? <HowItWorks /> : null}
+              <AddPurchase buyerId={buyer.id} mode={storageMode()} favorites={favoritesFrom(entries)} />
+            </Panel>
+          </FadeIn>
+
+          <FadeIn delay={0.14}>
+            <Panel
+              id="purchases"
+              icon={<ListIcon />}
+              title="Your purchases"
+              hint={rated ? `${rated} total` : "Nothing yet"}
+            >
+              <PurchasesList
+                entries={entries.map((e) => ({
+                  id: e.id,
+                  firm: e.firm,
+                  purchaseDate: e.purchaseDate,
+                  accountSizeCents: e.accountSizeCents,
+                  amountPaidCents: e.amountPaidCents,
+                  orderId: e.orderId,
+                  status: e.status,
+                  rateBp: e.rateBp,
+                  cashbackCents: e.cashbackCents,
+                  paidAt: e.paidAt,
+                  createdAt: e.createdAt,
+                  reviewedAt: e.reviewedAt,
+                  rejectReason: e.rejectReason,
+                }))}
+              />
+            </Panel>
+          </FadeIn>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
+          <FadeIn delay={0.12}>
+            <Panel
+              id="payout"
+              icon={<WalletIcon />}
+              title="Payout wallet"
+              hint={buyer.payoutAddress ? "USDT, sent here" : "Where to send your USDT"}
+              action={buyer.payoutAddress ? <Pill tone="good">Set</Pill> : <Pill tone="warn">Needed</Pill>}
+            >
+              <PayoutForm network={buyer.payoutNetwork} address={buyer.payoutAddress} />
+            </Panel>
+          </FadeIn>
+          <FadeIn delay={0.16}>
+            <FirmRates settings={settings} />
+          </FadeIn>
+        </div>
       </div>
 
       <p className="text-xs text-muted-foreground text-pretty">
@@ -171,6 +176,57 @@ async function BuyerView() {
         to code NADXBT or my link is rejected. Rates can change until a purchase is paid.
       </p>
     </div>
+  )
+}
+
+function StatusBreakdown({ pending, approved, rejected }: { pending: number; approved: number; rejected: number }) {
+  const total = pending + approved + rejected
+  const rows = [
+    { label: "In review", n: pending, bar: "bg-warning" },
+    { label: "Approved", n: approved, bar: "bg-success" },
+    { label: "Rejected", n: rejected, bar: "bg-destructive" },
+  ]
+  return (
+    <Panel icon={<ListIcon />} title="Purchases by status" hint={total ? `${total} sent in` : "None yet"} className="flex-1 justify-between">
+      <div className="flex h-2.5 w-full gap-1 overflow-hidden rounded-full bg-muted" role="img" aria-label="Purchases by status">
+        {total
+          ? rows.filter((r) => r.n).map((r) => <span key={r.label} className={cn("h-full rounded-full", r.bar)} style={{ flexGrow: r.n }} />)
+          : null}
+      </div>
+      <ul className="grid grid-cols-3 gap-3">
+        {rows.map((r) => (
+          <li key={r.label} className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className={cn("size-2 rounded-full", r.bar)} aria-hidden />
+              {r.label}
+            </span>
+            <span className="text-xl font-semibold tracking-tight">{r.n}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
+function SectionNav() {
+  const links = [
+    { href: "#add", label: "Add" },
+    { href: "#purchases", label: "Purchases" },
+    { href: "#payout", label: "Wallet" },
+    { href: "#rates", label: "Rates" },
+  ]
+  return (
+    <nav aria-label="Sections" className="order-last flex w-full gap-1 overflow-x-auto rounded-full bg-muted p-1 sm:order-none sm:w-auto">
+      {links.map((l) => (
+        <a
+          key={l.href}
+          href={l.href}
+          className="rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+        >
+          {l.label}
+        </a>
+      ))}
+    </nav>
   )
 }
 
@@ -184,29 +240,20 @@ function FirmRates({ settings }: { settings: RateSettings }) {
   const rates = list.map((l) => l.rate.firstBp)
   const range = rates.length ? `${formatRate(Math.min(...rates))} to ${formatRate(Math.max(...rates))}` : ""
   return (
-    <details className="surface group rounded-3xl px-5 py-1 sm:px-6">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-        <h2 id="rates-heading" className="font-serif text-lg">
-          Rates by firm
-        </h2>
-        <span className="flex items-center gap-2 text-sm text-muted-foreground">
-          {range}
-          <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-        </span>
-      </summary>
-      <ul className="grid gap-1.5 pt-1 pb-4 sm:grid-cols-2">
+    <Panel id="rates" icon={<PercentIcon />} title="Rates by firm" action={range ? <Pill>{range}</Pill> : undefined}>
+      <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
         {list.map(({ firm, rate }) => (
-          <li key={firm.id} className="surface-inset flex items-center gap-2.5 rounded-xl px-2.5 py-2">
+          <li key={firm.id} className="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5">
             <FirmLogo firm={firm} className="size-7 rounded-md" />
             <span className="min-w-0 flex-1 truncate text-sm">{firm.name}</span>
             <span className="text-xs text-muted-foreground">
               {rate.firstBp === rate.repeatBp ? "every buy" : rate.repeatBp ? `then ${formatRate(rate.repeatBp)}` : "first buy"}
             </span>
-            <span className="w-9 text-right font-serif text-lg text-primary">{formatRate(rate.firstBp)}</span>
+            <Pill tone="accent">{formatRate(rate.firstBp)}</Pill>
           </li>
         ))}
       </ul>
-    </details>
+    </Panel>
   )
 }
 
@@ -288,25 +335,26 @@ function AwaitingApproval({ buyer }: { buyer: { name: string; status: "pending" 
   )
 }
 
-function MiniStat({
+function StatCard({
   icon,
   label,
   cents,
-  accent,
+  pill,
 }: {
   icon: React.ReactNode
   label: string
   cents: number
-  accent?: boolean
+  pill: React.ReactNode
 }) {
   return (
-    <div className="surface-inset flex min-w-0 flex-col gap-1 rounded-2xl p-3">
-      <dt className="flex items-center gap-1.5 text-[11px] text-muted-foreground [&_svg]:size-3.5">
-        {icon}
-        <span className="truncate">{label}</span>
+    <div className="surface flex min-w-0 flex-col justify-between gap-3 rounded-2xl p-3 sm:gap-5 sm:p-5">
+      <dt className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm [&_svg]:size-4">
+        <span className="hidden size-8 place-items-center rounded-lg bg-muted sm:grid">{icon}</span>
+        {label}
       </dt>
-      <dd className={cn("truncate font-serif text-lg tracking-tight sm:text-xl", accent && "text-primary")}>
-        <CountUp cents={cents} />
+      <dd className="flex flex-col items-start gap-2">
+        <CountUp cents={cents} className="text-xl font-semibold tracking-tight sm:text-3xl" />
+        {pill}
       </dd>
     </div>
   )

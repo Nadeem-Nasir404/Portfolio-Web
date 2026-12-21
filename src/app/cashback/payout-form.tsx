@@ -16,7 +16,7 @@ export function PayoutForm({ network, address }: { network: string | null; addre
   const errors = state.status === "error" ? state.fields : {}
   return (
     <form action={action} noValidate className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-[13rem_1fr]">
+      <div className="grid gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Network
           <select

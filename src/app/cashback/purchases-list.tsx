@@ -113,7 +113,7 @@ function PurchaseCard({ e }: { e: Purchase }) {
   return (
     <article
       className={cn(
-        "surface relative grid grid-cols-[auto_1fr_auto] items-start gap-x-3 gap-y-2 overflow-hidden rounded-2xl p-3.5 pl-4 transition-colors before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full hover:border-primary/30 sm:p-4 sm:pl-5",
+        "relative grid grid-cols-[auto_1fr_auto] items-start gap-x-3 gap-y-2 overflow-hidden rounded-xl border border-border bg-muted/30 p-3.5 pl-4 transition-colors before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full hover:border-primary/30 sm:p-4 sm:pl-5",
         accent[e.status],
       )}
     >

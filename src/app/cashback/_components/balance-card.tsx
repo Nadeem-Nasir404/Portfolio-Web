@@ -22,7 +22,7 @@ export function BalanceCard({
 }) {
   return (
     <div
-      className="relative isolate flex aspect-[1.62/1] min-h-52 flex-col justify-between overflow-hidden rounded-[28px] p-5 text-white shadow-[0_30px_60px_-30px] shadow-black/50 ring-1 ring-white/10 sm:p-6"
+      className="relative isolate flex aspect-[1.62/1] min-h-52 lg:aspect-auto flex-col justify-between overflow-hidden rounded-[28px] p-5 text-white shadow-[0_30px_60px_-30px] shadow-black/50 ring-1 ring-white/10 sm:p-6"
       style={{
         background:
           "linear-gradient(145deg, oklch(0.3 0.012 260) 0%, oklch(0.2 0.01 260) 55%, oklch(0.15 0.008 260) 100%)",

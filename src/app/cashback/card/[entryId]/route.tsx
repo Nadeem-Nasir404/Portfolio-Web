@@ -19,13 +19,18 @@ const initials = (name: string) =>
     .toUpperCase()
 
 /** Satori needs the image bytes. Fetch it from our own public folder; a failure falls back to a monogram. */
+const imageCache = new Map<string, string>()
 async function image(origin: string, path: string | null | undefined) {
   if (!path || !path.startsWith("/")) return null
+  const hit = imageCache.get(path)
+  if (hit) return hit
   try {
     const res = await fetch(new URL(path, origin))
     if (!res.ok) return null
     const type = res.headers.get("content-type") ?? "image/png"
-    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`
+    const uri = `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`
+    imageCache.set(path, uri)
+    return uri
   } catch {
     return null
   }
@@ -274,7 +279,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cashback/card/[e
       width: 1200,
       height: 630,
       headers: {
-        "cache-control": "private, no-store",
+        "cache-control": "private, max-age=300",
         "x-robots-tag": "noindex",
         ...(download ? { "content-disposition": `attachment; filename="${fileName}"` } : {}),
       },
