@@ -1,4 +1,4 @@
-import { ClockIcon, ListIcon, LogOutIcon, PercentIcon, PlusIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
+import { ListIcon, LogOutIcon, PercentIcon, PlusIcon, ReceiptTextIcon, ScanTextIcon, WalletIcon } from "lucide-react"
 import { Suspense } from "react"
 
 import { Container } from "@/components/container"
@@ -6,7 +6,7 @@ import { FirmLogo } from "@/components/firm-logo"
 import { firms } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
 import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
-import { formatRate, formatUsd } from "@/lib/cashback/format"
+import { formatRate } from "@/lib/cashback/format"
 import { firmKey, nextRateBp, pendingCashbackCents, pendingEstimates, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
 import { emailEnabled } from "@/lib/cashback/email"
@@ -19,7 +19,7 @@ import { Panel, Pill } from "./_components/panel"
 import { StatusTracker } from "./_components/tracker"
 import { accountTimeline } from "@/lib/cashback/timeline"
 import { CashbackExplainer } from "./explainer"
-import { CountUp, FadeIn } from "./_components/motion"
+import { FadeIn } from "./_components/motion"
 import { PurchasesList } from "./purchases-list"
 import { AddPurchase } from "./add-purchase"
 import { PayoutForm } from "./payout-form"
@@ -90,35 +90,22 @@ async function BuyerView() {
 
       <FadeIn delay={0.05}>
         <section id="totals" aria-label="Your totals" className="scroll-mt-28 grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-          <BalanceCard cents={summary.cashbackDueCents} handle={buyer.username} name={buyer.name} xHandle={buyer.xHandle} />
-          <div className="flex min-w-0 flex-col gap-5">
-          <dl className="grid grid-cols-3 gap-2.5 sm:gap-5">
-            <StatCard
-              icon={<ClockIcon />}
-              label="Pending"
-              cents={inReviewCents}
-              pill={<Pill tone={inReview.length ? "warn" : "neutral"}>{inReview.length} in review</Pill>}
-            />
-            <StatCard
-              icon={<ReceiptTextIcon />}
-              label="Still owed"
-              cents={owed}
-              pill={<Pill tone={owed > 0 ? "accent" : "neutral"}>{approvedCount} approved</Pill>}
-            />
-            <StatCard
-              icon={<WalletIcon />}
-              label="Paid out"
-              cents={paidCents}
-              pill={<Pill tone={paidCents > 0 ? "good" : "neutral"}>{paidCents > 0 ? "Sent" : "Nothing yet"}</Pill>}
-            />
-          </dl>
+          <BalanceCard
+            owedCents={owed}
+            pendingCents={inReviewCents}
+            pendingCount={inReview.length}
+            paidCents={paidCents}
+            earnedCents={summary.cashbackDueCents}
+            handle={buyer.username}
+            name={buyer.name}
+            xHandle={buyer.xHandle}
+          />
           <StatusBreakdown
             className="hidden sm:flex"
             pending={inReview.length}
             approved={approvedCount}
             rejected={entries.filter((e) => e.status === "rejected").length}
           />
-          </div>
         </section>
       </FadeIn>
 
@@ -354,38 +341,6 @@ function AwaitingApproval({ buyer }: { buyer: { name: string; status: "pending" 
         </p>
       </div>
     </FadeIn>
-  )
-}
-
-function StatCard({
-  icon,
-  label,
-  cents,
-  pill,
-}: {
-  icon: React.ReactNode
-  label: string
-  cents: number
-  pill: React.ReactNode
-}) {
-  return (
-    <div className="surface flex min-w-0 flex-col justify-between gap-3 rounded-2xl p-3 sm:gap-5 sm:p-5">
-      <dt className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm [&_svg]:size-4">
-        <span className="hidden size-8 place-items-center rounded-lg bg-muted sm:grid">{icon}</span>
-        {label}
-      </dt>
-      <dd className="flex flex-col items-start gap-2">
-        <CountUp
-          cents={cents}
-          className={cn(
-            "font-semibold tracking-tight tabular-nums sm:text-3xl",
-            // Three cards share a phone's width, so long amounts like $1,234.56 step down a size to fit.
-            formatUsd(cents).length > 7 ? "text-base" : "text-xl",
-          )}
-        />
-        {pill}
-      </dd>
-    </div>
   )
 }
 

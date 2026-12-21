@@ -61,11 +61,13 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
             <li key={row.name} className="surface flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
               <span className="flex min-w-0 items-center gap-2.5 font-medium">
                 <FirmLogo firm={row} className="size-8 shrink-0 rounded-lg text-[10px]" />
-                <span className="truncate">{row.name}</span>
+                <span className="leading-tight [overflow-wrap:anywhere]">{row.name}</span>
               </span>
-              <span className="shrink-0 text-right text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">{formatRate(row.first)}</span>{" "}
-                {row.first === row.repeat ? "every buy" : row.repeat ? `first, then ${formatRate(row.repeat)}` : "first buy only"}
+              <span className="flex shrink-0 flex-col items-end text-right leading-tight">
+                <span className="font-medium">{formatRate(row.first)}</span>
+                <span className="text-xs text-muted-foreground">
+                  {row.first === row.repeat ? "every buy" : row.repeat ? `first, then ${formatRate(row.repeat)}` : "first buy only"}
+                </span>
               </span>
             </li>
           ))}
