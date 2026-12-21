@@ -70,7 +70,6 @@ export function ManualForm({
   const [amount, setAmount] = useState("")
   const [date, setDate] = useState(today())
   const [dateTouched, setDateTouched] = useState(false)
-  const [orderId, setOrderId] = useState("")
 
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -92,8 +91,8 @@ export function ManualForm({
   const uid = useId()
 
   const entered: Entered = useMemo(
-    () => ({ firm, accountSizeCents: toCents(size), amountPaidCents: toCents(amount), purchaseDate: date, orderId }),
-    [firm, size, amount, date, orderId],
+    () => ({ firm, accountSizeCents: toCents(size), amountPaidCents: toCents(amount), purchaseDate: date, orderId: "" }),
+    [firm, size, amount, date],
   )
   const latest = useRef({ entered, dateTouched })
   useEffect(() => {
@@ -107,7 +106,6 @@ export function ManualForm({
     setHideSent(false)
     setDoneOpen(true)
     setAmount("")
-    setOrderId("")
     setDate(today())
     setDateTouched(false)
     clearReceipt()
@@ -188,10 +186,6 @@ export function ManualForm({
       if (patch.amountPaid) {
         setAmount(patch.amountPaid)
         names.push("total paid")
-      }
-      if (patch.orderId) {
-        setOrderId(patch.orderId)
-        names.push("order ID")
       }
       if (result.read.status === "read" && result.read.purchaseDate && !now.dateTouched) {
         setDate(result.read.purchaseDate)
@@ -363,20 +357,6 @@ export function ManualForm({
                 className="h-11 w-full min-w-0"
               />
             </Field>
-            <Field label="Order ID (optional)" htmlFor={`${uid}-order`} error={errors.orderId} className="sm:col-span-2">
-              <Input
-                id={`${uid}-order`}
-                name="orderId"
-                maxLength={100}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                placeholder="From the receipt email"
-                value={orderId}
-                onChange={(e) => setOrderId(e.target.value)}
-                className="h-11 font-mono"
-              />
-            </Field>
           </div>
           <p className="text-xs text-muted-foreground">
             Enter what the firm charged after your discount, as shown on the receipt.
@@ -495,11 +475,6 @@ export function ManualForm({
               {entered.amountPaidCents !== null ? formatUsd(entered.amountPaidCents) : ""}
             </ConfirmRow>
             <ConfirmRow label="Purchase date">{/^\d{4}-\d{2}-\d{2}$/.test(date) ? formatDate(date) : date}</ConfirmRow>
-            {orderId.trim() ? (
-              <ConfirmRow label="Order ID">
-                <span className="font-mono text-xs break-all">{orderId.trim()}</span>
-              </ConfirmRow>
-            ) : null}
             <ConfirmRow label="Receipt">{file ? "Attached" : ""}</ConfirmRow>
             {estimate !== null ? (
               <ConfirmRow label="Cashback if approved">
