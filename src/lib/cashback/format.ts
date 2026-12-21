@@ -5,11 +5,18 @@ const usd = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 })
 
-const usdCents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 })
+const usdCents = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
 
 /** Whole dollars print without decimals; anything else always shows two ($19.90, not $19.9). */
 export function formatUsd(cents: number) {
-  return (cents % 100 === 0 ? usd : usdCents).format(cents / 100)
+  // Amounts are whole cents. Rounding here means a stray fraction can never print past two decimals.
+  const whole = Math.round(Number(cents) || 0)
+  return (whole % 100 === 0 ? usd : usdCents).format(whole / 100)
 }
 
 export function formatRate(bp: number) {

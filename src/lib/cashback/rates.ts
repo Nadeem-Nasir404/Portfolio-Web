@@ -78,6 +78,18 @@ export function rateEntries<T extends RateInput>(
   })
 }
 
+/**
+ * What the buyer's pending entries would earn if each one is approved, in purchase order.
+ * Pending entries are rated as if approved, so a second pending buy at the same firm gets
+ * the repeat rate instead of the first-purchase rate a second time.
+ */
+export function pendingCashbackCents<T extends RateInput>(entries: readonly T[], settings: RateSettings): number {
+  const pending = new Set(entries.filter((e) => e.status === "pending").map((e) => e.id))
+  if (pending.size === 0) return 0
+  const asApproved = entries.map((e) => (pending.has(e.id) ? { ...e, status: "approved" as const } : e))
+  return rateEntries(asApproved, settings).reduce((sum, e) => sum + (pending.has(e.id) ? e.cashbackCents : 0), 0)
+}
+
 export function summarize(rated: readonly RatedEntry<RateInput>[]): CashbackSummary {
   let approvedTotalCents = 0
   let cashbackDueCents = 0

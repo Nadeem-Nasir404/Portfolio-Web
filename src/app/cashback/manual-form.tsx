@@ -14,11 +14,13 @@ import {
 } from "lucide-react"
 import { useActionState, useEffect, useId, useMemo, useRef, useState, startTransition } from "react"
 
+import { Modal } from "@/components/modal"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { readReceiptAction, submitEntry, type SubmitState } from "@/lib/cashback/buyer-actions"
 import { EARLIEST_PURCHASE_DATE } from "@/lib/cashback/config"
 import type { ReceiptRead } from "@/lib/cashback/receipt-reader"
+import { formatDate, formatUsd } from "@/lib/cashback/format"
 import { checkReceipt, fillFrom, toCents, type Entered } from "@/lib/cashback/receipt-check"
 import { cn } from "@/lib/utils"
 
@@ -78,6 +80,8 @@ export function ManualForm({
   const [sentAt, setSentAt] = useState<number | null>(null)
   const [formKey, setFormKey] = useState(0)
   const [hideSent, setHideSent] = useState(false)
+  /** The form data waiting on the buyer's OK in the confirm popup. */
+  const [confirming, setConfirming] = useState<FormData | null>(null)
   const uid = useId()
 
   const entered: Entered = useMemo(
@@ -228,6 +232,13 @@ export function ManualForm({
 
     const data = new FormData(event.currentTarget)
     data.set("readId", readId ?? "")
+    setConfirming(data)
+  }
+
+  function confirmSubmit() {
+    if (!confirming || busy) return
+    const data = confirming
+    setConfirming(null)
     startTransition(() => formAction(data))
   }
 
@@ -428,6 +439,66 @@ export function ManualForm({
           </p>
         </div>
       </form>
+
+      <Modal
+        open={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title="Submit this purchase?"
+        variant="sheet"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" size="lg" className="min-h-12" onClick={() => setConfirming(null)}>
+              Go back and edit
+            </Button>
+            <Button type="button" size="lg" className="min-h-12" disabled={busy} onClick={confirmSubmit} autoFocus>
+              <SendIcon aria-hidden /> Yes, submit for review
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-4 px-4 py-5 sm:px-6">
+          <p className="text-sm text-muted-foreground">
+            Check these match your receipt. Once it is sent, only Nad can change it.
+          </p>
+          <dl className="surface-inset flex flex-col divide-y divide-border/60 rounded-2xl px-4 text-sm">
+            <ConfirmRow label="Firm">
+              <span className="flex items-center justify-end gap-2">
+                <FirmMark name={firm} className="size-6 rounded-md text-[8px]" />
+                {firm}
+              </span>
+            </ConfirmRow>
+            <ConfirmRow label="Account size">
+              {entered.accountSizeCents !== null ? formatUsd(entered.accountSizeCents) : ""}
+            </ConfirmRow>
+            <ConfirmRow label="Total paid">
+              {entered.amountPaidCents !== null ? formatUsd(entered.amountPaidCents) : ""}
+            </ConfirmRow>
+            <ConfirmRow label="Purchase date">{/^\d{4}-\d{2}-\d{2}$/.test(date) ? formatDate(date) : date}</ConfirmRow>
+            {orderId.trim() ? (
+              <ConfirmRow label="Order ID">
+                <span className="font-mono text-xs break-all">{orderId.trim()}</span>
+              </ConfirmRow>
+            ) : null}
+            <ConfirmRow label="Receipt">{file ? "Attached" : ""}</ConfirmRow>
+          </dl>
+          {mismatches.length ? (
+            <p className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+              <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+              {mismatches.length === 1 ? "One field differs" : `${mismatches.length} fields differ`} from what the receipt
+              scan read. You can still submit, and Nad will check it.
+            </p>
+          ) : null}
+        </div>
+      </Modal>
+    </div>
+  )
+}
+
+function ConfirmRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2.5">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right font-medium">{children}</dd>
     </div>
   )
 }

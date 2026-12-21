@@ -42,6 +42,8 @@ export function CountUp({ cents, className }: { cents: number; className?: strin
       duration: reduce ? 0 : Math.min(1.4, 0.5 + cents / 2_000_000),
       ease: [0.22, 1, 0.36, 1],
       onUpdate: (v) => setShown(v >= cents ? cents : Math.round(v / 100) * 100),
+      // Always land on the exact amount, cents included.
+      onComplete: () => setShown(cents),
     })
     return () => controls.stop()
   }, [cents, inView, reduce])
