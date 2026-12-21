@@ -1,13 +1,14 @@
 "use client"
 
-import { AlertTriangleIcon, CheckCircle2Icon, Loader2Icon, PencilIcon, SparklesIcon, XCircleIcon } from "lucide-react"
-import { useActionState, useState } from "react"
+import { AlertTriangleIcon, CheckCircle2Icon, Loader2Icon, PencilIcon, ScanTextIcon, SparklesIcon, XCircleIcon } from "lucide-react"
+import { toast } from "sonner"
+import { useActionState, useState, useTransition } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { firms } from "@/content/site"
 import { EARLIEST_PURCHASE_DATE } from "@/lib/cashback/config"
-import { updateEntryDetailsAction, type FormState } from "@/lib/cashback/admin-actions"
+import { rereadReceiptAction, updateEntryDetailsAction, type FormState } from "@/lib/cashback/admin-actions"
 import type { BuyerEdits, EditableField } from "@/lib/cashback/data"
 import { formatDate, formatUsd } from "@/lib/cashback/format"
 import type { ReceiptRead } from "@/lib/cashback/receipt-reader"
@@ -226,5 +227,30 @@ function Small({
       {children}
       {error ? <span className="text-destructive">{error}</span> : null}
     </label>
+  )
+}
+
+/** Runs the AI receipt read again, for receipts it couldn't read the first time. Only the AI flags change. */
+export function RereadReceipt({ entryId, label = "Read receipt again" }: { entryId: string; label?: string }) {
+  const [pending, start] = useTransition()
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="min-h-10 w-fit"
+      disabled={pending}
+      onClick={() =>
+        start(async () => {
+          const data = new FormData()
+          data.set("id", entryId)
+          const result = await rereadReceiptAction(data)
+          toast(result.message)
+        })
+      }
+    >
+      {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <ScanTextIcon aria-hidden />}
+      {pending ? "Reading…" : label}
+    </Button>
   )
 }

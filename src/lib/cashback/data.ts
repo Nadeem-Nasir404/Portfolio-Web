@@ -283,6 +283,12 @@ export async function setBuyerNote(buyerId: string, note: string | null) {
   await sql`update cb_buyers set admin_note = ${note} where id = ${buyerId}`
 }
 
+/** Stores a fresh AI read of an entry's receipt. The entry's own details are left as they are. */
+export async function setEntryRead(id: string, read: ReceiptRead) {
+  const sql = await db()
+  await sql`update cb_entries set ai_read = ${sql.json(read)} where id = ${id}`
+}
+
 export async function setEntryNote(id: string, note: string | null) {
   const sql = await db()
   await sql`update cb_entries set admin_note = ${note} where id = ${id}`

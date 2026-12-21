@@ -63,8 +63,15 @@ export const buyerRules = {
 export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
 
 export const readerRules = {
-  /** Vercel AI Gateway model that reads receipts. Override with CASHBACK_AI_MODEL. */
-  defaultModel: "anthropic/claude-sonnet-5",
+  /**
+   * Vercel AI Gateway model that reads receipts. Override with CASHBACK_AI_MODEL.
+   * Gemini 2.5 Flash reads images and works on the gateway's free tier; Claude models
+   * need AI Gateway credit (without it every read failed with "Free tier users do not
+   * have access to this model").
+   */
+  defaultModel: "google/gemini-2.5-flash",
+  /** Tried when the chosen model is refused or errors, so a paid model running out of credit still reads. */
+  fallbackModel: "google/gemini-2.5-flash",
   timeoutMs: 25_000,
   /** The referral code buyers must use. */
   code: "NADXBT",

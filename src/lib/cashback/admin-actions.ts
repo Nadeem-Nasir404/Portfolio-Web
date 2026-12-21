@@ -23,6 +23,7 @@ import {
   setBuyerStatus,
   setEntryNote,
   setEntriesPaid,
+  setEntryRead,
   setEntryPaid,
   setEntryStatus,
   setResetToken,
@@ -31,7 +32,8 @@ import {
 } from "./data"
 import { notifyAccountApproved, notifyEntriesApproved, notifyEntryApproved } from "./notify"
 import { customRate, entryFields, firmRate, firstErrors, uuid } from "./schemas"
-import { deleteFile } from "./storage"
+import { readReceipt } from "./receipt-reader"
+import { deleteFile, readFileBytes } from "./storage"
 
 export type FormState =
   | { status: "idle" }
@@ -300,4 +302,21 @@ export async function updateSettingsAction(_prev: FormState, formData: FormData)
     message: "Saved. Unpaid entries are recalculated. Paid ones don't change.",
     at: Date.now(),
   }
+}
+
+/** Reads an entry's receipt again, for receipts the AI couldn't read the first time. */
+export async function rereadReceiptAction(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin()
+  const id = uuid.safeParse(formData.get("id"))
+  if (!id.success) return { ok: false, message: "Unknown entry." }
+  const entry = await getEntry(id.data)
+  if (!entry) return { ok: false, message: "Entry not found." }
+  const bytes = await readFileBytes(entry.receiptPath)
+  if (!bytes) return { ok: false, message: "The receipt file is missing." }
+  const read = await readReceipt(bytes)
+  await setEntryRead(entry.id, read)
+  refresh()
+  return read.status === "read"
+    ? { ok: true, message: "Receipt read. Check the flags against the entry." }
+    : { ok: false, message: read.note ?? "The AI still couldn't read it." }
 }

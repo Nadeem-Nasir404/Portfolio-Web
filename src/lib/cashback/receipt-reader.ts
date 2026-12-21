@@ -95,6 +95,46 @@ function matchFirm(name: string | null) {
   return known.find((k) => plain(k) === plain(text)) ?? text
 }
 
+/** The models to try, the chosen one first, then the fallback if it is different. */
+export function readerModels(chosen = process.env.CASHBACK_AI_MODEL || readerRules.defaultModel) {
+  return [...new Set([chosen, readerRules.fallbackModel].filter(Boolean))]
+}
+
+async function readWithModels(image: Buffer) {
+  let lastError: unknown = null
+  for (const model of readerModels()) {
+    try {
+      const { output } = await generateText({
+        model,
+        system: instructions,
+        output: Output.object({ schema }),
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Read this receipt." },
+              {
+                type: "file",
+                mediaType: "image/jpeg",
+                data: new Uint8Array(image),
+              },
+            ],
+          },
+        ],
+        // Zero Data Retention needs a paid Vercel plan. Set CASHBACK_AI_ZDR=on once the team has one.
+        providerOptions: { gateway: { zeroDataRetention: process.env.CASHBACK_AI_ZDR === "on" } },
+        abortSignal: AbortSignal.timeout(readerRules.timeoutMs),
+        maxRetries: 1,
+      })
+      return output
+    } catch (error) {
+      lastError = error
+      console.error(`[cashback] receipt read with ${model} failed`, error instanceof Error ? error.message : error)
+    }
+  }
+  throw lastError ?? new Error("No receipt model available")
+}
+
 /** Reads a cleaned receipt image. Never throws: failures come back as status "failed". */
 export async function readReceipt(bytes: Uint8Array): Promise<ReceiptRead> {
   if (!readerEnabled()) return emptyRead("off")
@@ -110,29 +150,7 @@ export async function readReceipt(bytes: Uint8Array): Promise<ReceiptRead> {
       .jpeg({ quality: 82 })
       .toBuffer()
 
-    const { output } = await generateText({
-      model: process.env.CASHBACK_AI_MODEL || readerRules.defaultModel,
-      system: instructions,
-      output: Output.object({ schema }),
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Read this receipt." },
-            {
-              type: "file",
-              mediaType: "image/jpeg",
-              data: new Uint8Array(image),
-            },
-          ],
-        },
-      ],
-      // Zero Data Retention needs a paid Vercel plan. Set CASHBACK_AI_ZDR=on once the team has one.
-      providerOptions: { gateway: { zeroDataRetention: process.env.CASHBACK_AI_ZDR === "on" } },
-      abortSignal: AbortSignal.timeout(readerRules.timeoutMs),
-      maxRetries: 1,
-    })
-
+    const output = await readWithModels(image)
     if (!output.isReceipt) return emptyRead("read", "This doesn't look like a receipt.")
     const code = cleanText(output.discountCode, 40)
     const currency = cleanText(output.currency, 8)?.toUpperCase() ?? null
