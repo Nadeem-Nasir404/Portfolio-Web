@@ -90,6 +90,7 @@ export function PurchasesList({ entries }: { entries: Purchase[] }) {
   const match = (e: Purchase, f: Filter) => (f === "all" ? true : f === "paid" ? Boolean(e.paidAt) : e.status === f)
   const shown = entries.filter((e) => match(e, filter))
   const count = (f: Filter) => entries.filter((e) => match(e, f)).length
+  const latestYear = entries.reduce((y, e) => (e.purchaseDate.slice(0, 4) > y ? e.purchaseDate.slice(0, 4) : y), "")
 
   const isOpen = (id: string) => (view === "detailed") !== flipped.has(id)
   const flip = (id: string) =>
@@ -182,7 +183,7 @@ export function PurchasesList({ entries }: { entries: Purchase[] }) {
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.03 }}
               >
-                <PurchaseCard e={e} open={isOpen(e.id)} onToggle={() => flip(e.id)} />
+                <PurchaseCard e={e} open={isOpen(e.id)} onToggle={() => flip(e.id)} latestYear={latestYear} />
               </motion.li>
             ))}
           </AnimatePresence>
@@ -203,7 +204,17 @@ function chipFor(e: Purchase): Chip {
   return { label: "Pending", tone: "border-warning/50 bg-warning/15 text-warning" }
 }
 
-function PurchaseCard({ e, open, onToggle }: { e: Purchase; open: boolean; onToggle: () => void }) {
+function PurchaseCard({
+  e,
+  open,
+  onToggle,
+  latestYear,
+}: {
+  e: Purchase
+  open: boolean
+  onToggle: () => void
+  latestYear: string
+}) {
   const reduce = useReducedMotion()
   const detailsId = useId()
   const chip = chipFor(e)
@@ -231,7 +242,7 @@ function PurchaseCard({ e, open, onToggle }: { e: Purchase; open: boolean; onTog
         <span className="min-w-0">
           <span className="block truncate font-medium">{e.firm || "Firm being checked"}</span>
           <span className="block truncate text-xs text-muted-foreground">
-            {shortDate(e.purchaseDate)}
+            {shortDate(e.purchaseDate, latestYear)}
             {e.accountSizeCents > 0 ? ` · ${formatSize(e.accountSizeCents)}` : ""}
           </span>
         </span>
@@ -288,10 +299,11 @@ function Amount({ e }: { e: Purchase }) {
   return <span className="text-xs text-muted-foreground">No cashback</span>
 }
 
-/** "Dec 20" for this year's purchases, "Dec 20, 2025" for older ones, so the line fits on a phone. */
-function shortDate(isoDate: string) {
+/** "Dec 20" when the year is the newest purchase's year, "Dec 20, 2025" for older ones, so the line fits on a phone.
+ * (No clock read here: the page may be prerendered.) */
+function shortDate(isoDate: string, latestYear: string) {
   const full = formatDate(isoDate)
-  return isoDate.startsWith(`${new Date().getUTCFullYear()}-`) ? full.replace(/, \d{4}$/, "") : full
+  return isoDate.startsWith(`${latestYear}-`) ? full.replace(/, \d{4}$/, "") : full
 }
 
 /** Account sizes read the way traders say them: $100K, $1.5M. Odd sizes keep the full figure. */
