@@ -227,7 +227,8 @@ export async function updateBuyerAction(formData: FormData) {
 }
 
 /**
- * Sets a buyer's own rate at one firm, or removes it with an empty value or the "remove" button.
+ * Sets a buyer's own first-buy and later-buy rates at one firm, or removes them with the
+ * "remove" button. An empty later-buy rate means the same as the first-buy rate.
  * Unpaid entries are recalculated. Paid entries keep the rate they were paid at.
  */
 export async function setBuyerRateAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -236,16 +237,23 @@ export async function setBuyerRateAction(_prev: FormState, formData: FormData): 
   if (!id.success) return { status: "error", message: "Unknown buyer." }
   const firm = firms.find((f) => f.id === formData.get("firm"))
   if (!firm) return { status: "error", message: "Pick a firm." }
-  const parsed = customRate.safeParse(formData.get("intent") === "remove" ? "" : (formData.get("rate") ?? ""))
-  if (!parsed.success) return { status: "error", message: parsed.error.issues[0].message }
+  let rate: { firstBp: number; repeatBp: number } | null = null
+  if (formData.get("intent") !== "remove") {
+    const first = customRate.safeParse(formData.get("first") ?? "")
+    if (!first.success) return { status: "error", message: `First buy: ${first.error.issues[0].message}` }
+    if (first.data === null) return { status: "error", message: "Enter the first-buy percent." }
+    const repeat = customRate.safeParse(formData.get("repeat") ?? "")
+    if (!repeat.success) return { status: "error", message: `Later buys: ${repeat.error.issues[0].message}` }
+    rate = { firstBp: first.data, repeatBp: repeat.data ?? first.data }
+  }
   await lockPaidEntries()
-  await setBuyerRate(id.data, firm.id, parsed.data)
+  await setBuyerRate(id.data, firm.id, rate)
   refresh()
   return {
     status: "success",
     message:
-      parsed.data === null
-        ? `${firm.name} is back on the normal rate.`
+      rate === null
+        ? `${firm.name} is back on the normal rates.`
         : `Saved for ${firm.name}. Unpaid entries are recalculated.`,
     at: Date.now(),
   }

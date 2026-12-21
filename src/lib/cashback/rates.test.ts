@@ -91,7 +91,7 @@ describe("pendingCashbackCents", () => {
 describe("withBuyerRates", () => {
   const mixed: RateSettings = {
     firms: {
-      vest: { firstBp: 1000, repeatBp: 1000 },
+      vestmarkets: { firstBp: 1500, repeatBp: 1000 },
       propr: { firstBp: 1000, repeatBp: 0 },
       northbook: { firstBp: 500, repeatBp: 500 },
     },
@@ -102,32 +102,45 @@ describe("withBuyerRates", () => {
     assert.equal(withBuyerRates(mixed, {}), mixed)
   })
 
-  it("changes only the firm with an exception", () => {
-    assert.deepEqual(withBuyerRates(mixed, { vest: 1500 }).firms, {
-      vest: { firstBp: 1500, repeatBp: 1500 },
+  it("sets first and later rates for the firm with an exception only", () => {
+    assert.deepEqual(withBuyerRates(mixed, { vestmarkets: { firstBp: 1500, repeatBp: 1500 } }).firms, {
+      vestmarkets: { firstBp: 1500, repeatBp: 1500 },
       propr: { firstBp: 1000, repeatBp: 0 },
       northbook: { firstBp: 500, repeatBp: 500 },
     })
   })
 
-  it("keeps a 0% later-buy rate at 0% and ignores firms without a rate", () => {
-    const own = withBuyerRates(mixed, { propr: 1500, nosuchfirm: 2000 }).firms
-    assert.deepEqual(own.propr, { firstBp: 1500, repeatBp: 0 })
-    assert.equal(own.nosuchfirm, undefined)
+  it("can give later buys a rate where the firm pays none", () => {
+    assert.deepEqual(withBuyerRates(mixed, { propr: { firstBp: 1200, repeatBp: 800 } }).firms.propr, {
+      firstBp: 1200,
+      repeatBp: 800,
+    })
   })
 
   it("does not change the shared firm settings", () => {
-    withBuyerRates(mixed, { vest: 1500 })
-    assert.deepEqual(mixed.firms.vest, { firstBp: 1000, repeatBp: 1000 })
+    withBuyerRates(mixed, { vestmarkets: { firstBp: 2000, repeatBp: 2000 } })
+    assert.deepEqual(mixed.firms.vestmarkets, { firstBp: 1500, repeatBp: 1000 })
   })
 
-  it("feeds approved, pending and paid entries", () => {
-    const own = withBuyerRates(mixed, { vest: 1500 })
-    const paid = { ...entry("2026-09-01", 100, "Vest"), paidRateBp: 1000, paidCashbackCents: 10_00 }
-    const rated = rateEntries([paid, entry("2026-09-02", 100, "Vest"), entry("2026-09-03", 100, "Northbook")], own)
-    // The paid entry keeps the 10% it was paid at; the next Vest buy earns 15%, Northbook stays 5%.
-    assert.deepEqual(cash(rated), [10_00, 15_00, 5_00])
-    assert.equal(pendingCashbackCents([entry("2026-09-05", 200, "Vest", "pending")], own), 30_00)
+  it("rates every pending Vest buy at 15% when first and later are both 15%", () => {
+    // Vest's own rate is 15% then 10%; this buyer's exception is 15% on every buy.
+    const own = withBuyerRates(mixed, { vestmarkets: { firstBp: 1500, repeatBp: 1500 } })
+    const list = [
+      entry("2026-12-21", 7_056, "Vest Markets", "pending"),
+      entry("2026-12-21", 1_764, "Vest Markets", "pending"),
+      entry("2026-12-21", 1_764, "Vest Markets", "pending"),
+    ]
+    assert.deepEqual([...pendingEstimates(list, own).values()].map((v) => v.rateBp), [1500, 1500, 1500])
+    assert.equal(pendingCashbackCents(list, own), 1_058_40 + 264_60 + 264_60)
+    assert.equal(nextRateBp(list, own, "Vest Markets"), 1500)
+    // Without the exception the same buys show 15% then 10%, as the screenshot did.
+    assert.deepEqual([...pendingEstimates(list, mixed).values()].map((v) => v.rateBp), [1500, 1000, 1000])
+  })
+
+  it("keeps a paid entry's rate", () => {
+    const own = withBuyerRates(mixed, { vestmarkets: { firstBp: 1500, repeatBp: 1500 } })
+    const paid = { ...entry("2026-09-01", 100, "Vest Markets"), paidRateBp: 1000, paidCashbackCents: 10_00 }
+    assert.deepEqual(cash(rateEntries([paid, entry("2026-09-02", 100, "Vest Markets")], own)), [10_00, 15_00])
   })
 })
 

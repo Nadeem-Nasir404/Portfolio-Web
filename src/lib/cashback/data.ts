@@ -245,40 +245,47 @@ export async function setBuyerStatus(buyerId: string, status: BuyerStatus) {
   await sql`update cb_buyers set status = ${status} where id = ${buyerId}`
 }
 
-/** A buyer's rate exceptions: buyer id to { firm id: basis points }. Pass a buyer id to read only theirs. */
-export async function getBuyerRates(buyerId?: string): Promise<Map<string, Record<string, number>>> {
+/** A buyer's rate exceptions: buyer id to { firm id: rates }. Pass a buyer id to read only theirs. */
+export async function getBuyerRates(buyerId?: string): Promise<Map<string, Record<string, FirmRate>>> {
   const sql = await db()
+  type Row = { buyer_id: string; firm_id: string; rate_bp: number; repeat_bp: number | null }
   const rows = buyerId
-    ? await sql<{ buyer_id: string; firm_id: string; rate_bp: number }[]>`
-        select buyer_id, firm_id, rate_bp from cb_buyer_rates where buyer_id = ${buyerId}`
-    : await sql<{ buyer_id: string; firm_id: string; rate_bp: number }[]>`
-        select buyer_id, firm_id, rate_bp from cb_buyer_rates`
-  const out = new Map<string, Record<string, number>>()
-  for (const r of rows) out.set(r.buyer_id, { ...(out.get(r.buyer_id) ?? {}), [r.firm_id]: r.rate_bp })
+    ? await sql<Row[]>`
+        select buyer_id, firm_id, rate_bp, repeat_bp from cb_buyer_rates where buyer_id = ${buyerId}`
+    : await sql<Row[]>`select buyer_id, firm_id, rate_bp, repeat_bp from cb_buyer_rates`
+  const out = new Map<string, Record<string, FirmRate>>()
+  for (const r of rows) {
+    out.set(r.buyer_id, {
+      ...(out.get(r.buyer_id) ?? {}),
+      [r.firm_id]: { firstBp: r.rate_bp, repeatBp: r.repeat_bp ?? r.rate_bp },
+    })
+  }
   return out
 }
 
 /** Firm-id exceptions to the firmKey(name) keys that rate settings use. */
-function exceptionsByKey(byFirmId: Record<string, number> | undefined) {
+function exceptionsByKey(byFirmId: Record<string, FirmRate> | undefined) {
   if (!byFirmId) return undefined
   return Object.fromEntries(
-    Object.entries(byFirmId).flatMap(([id, bp]) => {
+    Object.entries(byFirmId).flatMap(([id, rate]) => {
       const name = firms.find((f) => f.id === id)?.name
-      return name ? [[firmKey(name), bp]] : []
+      return name ? [[firmKey(name), rate]] : []
     }),
   )
 }
 
-/** Sets a buyer's own rate at one firm. null removes it, so the firm rate applies again. */
-export async function setBuyerRate(buyerId: string, firmId: string, rateBp: number | null) {
+/** Sets a buyer's own first-buy and later-buy rates at one firm. null removes them, so the firm rates apply again. */
+export async function setBuyerRate(buyerId: string, firmId: string, rate: FirmRate | null) {
   const sql = await db()
-  if (rateBp === null) {
+  if (rate === null) {
     await sql`delete from cb_buyer_rates where buyer_id = ${buyerId} and firm_id = ${firmId}`
     return
   }
   await sql`
-    insert into cb_buyer_rates (buyer_id, firm_id, rate_bp) values (${buyerId}, ${firmId}, ${rateBp})
-    on conflict (buyer_id, firm_id) do update set rate_bp = excluded.rate_bp, updated_at = now()
+    insert into cb_buyer_rates (buyer_id, firm_id, rate_bp, repeat_bp)
+    values (${buyerId}, ${firmId}, ${rate.firstBp}, ${rate.repeatBp})
+    on conflict (buyer_id, firm_id) do update
+      set rate_bp = excluded.rate_bp, repeat_bp = excluded.repeat_bp, updated_at = now()
   `
 }
 
