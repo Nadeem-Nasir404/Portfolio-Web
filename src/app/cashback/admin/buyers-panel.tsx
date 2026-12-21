@@ -1,6 +1,6 @@
 "use client"
 
-import { CheckIcon, CopyIcon, KeyRoundIcon, SearchIcon } from "lucide-react"
+import { CheckIcon, ClockIcon, CopyIcon, KeyRoundIcon, SearchIcon, UsersIcon, WalletIcon } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useActionState, useState } from "react"
 
@@ -11,6 +11,7 @@ import { resetLinkAction, saveBuyerNoteAction, updateBuyerAction, type FormState
 import { formatUsd } from "@/lib/cashback/format"
 import { cn } from "@/lib/utils"
 
+import { StatTile } from "../_components/stat-tile"
 import { XAvatar } from "../_components/x-avatar"
 
 export type AdminBuyer = {
@@ -74,12 +75,35 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
     )
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StatTile icon={<UsersIcon />} label="Buyers" value={buyers.length} note={`${buyers.filter((b) => b.status === "active").length} active`} />
+        <StatTile icon={<ClockIcon />} tone="warn" label="Pending" value={buyers.filter((b) => b.status === "pending").length} note="Need a decision" />
+        <StatTile icon={<WalletIcon />} tone="accent" label="Cashback owed" value={formatUsd(buyers.reduce((n, b) => n + Math.max(0, b.dueCents - b.paidCents), 0))} note="Across all buyers" />
+        <StatTile icon={<KeyRoundIcon />} tone="bad" label="No wallet yet" value={buyers.filter((b) => b.status === "active" && !b.payoutAddress && b.dueCents - b.paidCents > 0).length} note="Owed but can't be paid" />
+      </div>
       <p className="text-sm text-muted-foreground">
         Buyers sign up at <SignupLink />. New accounts wait here for approval.
       </p>
-      <div className="flex flex-wrap gap-2">
-        <label className="relative max-w-sm flex-1">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div role="tablist" aria-label="Filter buyers" className="flex gap-1 overflow-x-auto rounded-full bg-muted p-1">
+          {([["", "All"], ["pending", "Pending"], ["active", "Active"], ["disabled", "Disabled"]] as const).map(([value, label]) => (
+            <button
+              key={value}
+              role="tab"
+              aria-selected={status === value}
+              onClick={() => setParams({ status: value || null })}
+              className={cn(
+                "min-h-9 shrink-0 rounded-full px-4 text-sm transition-colors",
+                status === value ? "bg-card font-medium text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}{" "}
+              <span className="font-mono text-xs opacity-70">{value ? buyers.filter((b) => b.status === value).length : buyers.length}</span>
+            </button>
+          ))}
+        </div>
+        <label className="relative min-w-52 max-w-sm flex-1">
           <span className="sr-only">Search buyers</span>
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -87,86 +111,100 @@ export function BuyersPanel({ buyers }: { buyers: AdminBuyer[] }) {
             value={query}
             onChange={(e) => setParams({ q: e.target.value || null })}
             placeholder={`Search ${buyers.length} buyers`}
-            className="h-11 w-full rounded-full border border-input bg-transparent pr-3 pl-9 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm"
+            className="h-10 w-full rounded-xl border border-input bg-card pr-3 pl-9 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm"
           />
         </label>
-        <select value={status} onChange={(e) => setParams({ status: e.target.value || null })} aria-label="Status" className="h-11 rounded-lg border bg-background px-2 text-sm">
-          <option value="">All statuses</option>
-          <option value="pending">Pending</option>
-          <option value="active">Active</option>
-          <option value="disabled">Disabled</option>
-        </select>
       </div>
-      <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-        {visible.map((b) => (
-          <li key={b.id}>
-            <Card size="sm" className="h-full">
-              <CardContent className="flex flex-col gap-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <XAvatar handle={b.xHandle} name={b.name} className="size-9" />
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{b.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{b.email}</p>
-                      {b.xHandle ? (
-                        <a
-                          href={`https://x.com/${b.xHandle}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block truncate text-xs text-primary underline-offset-4 hover:underline"
-                        >
-                          @{b.xHandle}
-                        </a>
-                      ) : null}
+      <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        {visible.map((b) => {
+          const owed = b.dueCents - b.paidCents
+          return (
+            <li key={b.id}>
+              <Card className="h-full">
+                <CardContent className="flex flex-col gap-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <XAvatar handle={b.xHandle} name={b.name} className="size-11" />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{b.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{b.email}</p>
+                        {b.xHandle ? (
+                          <a
+                            href={`https://x.com/${b.xHandle}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block truncate text-xs text-primary underline-offset-4 hover:underline"
+                          >
+                            @{b.xHandle}
+                          </a>
+                        ) : null}
+                      </div>
                     </div>
+                    <Badge variant="outline" className={cn("shrink-0 capitalize", statusStyle[b.status])}>
+                      {b.status === "pending" ? "awaiting approval" : b.status}
+                    </Badge>
                   </div>
-                  <Badge variant="outline" className={cn("capitalize", statusStyle[b.status])}>
-                    {b.status === "pending" ? "awaiting approval" : b.status}
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {formatUsd(b.approvedCents)} approved · {formatUsd(b.dueCents)} earned ·{" "}
-                  {formatUsd(b.dueCents - b.paidCents)} owed
-                </p>
-                {b.payoutAddress ? (
-                  <p className="text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">USDT {b.payoutNetwork}</span>{" "}
-                    <CopyText text={b.payoutAddress} label={b.payoutAddress} />
-                    {b.payoutUpdatedAt ? ` · changed ${new Date(b.payoutUpdatedAt).toLocaleDateString()}` : ""}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">No wallet yet</p>
-                )}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <form action={updateBuyerAction} className="contents">
-                    <input type="hidden" name="id" value={b.id} />
-                    {b.status === "pending" ? (
-                      <Button type="submit" name="action" value="approve" size="sm">
-                        <CheckIcon aria-hidden /> Approve
-                      </Button>
-                    ) : null}
-                    {b.status === "disabled" ? (
-                      <Button type="submit" name="action" value="enable" size="sm" variant="outline">
-                        Turn on
-                      </Button>
+                  <dl className="grid grid-cols-3 gap-2">
+                    {[
+                      ["Approved", formatUsd(b.approvedCents), false],
+                      ["Earned", formatUsd(b.dueCents), false],
+                      ["Owed", formatUsd(owed), owed > 0],
+                    ].map(([label, value, hot]) => (
+                      <div key={String(label)} className={cn("rounded-xl bg-muted/60 p-2.5", hot && "bg-primary/10")}>
+                        <dt className="text-[11px] text-muted-foreground">{label}</dt>
+                        <dd className={cn("truncate text-base font-semibold tabular-nums", hot && "text-primary")}>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="flex items-start gap-2.5 rounded-xl border px-3 py-2 text-xs">
+                    <WalletIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    {b.payoutAddress ? (
+                      <p className="min-w-0 text-muted-foreground">
+                        <span className="font-medium text-foreground">USDT {b.payoutNetwork}</span>{" "}
+                        <CopyText text={b.payoutAddress} label={b.payoutAddress} />
+                        {b.payoutUpdatedAt ? ` · changed ${new Date(b.payoutUpdatedAt).toLocaleDateString()}` : ""}
+                      </p>
                     ) : (
-                      <Button type="submit" name="action" value="disable" size="sm" variant="ghost">
-                        {b.status === "pending" ? "Decline" : "Turn off"}
-                      </Button>
+                      <p className="text-muted-foreground">No wallet yet</p>
                     )}
-                  </form>
-                  <ResetLink buyerId={b.id} />
-                </div>
-                <form action={saveBuyerNoteAction} className="flex flex-col gap-2">
-                  <label htmlFor={`buyer-note-${b.id}`} className="text-xs text-muted-foreground">Admin note</label>
-                  <textarea id={`buyer-note-${b.id}`} name="note" defaultValue={b.adminNote ?? ""} rows={2} className="rounded-lg border bg-background p-2 text-sm" />
-                  <input type="hidden" name="id" value={b.id} />
-                  <Button type="submit" size="sm" variant="outline" className="min-h-11 w-fit">Save note</Button>
-                </form>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <form action={updateBuyerAction} className="contents">
+                      <input type="hidden" name="id" value={b.id} />
+                      {b.status === "pending" ? (
+                        <Button type="submit" name="action" value="approve" size="sm">
+                          <CheckIcon aria-hidden /> Approve
+                        </Button>
+                      ) : null}
+                      {b.status === "disabled" ? (
+                        <Button type="submit" name="action" value="enable" size="sm" variant="outline">
+                          Turn on
+                        </Button>
+                      ) : (
+                        <Button type="submit" name="action" value="disable" size="sm" variant="ghost">
+                          {b.status === "pending" ? "Decline" : "Turn off"}
+                        </Button>
+                      )}
+                    </form>
+                    <ResetLink buyerId={b.id} />
+                  </div>
+                  <details className="group border-t pt-3">
+                    <summary className="flex cursor-pointer list-none items-center justify-between text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
+                      Admin note{b.adminNote ? " · has note" : ""}
+                      <span className="transition-transform group-open:rotate-180" aria-hidden>▾</span>
+                    </summary>
+                    <form action={saveBuyerNoteAction} className="mt-2 flex flex-col gap-2">
+                      <label htmlFor={`buyer-note-${b.id}`} className="sr-only">Admin note</label>
+                      <textarea id={`buyer-note-${b.id}`} name="note" defaultValue={b.adminNote ?? ""} rows={2} className="rounded-xl border bg-background p-2 text-sm" />
+                      <input type="hidden" name="id" value={b.id} />
+                      <Button type="submit" size="sm" variant="outline" className="min-h-10 w-fit">Save note</Button>
+                    </form>
+                  </details>
+                </CardContent>
+              </Card>
+            </li>
+          )
+        })}
       </ul>
       {!q && matches.length > PAGE ? (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setShowAll((v) => !v)}>

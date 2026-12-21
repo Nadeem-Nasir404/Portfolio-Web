@@ -12,6 +12,7 @@ import {
   ReceiptTextIcon,
   UserPlusIcon,
   UsersIcon,
+  ChevronRightIcon,
   type LucideIcon,
 } from "lucide-react"
 import { motion, useReducedMotion } from "framer-motion"
@@ -36,6 +37,11 @@ const views = [
   { href: "/cashback/admin/buyers", label: "Buyers", icon: UsersIcon, hint: "Accounts, wallets and what each buyer is owed" },
   { href: "/cashback/admin/rates", label: "Rates", icon: PercentIcon, hint: "Cashback rates and the upgrade threshold" },
   { href: "/cashback/admin/emails", label: "Emails", icon: MailIcon, hint: "People who asked for new deals by email" },
+] as const
+
+const navGroups = [
+  { label: "Review", items: views.slice(0, 3) },
+  { label: "Setup", items: views.slice(3) },
 ] as const
 
 const navItem =
@@ -92,41 +98,73 @@ export function AdminFrame({
 
   return (
     <div className="mx-auto w-full max-w-[1500px] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="hidden min-w-0 flex-col gap-4 border-b p-3 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:border-r lg:border-b-0 lg:p-4">
-        <p className="flex items-center gap-2.5 px-2 pt-1 text-lg font-semibold tracking-tight">
-          <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <CoinsIcon className="size-4" />
+      <aside className="hidden min-w-0 flex-col gap-6 border-r bg-sidebar p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh">
+        <div className="flex items-center gap-3 px-1 pt-1">
+          <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <CoinsIcon className="size-5" />
           </span>
-          Cashback admin
-        </p>
-        <nav aria-label="Dashboard" className="flex flex-col gap-1">
-          {views.map(({ href, label, icon: Icon }) => {
-            const on = pathname === href
-            return (
-              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={on ? cn(navItem, "min-h-11 bg-primary/15 font-medium text-primary") : cn(quiet, "min-h-11")}>
-                <Icon className="size-4" aria-hidden />
-                {label}
-                {badge[href] ? (
-                  <span className="ml-auto rounded-full bg-primary px-1.5 font-mono text-[11px] text-primary-foreground">
-                    {badge[href]}
-                  </span>
-                ) : null}
-              </Link>
-            )
-          })}
+          <div className="leading-tight">
+            <p className="text-sm font-semibold tracking-tight">NadXBT</p>
+            <p className="text-xs text-muted-foreground">Cashback admin</p>
+          </div>
+        </div>
+        <nav aria-label="Dashboard" className="flex flex-col gap-5">
+          {navGroups.map((group) => (
+            <div key={group.label} className="flex flex-col gap-1">
+              <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">{group.label}</p>
+              {group.items.map(({ href, label, icon: Icon }) => {
+                const on = pathname === href
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={on ? "page" : undefined}
+                    className={cn(
+                      "group relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                      on ? "bg-card font-medium text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                    )}
+                  >
+                    {on ? <span aria-hidden className="absolute top-2.5 bottom-2.5 left-0 w-0.5 rounded-full bg-primary" /> : null}
+                    <Icon className={cn("size-4", on && "text-primary")} aria-hidden />
+                    {label}
+                    {badge[href] ? (
+                      <span className="ml-auto rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">{badge[href]}</span>
+                    ) : null}
+                  </Link>
+                )
+              })}
+            </div>
+          ))}
         </nav>
-        <div className="flex flex-wrap gap-1 lg:mt-auto lg:flex-col">
-          <a href="/cashback/admin/export" className={cn(quiet, "min-h-11")}>
-            <DownloadIcon className="size-4" aria-hidden /> Export CSV
-          </a>
-          <Link href="/" className={cn(quiet, "min-h-11")}>
-            <ExternalLinkIcon className="size-4" aria-hidden /> View site
-          </Link>
-          <form action={adminLogoutAction} className="contents">
-            <button type="submit" className={cn(quiet, "min-h-11")}>
-              <LogOutIcon className="size-4" aria-hidden /> Sign out
-            </button>
-          </form>
+        <div className="mt-auto flex flex-col gap-3">
+          {pendingEntries + pendingBuyers > 0 ? (
+            <Link
+              href={pendingBuyers > 0 && pendingEntries === 0 ? "/cashback/admin/buyers?status=pending" : "/cashback/admin/entries?status=pending"}
+              className="surface flex flex-col gap-1 rounded-2xl p-3.5 text-sm outline-none transition-colors hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <span className="text-xs text-muted-foreground">Needs you</span>
+              <span className="font-semibold">
+                {pendingEntries} {pendingEntries === 1 ? "receipt" : "receipts"}
+                {pendingBuyers ? `, ${pendingBuyers} ${pendingBuyers === 1 ? "account" : "accounts"}` : ""}
+              </span>
+              <span className="text-xs text-primary">Review now</span>
+            </Link>
+          ) : (
+            <p className="surface rounded-2xl p-3.5 text-xs text-muted-foreground">All caught up. Nothing is waiting.</p>
+          )}
+          <div className="flex flex-col gap-0.5 border-t pt-3">
+            <a href="/cashback/admin/export" className={cn(quiet, "min-h-10")}>
+              <DownloadIcon className="size-4" aria-hidden /> Export CSV
+            </a>
+            <Link href="/" className={cn(quiet, "min-h-10")}>
+              <ExternalLinkIcon className="size-4" aria-hidden /> View site
+            </Link>
+            <form action={adminLogoutAction} className="contents">
+              <button type="submit" className={cn(quiet, "min-h-10")}>
+                <LogOutIcon className="size-4" aria-hidden /> Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
       <div className="flex min-w-0 flex-col gap-6 px-4 py-6 pb-28 md:px-8 md:py-8 lg:pb-8">
@@ -213,33 +251,65 @@ export function Overview({
   ]
 
   const volume = approved.reduce((s, e) => s + e.amountPaidCents, 0)
+  const paidPct = paid + owed > 0 ? Math.round((paid / (paid + owed)) * 100) : 0
   return (
     <div className="flex flex-col gap-5">
-      <section aria-label="Money" className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">Money</h2>
-        <div className="grid gap-3 md:grid-cols-3">
-          <Money hero label="Cashback owed" cents={owed} note="Still to pay" />
-          <Money label="Cashback paid" cents={paid} note="Already sent" />
-          <Money label="Purchase volume" cents={volume} note="Approved purchases" />
-        </div>
-      </section>
-      <section aria-label="Needs you" className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">Needs you</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <Kpi label="Accounts waiting" note="Need approval" tone="violet" icon={UserPlusIcon} href="/cashback/admin/buyers?status=pending">
-            {waiting}
-          </Kpi>
+      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
+        <section aria-label="Money" className="surface relative flex flex-col gap-5 overflow-hidden rounded-3xl p-6 ring-1 ring-primary/30 md:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-muted-foreground">Cashback owed</p>
+              <p className="text-4xl font-semibold tracking-tight text-primary md:text-5xl">
+                <CountUp cents={owed} />
+              </p>
+            </div>
+            <Link
+              href="/cashback/admin/buyers"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              Pay buyers <ChevronRightIcon className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <div className="flex flex-col gap-2">
+            <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
+              <span className="block h-full rounded-full bg-primary" style={{ width: `${paidPct}%` }} />
+            </div>
+            <p className="text-xs text-muted-foreground">{paidPct}% of all earned cashback is paid out</p>
+          </div>
+          <dl className="grid grid-cols-3 gap-3 border-t pt-5">
+            <div>
+              <dt className="text-xs text-muted-foreground">Paid out</dt>
+              <dd className="text-xl font-semibold tabular-nums">{formatUsd(paid)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Purchase volume</dt>
+              <dd className="text-xl font-semibold tabular-nums">{formatUsd(volume)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Entries</dt>
+              <dd className="flex flex-col gap-1.5">
+                <span className="text-xl font-semibold tabular-nums">{entries.length}</span>
+                <span aria-hidden className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-muted">
+                  {statuses.map((st) => (st.count ? <span key={st.label} className={st.color} style={{ flexGrow: st.count }} title={`${st.label} ${st.count}`} /> : null))}
+                </span>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section aria-label="Needs you" className="flex flex-col gap-3">
           <Kpi label="Receipts waiting" note="Need a decision" tone="amber" icon={ReceiptTextIcon} href="/cashback/admin/entries?status=pending">
             {pending.length}
           </Kpi>
-        </div>
-      </section>
-      <ToPay buyers={buyers} />
+          <Kpi label="Accounts waiting" note="Need approval" tone="violet" icon={UserPlusIcon} href="/cashback/admin/buyers?status=pending">
+            {waiting}
+          </Kpi>
+        </section>
+      </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <Card>
           <CardHeader>
-            <CardTitle>Approved purchases, last 6 months</CardTitle>
+            <CardTitle>Approved purchases, last 6 months <span className="ml-2 font-mono text-sm font-normal text-muted-foreground">{formatUsd(monthly.reduce((n, m) => n + m.cents, 0))}</span></CardTitle>
           </CardHeader>
           <CardContent>
             {monthly.length === 0 ? (
@@ -253,7 +323,7 @@ export function Overview({
                     </span>
                     <span
                       aria-hidden
-                      className="w-full max-w-12 rounded-t-[4px] bg-primary"
+                      className={cn("w-full max-w-12 rounded-t-md", m.id === monthly[monthly.length - 1]?.id ? "bg-primary" : "bg-primary/35")}
                       style={{ height: `${(m.cents / peak) * 70}%`, minHeight: 2 }}
                     />
                     <span className="text-xs text-muted-foreground">{m.label}</span>
@@ -264,28 +334,7 @@ export function Overview({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Entries by status</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <p className="text-3xl font-semibold tracking-tight">
-              {entries.length} <span className="font-sans text-sm text-muted-foreground">total</span>
-            </p>
-            <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted">
-              {statuses.map((s) => (s.count ? <span key={s.label} className={s.color} style={{ flexGrow: s.count }} /> : null))}
-            </div>
-            <ul className="flex flex-col gap-2 text-sm">
-              {statuses.map((s) => (
-                <li key={s.label} className="flex items-center gap-2">
-                  <span aria-hidden className={cn("size-2.5 rounded-full", s.color)} />
-                  {s.label}
-                  <span className="ml-auto font-mono tabular-nums">{s.count}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <ToPay buyers={buyers} />
 
         <Card>
           <CardHeader>
@@ -398,23 +447,6 @@ function ToPay({ buyers }: { buyers: AdminBuyer[] }) {
   )
 }
 
-function Money({ label, cents, note, hero }: { label: string; cents: number; note: string; hero?: boolean }) {
-  return (
-    <div
-      className={cn(
-        "surface relative flex flex-col gap-2 overflow-hidden rounded-2xl p-5",
-        hero && "bg-primary/5 ring-1 ring-primary/40",
-      )}
-    >
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn("text-3xl font-semibold tracking-tight md:text-4xl", hero && "text-primary")}>
-        <CountUp cents={cents} />
-      </p>
-      <p className="text-xs text-muted-foreground">{note}</p>
-    </div>
-  )
-}
-
 function Kpi({
   label,
   note,
@@ -431,7 +463,7 @@ function Kpi({
   children: ReactNode
 }) {
   const className = cn(
-    "surface relative flex min-h-11 min-w-0 flex-col gap-3 overflow-hidden rounded-2xl p-5 text-left outline-none",
+    "surface relative flex min-h-11 min-w-0 flex-1 flex-col justify-between gap-3 overflow-hidden rounded-3xl p-5 text-left outline-none md:p-6",
     href && "surface-hover focus-visible:ring-3 focus-visible:ring-ring/50",
   )
   const body = (
