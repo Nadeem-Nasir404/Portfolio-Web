@@ -22,11 +22,7 @@ export function BalanceCard({
 }) {
   return (
     <div
-      className="relative isolate flex aspect-[1.62/1] min-h-52 lg:aspect-auto flex-col justify-between overflow-hidden rounded-[28px] p-5 text-white shadow-[0_30px_60px_-30px] shadow-black/50 ring-1 ring-white/10 sm:p-6"
-      style={{
-        background:
-          "linear-gradient(145deg, oklch(0.3 0.012 260) 0%, oklch(0.2 0.01 260) 55%, oklch(0.15 0.008 260) 100%)",
-      }}
+      className="balance-card relative isolate flex aspect-[1.62/1] min-h-52 lg:aspect-auto flex-col justify-between overflow-hidden rounded-[28px] p-5 text-white shadow-[0_30px_60px_-30px] shadow-black/50 ring-1 ring-white/10 sm:p-6"
     >
       <span aria-hidden className="absolute -top-24 -right-16 -z-10 size-56 rounded-full bg-cyan-300/15 blur-3xl" />
       <span
@@ -50,7 +46,7 @@ export function BalanceCard({
 
       <div className="flex flex-col gap-1">
         <p className="text-sm text-white/75">Approved so far</p>
-        <CountUp cents={cents} className="text-6xl font-semibold leading-none tracking-tight text-cyan-300 sm:text-7xl" />
+        <CountUp cents={cents} className="text-6xl font-semibold leading-none tracking-tight text-white dark:text-cyan-300 sm:text-7xl" />
       </div>
 
       <div className="flex items-center gap-2.5">
