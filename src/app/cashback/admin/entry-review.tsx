@@ -176,7 +176,7 @@ export function EditDetails({ entry, missing }: { entry: Details; missing: boole
         <Small label="Date" error={errors.purchaseDate}>
           <Input name="purchaseDate" type="date" min={EARLIEST_PURCHASE_DATE} defaultValue={entry.purchaseDate} className="h-10 w-full min-w-0" />
         </Small>
-        <Small label="Order ID" error={errors.orderId}>
+        <Small label="Order ID (optional)" error={errors.orderId}>
           <Input name="orderId" defaultValue={entry.orderId} className="h-10 w-full min-w-0 font-mono" />
         </Small>
         <Small label="Account size ($)" error={errors.accountSize}>

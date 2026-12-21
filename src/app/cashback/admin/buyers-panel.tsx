@@ -143,15 +143,16 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
           />
         </label>
       </div>
-      <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      {/* grid-cols-1 caps the column at the screen width. Without it one long wallet address widened every card past the edge on phones. */}
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {visible.map((b) => {
           const owed = b.dueCents - b.paidCents
           return (
-            <li key={b.id}>
-              <Card className="h-full">
+            <li key={b.id} className="min-w-0">
+              <Card className="h-full min-w-0">
                 <CardContent className="flex flex-col gap-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <XAvatar handle={b.xHandle} name={b.name} className="size-11" />
                       <div className="min-w-0">
                         <p className="truncate font-semibold">{b.name}</p>
@@ -194,12 +195,12 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
                   <div className="flex items-start gap-2.5 rounded-xl border px-3 py-2 text-xs">
                     <WalletIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                     {b.payoutAddress ? (
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <p className="min-w-0 text-muted-foreground">
-                          <span className="font-medium text-foreground">USDT {b.payoutNetwork}</span>{" "}
-                          <CopyText text={b.payoutAddress} label={b.payoutAddress} />
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <p className="text-muted-foreground">
+                          <span className="font-medium text-foreground">USDT {b.payoutNetwork}</span>
                           {b.payoutUpdatedAt ? ` · changed ${new Date(b.payoutUpdatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}` : ""}
                         </p>
+                        <CopyText text={b.payoutAddress} label={b.payoutAddress} />
                         {recentlyChanged(b.payoutUpdatedAt) && owed > 0 ? (
                           <p className="flex items-start gap-1.5 font-medium text-warning">
                             <AlertTriangleIcon className="mt-px size-3.5 shrink-0" aria-hidden />
@@ -207,12 +208,15 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
                           </p>
                         ) : null}
                       </div>
+                    ) : owed > 0 ? (
+                      <p className="font-medium text-warning">No wallet yet, so the {formatUsd(owed)} owed can&apos;t be paid</p>
                     ) : (
                       <p className="text-muted-foreground">No wallet yet</p>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {owed > 0 && b.status === "active" ? <PayBuyer buyer={b} owed={owed} /> : null}
+                    {/* Without a wallet the row above already says so, so no second "No wallet" button. */}
+                    {owed > 0 && b.status === "active" && b.payoutAddress ? <PayBuyer buyer={b} owed={owed} /> : null}
                     <form action={updateBuyerAction} className="contents">
                       <input type="hidden" name="id" value={b.id} />
                       {b.status === "pending" ? (
@@ -302,7 +306,7 @@ function PayBuyer({ buyer, owed }: { buyer: AdminBuyer; owed: number }) {
       <input type="hidden" name="id" value={buyer.id} />
       <ConfirmSubmit
         size="sm"
-        disabled={pending || !buyer.payoutAddress}
+        disabled={pending}
         title={`Mark ${formatUsd(owed)} paid to ${buyer.name}?`}
         confirmLabel={`Mark ${formatUsd(owed)} paid`}
         body={
@@ -330,7 +334,7 @@ function PayBuyer({ buyer, owed }: { buyer: AdminBuyer; owed: number }) {
           </>
         }
       >
-        <WalletIcon aria-hidden /> {pending ? "Saving…" : buyer.payoutAddress ? `Pay ${formatUsd(owed)}` : "No wallet"}
+        <WalletIcon aria-hidden /> {pending ? "Saving…" : `Pay ${formatUsd(owed)}`}
       </ConfirmSubmit>
     </form>
   )
@@ -477,10 +481,10 @@ function CopyText({ text, label, absolute }: { text: string; label: string; abso
           window.prompt("Copy this link", value)
         }
       }}
-      className="inline-flex max-w-full items-center gap-1 text-left font-mono text-xs break-all text-primary underline-offset-4 hover:underline"
+      className="inline-flex max-w-full min-w-0 items-start gap-1 text-left font-mono text-xs text-primary underline-offset-4 hover:underline"
     >
-      {copied ? <CheckIcon className="size-3.5" aria-hidden /> : <CopyIcon className="size-3.5" aria-hidden />}
-      {copied ? "Copied" : label}
+      {copied ? <CheckIcon className="mt-px size-3.5 shrink-0" aria-hidden /> : <CopyIcon className="mt-px size-3.5 shrink-0" aria-hidden />}
+      <span className="min-w-0 break-all">{copied ? "Copied" : label}</span>
     </button>
   )
 }

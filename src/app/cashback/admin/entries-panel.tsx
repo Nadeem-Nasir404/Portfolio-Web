@@ -278,11 +278,12 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
                           <span className="min-w-0">
                             <span className="block truncate font-medium">{e.buyerName}</span>
                             <span className="block truncate text-xs text-muted-foreground">
-                              {e.firm || "Firm unknown"}
+                              {/* On phones the amount leads, so a long firm name is what gets cut, not the money. */}
                               <span className="font-medium text-foreground tabular-nums sm:hidden">
+                                {e.amountPaidCents > 0 ? formatUsd(e.amountPaidCents) : <span className="text-warning">Amount needed</span>}
                                 {" · "}
-                                {e.amountPaidCents > 0 ? formatUsd(e.amountPaidCents) : "amount needed"}
                               </span>
+                              {e.firm || "Firm unknown"}
                               {e.status === "pending" ? (
                                 <span className="text-warning">
                                   {" · "}
@@ -377,7 +378,8 @@ function EntryDetail({ entry: e }: { entry: AdminEntry }) {
   const missing = missingOf(e)
   const receipt = `/cashback/admin/receipt/${e.id}`
   const facts = [
-    ["Order ID", e.orderId || "Missing"],
+    // The buyer form no longer asks for an order ID, so the row only shows when the receipt reader found one.
+    ...(e.orderId ? [["Order ID", e.orderId]] : []),
     ["Account size", e.accountSizeCents > 0 ? formatUsd(e.accountSizeCents) : "Unknown"],
     ["Bought", formatDate(e.purchaseDate)],
     ["Cashback", `${formatUsd(cashbackOf(e))} at ${formatRate(e.rateBp)}`],
@@ -538,38 +540,61 @@ function RejectReason({ name = "reason" }: { name?: string }) {
   )
 }
 
-/** The receipt image, with a loading state while the private image streams in. */
+/**
+ * The receipt image, with a loading state while the private image streams in.
+ * The box takes the image's own shape once it loads, so a wide screenshot no longer leaves a tall empty box.
+ */
 function ReceiptPreview({ src, label }: { src: string; label: string }) {
-  const [state, setState] = useState<"loading" | "ready" | "error">("loading")
+  const [state, setState] = useState<"loading" | "slow" | "ready" | "error">("loading")
+  useEffect(() => {
+    const slow = window.setTimeout(() => setState((s) => (s === "loading" ? "slow" : s)), 12_000)
+    return () => window.clearTimeout(slow)
+  }, [src])
+  const waiting = state === "loading" || state === "slow"
   return (
-    <a
-      href={src}
-      target="_blank"
-      rel="noreferrer"
-      className="relative block h-80 w-full overflow-hidden rounded-2xl border bg-muted"
-      aria-label={label}
-    >
-      {state !== "ready" ? (
-        <span className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
-          {state === "loading" ? (
-            <span className="flex items-center gap-2">
-              <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden />
-              Loading receipt…
-            </span>
-          ) : (
-            "Couldn't load the receipt. Tap to open it."
+    <div className="flex flex-col gap-1.5">
+      <a
+        href={src}
+        target="_blank"
+        rel="noreferrer"
+        className={cn("relative block w-full overflow-hidden rounded-2xl border bg-muted", state === "ready" ? "" : "h-48")}
+        aria-label={label}
+      >
+        {state !== "ready" ? (
+          <span className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">
+            {waiting ? (
+              <span className="flex flex-col items-center gap-2">
+                <span className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden />
+                {state === "slow" ? "Still loading. Tap to open it in a new tab." : "Loading receipt…"}
+              </span>
+            ) : (
+              "Couldn't load the receipt. Tap to open it in a new tab."
+            )}
+          </span>
+        ) : null}
+        {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
+        <img
+          ref={(el) => {
+            // An image that finished before React attached onLoad (a cached image, or a page opened on ?open=)
+            // never fires onLoad, which could leave the box blank for good.
+            if (el?.complete && waiting) setState(el.naturalWidth > 0 ? "ready" : "error")
+          }}
+          src={src}
+          alt=""
+          onLoad={() => setState("ready")}
+          onError={() => setState("error")}
+          className={cn(
+            "mx-auto block max-h-[26rem] w-auto max-w-full object-contain transition-opacity",
+            state === "ready" ? "opacity-100" : "absolute size-0 opacity-0",
           )}
-        </span>
+        />
+      </a>
+      {state === "ready" ? (
+        <a href={src} target="_blank" rel="noreferrer" className="w-fit text-xs text-primary underline-offset-4 hover:underline">
+          Open full size
+        </a>
       ) : null}
-      {/* eslint-disable-next-line @next/next/no-img-element -- private, cookie-authenticated image */}
-      <img
-        src={src}
-        alt=""
-        onLoad={() => setState("ready")}
-        onError={() => setState("error")}
-        className={cn("size-full object-contain transition-opacity", state === "ready" ? "opacity-100" : "opacity-0")}
-      />
-    </a>
+    </div>
   )
 }
 
