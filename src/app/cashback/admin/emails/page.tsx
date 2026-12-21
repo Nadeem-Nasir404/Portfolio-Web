@@ -3,7 +3,7 @@ import Link from "next/link"
 
 import { listDealEmails } from "@/lib/cashback/data"
 
-import { loadAdmin } from "../load"
+import { requireAdminPage } from "../load"
 
 export default function EmailsPage() {
   return (
@@ -14,12 +14,14 @@ export default function EmailsPage() {
 }
 
 async function Emails() {
-  await loadAdmin()
+  await requireAdminPage()
   const rows = await listDealEmails()
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Deal emails</h2>
+        <h2 className="text-lg font-semibold">
+          Deal emails <span className="font-mono text-sm font-normal text-muted-foreground">{rows.length}</span>
+        </h2>
         <Link href="/cashback/admin/emails/export" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
           Export CSV
         </Link>

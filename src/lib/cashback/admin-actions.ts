@@ -1,6 +1,7 @@
 "use server"
 
 import { refresh } from "next/cache"
+import { redirect } from "next/navigation"
 import { after } from "next/server"
 import { z } from "zod"
 
@@ -13,6 +14,7 @@ import {
   deleteEntry,
   getBuyer,
   getEntry,
+  listEntriesForBuyer,
   lockPaidEntries,
   missingDetails,
   orderExistsExcept,
@@ -20,6 +22,7 @@ import {
   setBuyerRate,
   setBuyerStatus,
   setEntryNote,
+  setEntriesPaid,
   setEntryPaid,
   setEntryStatus,
   setResetToken,
@@ -50,7 +53,8 @@ export async function adminLoginAction(_prev: AuthState, formData: FormData): Pr
 
 export async function adminLogoutAction() {
   await adminLogout()
-  refresh()
+  // Back to the sign-in form from any admin page, not a blank sub-page.
+  redirect("/cashback/admin")
 }
 
 const entryAction = z.object({
@@ -58,27 +62,58 @@ const entryAction = z.object({
   action: z.enum(["approve", "reject", "pending", "paid", "unpaid", "delete"]),
 })
 
-export async function bulkEntryAction(formData: FormData) {
+export type BulkResult = { done: number; skipped: number; message: string }
+
+export async function bulkEntryAction(formData: FormData): Promise<BulkResult> {
   await requireAdmin()
   const action = z.enum(["approve", "reject", "paid"]).parse(formData.get("action"))
   const reason = z.string().trim().max(500).safeParse(formData.get("reason") ?? "")
   const ids = formData.getAll("id").map(String).filter((id) => uuid.safeParse(id).success)
   await lockPaidEntries()
   const newlyApproved: string[] = []
-  for (const id of ids) {
-    if (action === "approve") {
+  let done = 0
+  if (action === "paid") {
+    done = await setEntriesPaid(ids)
+  } else {
+    for (const id of ids) {
       const entry = await getEntry(id)
-      if (!entry || missingDetails(entry).length) continue
-      await setEntryStatus(id, "approved")
-      if (entry.status !== "approved") newlyApproved.push(id)
-    } else if (action === "reject") {
-      await setEntryStatus(id, "rejected", reason.success && reason.data ? reason.data : null)
-    } else {
-      await setEntryPaid(id, true)
+      if (!entry || entry.paidAt) continue
+      if (action === "approve") {
+        if (missingDetails(entry).length) continue
+        await setEntryStatus(id, "approved")
+        if (entry.status !== "approved") newlyApproved.push(id)
+      } else {
+        await setEntryStatus(id, "rejected", reason.success && reason.data ? reason.data : null)
+      }
+      done += 1
     }
   }
   if (newlyApproved.length) after(() => notifyEntriesApproved(newlyApproved))
   refresh()
+  const skipped = ids.length - done
+  const verb = action === "approve" ? "Approved" : action === "reject" ? "Rejected" : "Marked paid"
+  const why =
+    action === "approve"
+      ? "paid already or missing the firm or amount"
+      : action === "paid"
+        ? "not approved or paid already"
+        : "paid already"
+  return {
+    done,
+    skipped,
+    message: `${verb} ${done} of ${ids.length}.${skipped ? ` ${skipped} skipped: ${why}.` : ""}`,
+  }
+}
+
+/** Marks every approved, unpaid entry of one buyer as paid. */
+export async function markBuyerPaidAction(formData: FormData): Promise<BulkResult> {
+  await requireAdmin()
+  const id = uuid.parse(formData.get("id"))
+  await lockPaidEntries()
+  const ids = (await listEntriesForBuyer(id)).filter((e) => e.status === "approved" && !e.paidAt).map((e) => e.id)
+  const done = await setEntriesPaid(ids)
+  refresh()
+  return { done, skipped: ids.length - done, message: done ? `Marked ${done} ${done === 1 ? "purchase" : "purchases"} paid.` : "Nothing to mark paid." }
 }
 
 export async function updateEntryAction(formData: FormData) {

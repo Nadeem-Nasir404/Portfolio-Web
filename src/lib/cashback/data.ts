@@ -505,6 +505,28 @@ export async function setEntryPaid(id: string, paid: boolean) {
 }
 
 /**
+ * Marks approved, unpaid entries as paid at their current rate, loading the ledger once.
+ * Entries that are not approved or already paid are skipped. Returns how many were marked.
+ */
+export async function setEntriesPaid(ids: readonly string[]): Promise<number> {
+  if (ids.length === 0) return 0
+  const sql = await db()
+  const wanted = new Set(ids)
+  const { entries } = await adminLedger()
+  let marked = 0
+  for (const e of entries) {
+    if (!wanted.has(e.id) || e.status !== "approved" || e.paidAt) continue
+    const rows = await sql`
+      update cb_entries set paid_at = now(), paid_rate_bp = ${e.rateBp}, paid_cashback_cents = ${e.cashbackCents}
+      where id = ${e.id} and status = 'approved' and paid_at is null
+      returning id
+    `
+    marked += rows.length
+  }
+  return marked
+}
+
+/**
  * One buyer's entries with computed rates, newest purchase first, and totals.
  * settings are this buyer's own rates, with their rate exceptions applied.
  */

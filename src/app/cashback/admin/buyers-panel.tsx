@@ -1,14 +1,17 @@
 "use client"
 
-import { CheckIcon, ClockIcon, CopyIcon, KeyRoundIcon, PercentIcon, SearchIcon, UsersIcon, WalletIcon } from "lucide-react"
+import { AlertTriangleIcon, CheckIcon, ClockIcon, CopyIcon, InboxIcon, KeyRoundIcon, PercentIcon, SearchIcon, UsersIcon, WalletIcon } from "lucide-react"
+import Link from "next/link"
+import { toast } from "sonner"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useActionState, useState } from "react"
+import { useActionState, useState, useTransition } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
+  markBuyerPaidAction,
   resetLinkAction,
   saveBuyerNoteAction,
   setBuyerRateAction,
@@ -20,6 +23,7 @@ import { cn } from "@/lib/utils"
 
 import { StatTile } from "../_components/stat-tile"
 import { XAvatar } from "../_components/x-avatar"
+import { ConfirmSubmit } from "./confirm"
 
 export type AdminBuyer = {
   id: string
@@ -69,9 +73,15 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
   }
   const [showAll, setShowAll] = useState(false)
   const q = query.trim().toLowerCase()
-  const sorted = [...buyers].sort((a, b) => order[a.status] - order[b.status] || (a.createdAt < b.createdAt ? 1 : -1))
+  const owedOf = (b: AdminBuyer) => Math.max(0, b.dueCents - b.paidCents)
+  // Waiting accounts first, then whoever is owed the most, then newest.
+  const sorted = [...buyers].sort(
+    (a, b) => order[a.status] - order[b.status] || owedOf(b) - owedOf(a) || (a.createdAt < b.createdAt ? 1 : -1),
+  )
   const matches = sorted.filter((b) => {
-    if (status && b.status !== status) return false
+    if (status === "owed") {
+      if (owedOf(b) <= 0) return false
+    } else if (status && b.status !== status) return false
     if (!q) return true
     return `${b.name} ${b.email} ${b.username ?? ""} ${b.xHandle ?? ""}`.toLowerCase().includes(q)
   })
@@ -99,7 +109,7 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
       </p>
       <div className="flex flex-wrap items-center gap-2.5">
         <div role="tablist" aria-label="Filter buyers" className="flex gap-1 overflow-x-auto rounded-full bg-muted p-1">
-          {([["", "All"], ["pending", "Pending"], ["active", "Active"], ["disabled", "Disabled"]] as const).map(([value, label]) => (
+          {([["", "All"], ["pending", "Pending"], ["owed", "Owed"], ["active", "Active"], ["disabled", "Disabled"]] as const).map(([value, label]) => (
             <button
               key={value}
               role="tab"
@@ -111,7 +121,13 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
               )}
             >
               {label}{" "}
-              <span className="font-mono text-xs opacity-70">{value ? buyers.filter((b) => b.status === value).length : buyers.length}</span>
+              <span className="font-mono text-xs opacity-70">
+                {value === "owed"
+                  ? buyers.filter((b) => owedOf(b) > 0).length
+                  : value
+                    ? buyers.filter((b) => b.status === value).length
+                    : buyers.length}
+              </span>
             </button>
           ))}
         </div>
@@ -165,7 +181,7 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
                   </div>
                   <dl className="grid grid-cols-3 gap-2">
                     {[
-                      ["Approved", formatUsd(b.approvedCents), false],
+                      ["Spent", formatUsd(b.approvedCents), false],
                       ["Earned", formatUsd(b.dueCents), false],
                       ["Owed", formatUsd(owed), owed > 0],
                     ].map(([label, value, hot]) => (
@@ -178,16 +194,25 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
                   <div className="flex items-start gap-2.5 rounded-xl border px-3 py-2 text-xs">
                     <WalletIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                     {b.payoutAddress ? (
-                      <p className="min-w-0 text-muted-foreground">
-                        <span className="font-medium text-foreground">USDT {b.payoutNetwork}</span>{" "}
-                        <CopyText text={b.payoutAddress} label={b.payoutAddress} />
-                        {b.payoutUpdatedAt ? ` · changed ${new Date(b.payoutUpdatedAt).toLocaleDateString()}` : ""}
-                      </p>
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <p className="min-w-0 text-muted-foreground">
+                          <span className="font-medium text-foreground">USDT {b.payoutNetwork}</span>{" "}
+                          <CopyText text={b.payoutAddress} label={b.payoutAddress} />
+                          {b.payoutUpdatedAt ? ` · changed ${new Date(b.payoutUpdatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}` : ""}
+                        </p>
+                        {recentlyChanged(b.payoutUpdatedAt) && owed > 0 ? (
+                          <p className="flex items-start gap-1.5 font-medium text-warning">
+                            <AlertTriangleIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+                            Wallet changed in the last 7 days. Check it with the buyer before you pay.
+                          </p>
+                        ) : null}
+                      </div>
                     ) : (
                       <p className="text-muted-foreground">No wallet yet</p>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {owed > 0 && b.status === "active" ? <PayBuyer buyer={b} owed={owed} /> : null}
                     <form action={updateBuyerAction} className="contents">
                       <input type="hidden" name="id" value={b.id} />
                       {b.status === "pending" ? (
@@ -200,12 +225,31 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
                           Turn on
                         </Button>
                       ) : (
-                        <Button type="submit" name="action" value="disable" size="sm" variant="ghost">
+                        <ConfirmSubmit
+                          name="action"
+                          value="disable"
+                          size="sm"
+                          variant="ghost"
+                          danger
+                          title={b.status === "pending" ? `Decline ${b.name}?` : `Turn off ${b.name}?`}
+                          confirmLabel={b.status === "pending" ? "Decline" : "Turn off"}
+                          body={
+                            <p className="text-muted-foreground">
+                              They are signed out and can&apos;t add purchases. You can turn the account back on later.
+                            </p>
+                          }
+                        >
                           {b.status === "pending" ? "Decline" : "Turn off"}
-                        </Button>
+                        </ConfirmSubmit>
                       )}
                     </form>
                     <ResetLink buyerId={b.id} />
+                    <Link
+                      href={`/cashback/admin/entries?status=all&q=${encodeURIComponent(b.name)}`}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <InboxIcon className="size-4" aria-hidden /> Entries
+                    </Link>
                   </div>
                   <BuyerRates buyerId={b.id} name={b.name} exceptions={b.rateExceptions} firms={firms} />
                   <details className="group border-t pt-3">
@@ -233,6 +277,52 @@ export function BuyersPanel({ buyers, firms }: { buyers: AdminBuyer[]; firms: Ra
       ) : null}
       {q && matches.length === 0 ? <p className="text-sm text-muted-foreground">No buyer matches that.</p> : null}
     </div>
+  )
+}
+
+const WEEK = 7 * 86_400_000
+
+function recentlyChanged(iso: string | null) {
+  return Boolean(iso && Date.now() - new Date(iso).getTime() < WEEK)
+}
+
+/** Marks every approved, unpaid purchase of this buyer as paid, after a check of the amount and wallet. */
+function PayBuyer({ buyer, owed }: { buyer: AdminBuyer; owed: number }) {
+  const [pending, start] = useTransition()
+  return (
+    <form
+      action={(data) =>
+        start(async () => {
+          const result = await markBuyerPaidAction(data)
+          toast(result.message)
+        })
+      }
+      className="contents"
+    >
+      <input type="hidden" name="id" value={buyer.id} />
+      <ConfirmSubmit
+        size="sm"
+        disabled={pending || !buyer.payoutAddress}
+        title={`Mark ${formatUsd(owed)} paid to ${buyer.name}?`}
+        confirmLabel={`Mark ${formatUsd(owed)} paid`}
+        body={
+          <>
+            <p className="text-muted-foreground">
+              Send the USDT first. This marks every approved, unpaid purchase of {buyer.name} as paid and locks its amount.
+            </p>
+            <dl className="surface-inset flex flex-col gap-1 rounded-xl p-3">
+              <dt className="text-xs text-muted-foreground">Wallet (USDT {buyer.payoutNetwork})</dt>
+              <dd className="font-mono text-xs break-all">{buyer.payoutAddress}</dd>
+            </dl>
+            {recentlyChanged(buyer.payoutUpdatedAt) ? (
+              <p className="font-medium text-warning">This wallet changed in the last 7 days.</p>
+            ) : null}
+          </>
+        }
+      >
+        <WalletIcon aria-hidden /> {pending ? "Saving…" : buyer.payoutAddress ? `Pay ${formatUsd(owed)}` : "No wallet"}
+      </ConfirmSubmit>
+    </form>
   )
 }
 
