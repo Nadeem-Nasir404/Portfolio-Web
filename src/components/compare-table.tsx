@@ -153,15 +153,14 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 const OpenFirm = createContext<(id: string) => void>(() => {})
 
-/** A firm's logo and name. Opens its full details. `caption` is the visible subtitle. */
-function FirmButton({ firm, sub, caption, logoClass, noLogo, nameClass }: { firm: Firm; sub?: ReactNode; caption?: string; logoClass?: string; noLogo?: boolean; nameClass?: string }) {
+/** A firm's logo and name. Opens its full details. */
+function FirmButton({ firm, sub, logoClass, noLogo, nameClass }: { firm: Firm; sub?: ReactNode; logoClass?: string; noLogo?: boolean; nameClass?: string }) {
   const open = useContext(OpenFirm)
-  const visible = caption ? `${firm.name}, ${caption}` : firm.name
   return (
     <button
       type="button"
       onClick={() => open(firm.id)}
-      aria-label={`Details about ${visible}`}
+      aria-haspopup="dialog"
       className={cn("flex items-center gap-2 rounded-lg text-left sm:gap-3", ring)}
     >
       {noLogo ? null : <FirmLogo firm={firm} className={logoClass} />}
@@ -410,16 +409,16 @@ export function CompareTable() {
 
       <section aria-label="Quick presets" className="flex flex-col gap-3">
         <h2 className="text-sm font-medium">Start from</h2>
-        <div className="flex flex-wrap gap-2">
+        <ChipScroll label="Start from">
           <Chip on={view.styles.length === 1 && view.styles[0] === "turbo" && sort === "price"} onClick={() => { setSort("price"); change({ styles: ["turbo"] }) }}>Cheapest Turbo</Chip>
           <Chip on={view.styles.length === 1 && view.styles[0] === "classic" && sort === "price"} onClick={() => { setSort("price"); change({ styles: ["classic"] }) }}>Cheapest Classic</Chip>
           <Chip on={view.styles.length === 1 && view.styles[0] === "nodaily"} onClick={() => change({ styles: ["nodaily"] })}>No daily limit</Chip>
           <Chip on={view.styles.length === 1 && view.styles[0] === "instant"} onClick={() => change({ styles: ["instant"] })}>Skip evaluation</Chip>
           <Chip on={view.filters.kyc?.length === 1 && view.filters.kyc[0] === "none"} onClick={() => change({ filters: { ...view.filters, kyc: ["none"] } })}>No KYC</Chip>
-        </div>
+        </ChipScroll>
       </section>
 
-      <section aria-label="Popular comparisons" className="flex flex-col gap-3">
+      <section aria-label="Popular comparisons" className="hidden flex-col gap-3 sm:flex">
         <h2 className="text-sm font-medium">Popular comparisons</h2>
         <ChipScroll label="Popular comparisons">
           {(
@@ -525,7 +524,6 @@ export function CompareTable() {
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <FirmButton
                       firm={o.firm}
-                      caption={planCaption(o.plan, true)}
                       sub={<span className="block text-xs font-normal text-muted-foreground">{planCaption(o.plan, true)}</span>}
                     />
                     <Price price={priceOf(o)} code={codeOf(o)} />
@@ -711,7 +709,6 @@ function Table({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps
               <th scope="row" className="sticky left-0 z-10 bg-background px-3 sm:px-4 py-3 text-left align-middle">
                 <FirmButton
                   firm={o.firm}
-                  caption={planCaption(o.plan, false)}
                   logoClass="size-7 rounded-lg sm:size-10"
                   sub={
                     <span className="block text-xs font-normal text-muted-foreground">
@@ -742,11 +739,13 @@ function Table({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps
 
 /** A phone would scroll through all 36 cards, so show the first dozen. */
 const gridFirst = 12
+const gridFirstPhone = 6
 
 function Grid({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps) {
   const reduce = useReducedMotion()
   const [all, setAll] = useState(false)
   const shown = all ? list : list.slice(0, gridFirst)
+  const phoneOnly = (i: number) => !all && i >= gridFirstPhone
   return (
     <div className="flex flex-col gap-4">
       <label className="flex items-center gap-2 self-end text-sm text-muted-foreground">
@@ -765,20 +764,19 @@ function Grid({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps)
       </label>
       <LayoutGroup>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((o) => (
+        {shown.map((o, i) => (
           <motion.li
             key={o.plan.id}
             layout={reduce ? false : true}
             initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.25 }}
-            className="surface surface-hover flex flex-col gap-4 rounded-3xl p-5"
+            className={cn("surface surface-hover flex-col gap-4 rounded-3xl p-5", phoneOnly(i) ? "hidden sm:flex" : "flex")}
           >
             <div className="flex items-start gap-3">
               <h2 className="min-w-0 flex-1">
                 <FirmButton
                   firm={o.firm}
-                  caption={planCaption(o.plan, true)}
                   sub={
                     <span className="block text-sm font-normal text-muted-foreground">
                       {planCaption(o.plan, true)}
@@ -809,8 +807,8 @@ function Grid({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps)
         ))}
       </ul>
       </LayoutGroup>
-      {list.length > gridFirst && !all ? (
-        <Button variant="outline" size="lg" className="min-h-12 self-center" onClick={() => setAll(true)}>
+      {list.length > gridFirstPhone && !all ? (
+        <Button variant="outline" size="lg" className={cn("min-h-12 self-center", list.length <= gridFirst && "sm:hidden")} onClick={() => setAll(true)}>
           Show all {list.length} plans
         </Button>
       ) : null}
@@ -827,7 +825,7 @@ function Warnings({ firm }: { firm: string }) {
       <ul className="flex list-disc flex-col gap-1 pl-4 marker:text-chart-4">{[first, second].filter(Boolean).map(item)}</ul>
       {rest.length ? (
         <details>
-          <summary className={cn("inline-flex min-h-8 w-fit cursor-pointer items-center text-xs text-muted-foreground", ring)}>{rest.length} more</summary>
+          <summary className={cn("inline-flex min-h-11 w-fit cursor-pointer items-center text-xs text-muted-foreground", ring)}>{rest.length} more</summary>
           <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 marker:text-chart-4">{rest.map(item)}</ul>
         </details>
       ) : null}
