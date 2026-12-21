@@ -1,7 +1,7 @@
 "use client"
 
 import { DownloadIcon } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { Modal } from "@/components/modal"
 import { cn } from "@/lib/utils"
@@ -20,11 +20,20 @@ export function CardDownload({ id }: { id: string }) {
   const [ready, setReady] = useState(false)
   const src = `/cashback/card/${id}?theme=${theme}`
 
+  // Warm the browser cache so switching styles is instant.
+  useEffect(() => {
+    if (!open) return
+    for (const t of themes) new Image().src = `/cashback/card/${id}?theme=${t.id}`
+  }, [open, id])
+
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
+        onPointerEnter={() => {
+          new Image().src = `/cashback/card/${id}?theme=glass`
+        }}
         className="flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 font-medium text-primary transition-colors hover:bg-primary/20"
       >
         <DownloadIcon className="size-3.5" aria-hidden /> Download card
@@ -45,7 +54,7 @@ export function CardDownload({ id }: { id: string }) {
           </a>
         }
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 p-4 sm:p-6">
           <div role="radiogroup" aria-label="Card style" className="flex gap-2">
             {themes.map((t) => (
               <button
