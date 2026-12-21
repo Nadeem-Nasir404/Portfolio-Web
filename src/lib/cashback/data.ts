@@ -3,6 +3,7 @@ import "server-only"
 import { firms } from "@/content/site"
 
 import { currentBuyerId } from "./auth"
+import { defaultFirmRates } from "./config"
 import { db } from "./db"
 import type { ReceiptRead } from "./receipt-reader"
 import {
@@ -163,11 +164,15 @@ export async function getSettings(): Promise<RateSettings> {
   const rows = await sql<{ firm_id: string; first_bp: number; repeat_bp: number }[]>`
     select firm_id, first_bp, repeat_bp from cb_firm_rates
   `
+  // A firm added after the database was seeded has no row until the Rates page is saved.
+  // Its starting rate from config.ts applies until then, the same as on the public pages.
+  const saved = Object.fromEntries(rows.map((r) => [r.firm_id, { firstBp: r.first_bp, repeatBp: r.repeat_bp }]))
+  const merged = { ...defaultFirmRates, ...saved }
   return {
     firms: Object.fromEntries(
-      rows.flatMap((r) => {
-        const name = firms.find((f) => f.id === r.firm_id)?.name
-        return name ? [[firmKey(name), { firstBp: r.first_bp, repeatBp: r.repeat_bp }]] : []
+      Object.entries(merged).flatMap(([id, rate]) => {
+        const name = firms.find((f) => f.id === id)?.name
+        return name ? [[firmKey(name), rate]] : []
       }),
     ),
   }

@@ -7,7 +7,7 @@
  * - Community: 1000+ members on Discord
  * - X followers: ~1.6K, blue verified, @NadTrades_
  * - Code: NADXBT on most firms.
- * - Partner firms: 11. Public buyer perks only.
+ * - Partner firms: 12. Public buyer perks only.
  * - Affiliate work: late September 2026
  * - Vanta and GOAT partnerships: December 2026
  *
@@ -66,7 +66,7 @@ export const stats = [
   { id: "years", value: site.yearsTrading, label: "Years trading" },
   { id: "community", value: site.communityLabel, label: "Traders in the Lab" },
   { id: "followers", value: site.followersLabel, label: "Followers on X" },
-  { id: "firms", value: "11", label: "Partner firms" },
+  { id: "firms", value: "12", label: "Partner firms" },
 ] as const
 
 export const approach = [
@@ -362,6 +362,23 @@ export const firms: Firm[] = [
     refCode: null,
     cta: "visit",
     note: "Code NADXBT is 10% off your first purchase, then 5% off.",
+  },
+  {
+    id: "legend",
+    name: "Legend",
+    priority: 12,
+    featured: false,
+    markets: [],
+    xHandle: null,
+    xUrl: null,
+    officialUrl: "https://app.legend.trade/",
+    referralUrl: "https://app.legend.trade/r/ZNUWZ1R4",
+    logo: "/logos/legend.png",
+    perk: "DM me for perks",
+    code: null,
+    refCode: null,
+    cta: "visit",
+    note: "No public code. Sign up through my link.",
   },
 ]
 
