@@ -38,17 +38,6 @@ export function SizeInput({
   }
   return (
     <div className="flex flex-col gap-2">
-      <Input
-        id={id}
-        name="accountSize"
-        required
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="50000"
-        className="h-11"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-      />
       <div role="group" className="flex flex-wrap gap-2" aria-label="Quick account sizes">
         {SIZES.map((s) => {
           const active = value.replace(/[$,\s]/g, "") === s.value
@@ -70,6 +59,20 @@ export function SizeInput({
           )
         })}
       </div>
+      <label htmlFor={id} className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="shrink-0">Other size, $</span>
+        <Input
+          id={id}
+          name="accountSize"
+          required
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="50000"
+          className="h-10 max-w-40"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        </label>
     </div>
   )
 }

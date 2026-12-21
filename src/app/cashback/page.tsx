@@ -7,10 +7,11 @@ import { firms } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
 import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
 import { formatRate } from "@/lib/cashback/format"
-import { firmKey, type RateSettings } from "@/lib/cashback/rates"
+import { cashbackFor, firmKey, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
 import { cn } from "@/lib/utils"
 
+import { BalanceCard } from "./_components/balance-card"
 import { CashbackCelebrate } from "./_components/celebrate"
 import { StatusTracker } from "./_components/tracker"
 import { accountTimeline } from "@/lib/cashback/timeline"
@@ -50,9 +51,14 @@ async function BuyerView() {
   const { entries, summary, paidCents, settings } = await buyerLedger(buyer.id)
   const owed = summary.cashbackDueCents - paidCents
   const inReview = entries.filter((e) => e.status === "pending")
-  const inReviewCents = inReview.reduce((sum, e) => sum + e.cashbackCents, 0)
+  const inReviewCents = inReview.reduce((sum, e) => sum + cashbackFor(e.amountPaidCents, e.rateBp), 0)
   return (
     <div className="flex flex-col gap-6">
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <span className="absolute -top-40 left-[8%] size-[34rem] rounded-full bg-primary/15 blur-3xl" />
+        <span className="absolute top-[40%] -right-32 size-[30rem] rounded-full bg-sky-400/15 blur-3xl" />
+        <span className="absolute -bottom-40 left-[30%] size-[28rem] rounded-full bg-emerald-400/10 blur-3xl" />
+      </div>
       <FadeIn>
         <header className="flex flex-col gap-3 pt-10 md:pt-14">
           <div className="flex items-center justify-between gap-3">
@@ -76,38 +82,24 @@ async function BuyerView() {
       <div className="grid gap-6 lg:grid-cols-[23rem_minmax(0,1fr)] lg:items-start">
       <div className="flex flex-col gap-6 lg:sticky lg:top-24">
       <FadeIn delay={0.06}>
-        <section
-          aria-label="Your totals"
-          className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/25 via-primary/10 to-sky-400/10 p-px shadow-[0_30px_80px_-40px] shadow-primary/70 backdrop-blur-xl"
-        >
-          <div className="relative flex flex-col gap-6 overflow-hidden rounded-[calc(1.5rem-1px)] bg-card/70 p-5 backdrop-blur-xl sm:p-6 dark:bg-card/60">
-            <span aria-hidden className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-primary/30 blur-3xl" />
-            <div className="relative flex flex-wrap items-start justify-between gap-4">
-              <div className="flex flex-col gap-1">
-                <p className="text-sm text-muted-foreground">Approved so far</p>
-                <CountUp
-                  cents={summary.cashbackDueCents}
-                  className="font-serif text-5xl tracking-tight text-primary md:text-6xl dark:drop-shadow-[0_0_24px_var(--primary)]"
-                />
-              </div>
-            </div>
-            <dl className="relative grid grid-cols-3 gap-2 sm:gap-3">
-              <MiniStat icon={<ClockIcon />} label="Pending, est." cents={inReviewCents} />
-              <MiniStat icon={<ReceiptTextIcon />} label="Still owed" cents={owed} />
-              <MiniStat icon={<WalletIcon />} label="Paid" cents={paidCents} />
-            </dl>
-            {inReview.length > 0 ? (
-              <p className="-mt-3 text-xs text-muted-foreground">
-                {inReview.length} {inReview.length === 1 ? "purchase" : "purchases"} waiting for Nad. Pending shows what you
-                would earn if approved.
-              </p>
-            ) : null}
-            {!buyer.payoutAddress ? (
-              <a href="#payout-heading" className="w-fit text-sm font-medium text-primary underline underline-offset-4">
-                Add your payout wallet
-              </a>
-            ) : null}
-          </div>
+        <section aria-label="Your totals" className="flex flex-col gap-3">
+          <BalanceCard cents={summary.cashbackDueCents} handle={buyer.username} name={buyer.name} xHandle={buyer.xHandle} />
+          <dl className="grid grid-cols-3 gap-2">
+            <MiniStat icon={<ClockIcon />} label="Pending" cents={inReviewCents} />
+            <MiniStat icon={<ReceiptTextIcon />} label="Still owed" cents={owed} />
+            <MiniStat icon={<WalletIcon />} label="Paid" cents={paidCents} />
+          </dl>
+          {inReview.length > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {inReview.length} {inReview.length === 1 ? "purchase" : "purchases"} waiting for Nad. Pending shows what you
+              would earn if approved.
+            </p>
+          ) : null}
+          {!buyer.payoutAddress ? (
+            <a href="#payout-heading" className="w-fit text-sm font-medium text-primary underline underline-offset-4">
+              Add your payout wallet
+            </a>
+          ) : null}
         </section>
       </FadeIn>
 
