@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local receipt storage for the private pages
 /.data/
+
+# local email previews
+/email-previews/

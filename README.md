@@ -37,6 +37,13 @@ The cashback area needs these environment variables:
 | `CASHBACK_ADMIN_PASSWORD` | Password for `/cashback/admin`. |
 | `BLOB_READ_WRITE_TOKEN` | Private receipt storage. Keep it marked Sensitive in Vercel. Without it, local runs save to disk. |
 | `DISCORD_WEBHOOK_URL` | Optional. Pings a private channel when a buyer submits a purchase. |
+| `RESEND_API_KEY` | Optional. Turns on email through [Resend](https://resend.com): password reset links and the buyer emails below. Without it, no email is sent. |
+| `RESEND_FROM` | Sender, e.g. `NadXBT <cashback@yourdomain.com>`. The domain must be verified in Resend. Without it, Resend's test sender is used, which only delivers to the Resend account's own address. |
+| `RESEND_REPLY_TO` | Optional. Where replies to buyer emails go. |
+
+Buyers get an email when their account is approved, when a purchase they submit goes into review (24 to 48 hours), and when that purchase is approved. Emails send after the page responds, so a mail problem never blocks an approval or a submission; failures show in the server logs as `Email failed (...)`.
+
+To see the emails with sample data, run `node scripts/email-preview.mts` and open the files in `email-previews/`.
 
 Receipt reading goes through Vercel AI Gateway, which needs a card on the Vercel account. Without it, buyers type the details.
 
