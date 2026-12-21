@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
     return [
       { source: "/tier-list", destination: "/deals", permanent: true },
       { source: "/lab", destination: "/deals", permanent: true },
+      // The old address keeps working, but every page now lives on nadxbt.com.
+      // Preview deployments use other hosts, so they are not affected.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "nadxbt.vercel.app" }],
+        destination: "https://nadxbt.com/:path*",
+        permanent: true,
+      },
     ]
   },
   async headers() {
