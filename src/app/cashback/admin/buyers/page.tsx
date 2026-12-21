@@ -12,6 +12,6 @@ export default function BuyersPage() {
 }
 
 async function Buyers() {
-  const { buyers } = await loadAdmin()
-  return <BuyersPanel buyers={buyers} />
+  const { buyers, rates } = await loadAdmin()
+  return <BuyersPanel buyers={buyers} firms={rates.map((r) => ({ id: r.id, name: r.name, first: r.first, repeat: r.repeat }))} />
 }

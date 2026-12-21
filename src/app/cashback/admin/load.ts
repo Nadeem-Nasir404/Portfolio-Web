@@ -9,13 +9,15 @@ import { firmKey } from "@/lib/cashback/rates"
 
 export async function loadAdmin() {
   if (!(await isAdmin())) redirect("/cashback/admin")
-  const { entries, buyers, totals, settings } = await adminLedger()
+  const { entries, buyers, totals, settings, buyerRates } = await adminLedger()
   return {
     entries,
     buyers: buyers.map((b) => {
       const t = totals.get(b.id)
+      const own = buyerRates.get(b.id) ?? {}
       return {
         ...b,
+        rateExceptions: firms.flatMap((f) => (f.id in own ? [{ firmId: f.id, firmName: f.name, rateBp: own[f.id] }] : [])),
         approvedCents: t?.approvedTotalCents ?? 0,
         dueCents: t?.cashbackDueCents ?? 0,
         paidCents: t?.paidCents ?? 0,

@@ -17,6 +17,7 @@ import {
   missingDetails,
   orderExistsExcept,
   setBuyerNote,
+  setBuyerRate,
   setBuyerStatus,
   setEntryNote,
   setEntryPaid,
@@ -26,7 +27,7 @@ import {
   updateFirmRates,
 } from "./data"
 import { notifyAccountApproved, notifyEntriesApproved, notifyEntryApproved } from "./notify"
-import { entryFields, firmRate, firstErrors, uuid } from "./schemas"
+import { customRate, entryFields, firmRate, firstErrors, uuid } from "./schemas"
 import { deleteFile } from "./storage"
 
 export type FormState =
@@ -181,6 +182,31 @@ export async function updateBuyerAction(formData: FormData) {
     if (before?.status === "pending") after(() => notifyAccountApproved(parsed.id))
   }
   refresh()
+}
+
+/**
+ * Sets a buyer's own rate at one firm, or removes it with an empty value or the "remove" button.
+ * Unpaid entries are recalculated. Paid entries keep the rate they were paid at.
+ */
+export async function setBuyerRateAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin()
+  const id = uuid.safeParse(formData.get("id"))
+  if (!id.success) return { status: "error", message: "Unknown buyer." }
+  const firm = firms.find((f) => f.id === formData.get("firm"))
+  if (!firm) return { status: "error", message: "Pick a firm." }
+  const parsed = customRate.safeParse(formData.get("intent") === "remove" ? "" : (formData.get("rate") ?? ""))
+  if (!parsed.success) return { status: "error", message: parsed.error.issues[0].message }
+  await lockPaidEntries()
+  await setBuyerRate(id.data, firm.id, parsed.data)
+  refresh()
+  return {
+    status: "success",
+    message:
+      parsed.data === null
+        ? `${firm.name} is back on the normal rate.`
+        : `Saved for ${firm.name}. Unpaid entries are recalculated.`,
+    at: Date.now(),
+  }
 }
 
 /** Makes a one-time password reset link for a buyer. Only its hash is stored. */
