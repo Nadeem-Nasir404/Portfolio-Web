@@ -63,7 +63,7 @@ type Palette = {
   /** Rising chart line drawn behind the amount. */
   line: string
   /** Glass draws everything on a frosted panel over a colourful backdrop. */
-  panel: { bg: string; border: string; shadow: string } | null
+  panel: { bg: string; border: string } | null
 }
 
 const palettes: Record<CardTheme, Palette> = {
@@ -137,7 +137,6 @@ const palettes: Record<CardTheme, Palette> = {
     panel: {
       bg: "linear-gradient(150deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 100%)",
       border: "rgba(255,255,255,0.26)",
-      shadow: "0 40px 90px rgba(0,0,0,0.35)",
     },
   },
 }
@@ -495,8 +494,9 @@ export function CashbackCard(p: CardProps) {
             borderRadius: story ? 56 : 36,
             background: t.panel.bg,
             border: `1.5px solid ${t.panel.border}`,
-            boxShadow: t.panel.shadow,
-            overflow: "hidden",
+            // No drop shadow and no clipping here: on a panel this big, the blurred shadow and the rounded
+            // clip made the Glass card take 3 to 6 times longer to draw than Dark or Light, and the shadow
+            // barely showed on the dark backdrop.
           }}
         >
           {content}
