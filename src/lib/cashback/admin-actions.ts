@@ -1,6 +1,6 @@
 "use server"
 
-import { refresh } from "next/cache"
+import { refresh, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { after } from "next/server"
 import { z } from "zod"
@@ -10,6 +10,7 @@ import { firms } from "@/content/site"
 import { adminLogin, adminLogout, endAllBuyerSessions, randomToken, requireAdmin, sha256 } from "./auth"
 import type { AuthState } from "./buyer-actions"
 import { buyerRules } from "./config"
+import { FIRM_RATES_TAG } from "./public-rates"
 import {
   deleteEntry,
   getBuyer,
@@ -309,6 +310,8 @@ export async function updateSettingsAction(_prev: FormState, formData: FormData)
   if (Object.keys(fields).length) return { status: "error", message: "Check the highlighted firms.", fields }
   await lockPaidEntries()
   await updateFirmRates(rates)
+  // Firm pages and True cost read the same rates through a cache; show the new ones at once.
+  updateTag(FIRM_RATES_TAG)
   refresh()
   return {
     status: "success",

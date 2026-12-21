@@ -5,6 +5,7 @@ import { useMemo, useState, useSyncExternalStore } from "react"
 import { plans, planPrice } from "@/content/firm-plans"
 import { sizes, type Size } from "@/content/firm-rules"
 import { firms, liveOffer, type Firm } from "@/content/site"
+import type { FirmRate } from "@/lib/cashback/rates"
 import { trueCost } from "@/lib/firm-facts"
 import { cn } from "@/lib/utils"
 
@@ -12,7 +13,8 @@ const noSubscribe = () => () => {}
 const usd = (value: number) =>
   `$${value.toLocaleString("en-US", { minimumFractionDigits: value % 1 ? 2 : 0 })}`
 
-export function TrueCost({ firmId }: { firmId?: string }) {
+/** `rates` are the saved cashback rates by firm id, passed in from the server so they match /cashback. */
+export function TrueCost({ firmId, rates }: { firmId?: string; rates: Record<string, FirmRate> }) {
   const [id, setId] = useState(firmId ?? firms[0]?.id ?? "")
   const [size, setSize] = useState<Size>("10k")
   const firm = firms.find((item) => item.id === id) ?? null
@@ -21,7 +23,7 @@ export function TrueCost({ firmId }: { firmId?: string }) {
   const [planId, setPlanId] = useState(choices[0]?.id ?? "")
   const plan = choices.find((item) => item.id === planId) ?? choices[0] ?? null
   const price = plan ? planPrice(plan, size, true, offer) : null
-  const cost = price && firm ? trueCost(price.pay, firm.id) : null
+  const cost = price && firm ? trueCost(price.pay, rates[firm.id]) : null
 
   return (
     <form className="flex flex-col gap-3" onSubmit={(event) => event.preventDefault()}>
