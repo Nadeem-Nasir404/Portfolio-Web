@@ -50,9 +50,9 @@ export function SiteHeader() {
       <header data-site-chrome className="fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5">
         <div
           className={cn(
-            "mx-auto flex max-w-6xl items-center gap-1.5 rounded-full border px-2 shadow-lg backdrop-blur-xl transition-[height,background-color,box-shadow] duration-300 sm:gap-2 sm:px-3",
+            "mx-auto flex max-w-6xl items-center gap-1.5 rounded-2xl border px-2 backdrop-blur-xl transition-[height,background-color,box-shadow] duration-300 sm:gap-2 sm:px-3",
             scrolled
-              ? "h-12 bg-elevated shadow-md"
+              ? "h-14 bg-elevated shadow-md"
               : "h-14 bg-background/80 dark:bg-elevated",
           )}
         >
@@ -74,7 +74,7 @@ export function SiteHeader() {
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="mx-auto hidden items-center gap-0.5 lg:flex">
+          <nav aria-label="Primary" className="mx-auto hidden items-center gap-0.5 rounded-full bg-muted p-1 lg:flex">
             {nav.filter((item) => item.href !== "/").map((item) => {
               const current = isCurrent(pathname, item.href)
               return (
@@ -90,11 +90,11 @@ export function SiteHeader() {
                   {current ? (
                     <motion.span
                       layoutId={reduce ? undefined : "nav-active"}
-                      className="absolute inset-0 rounded-full bg-primary/15"
+                      className="absolute inset-0 rounded-full bg-card shadow-sm ring-1 ring-border"
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
                     />
                   ) : (
-                    <span className="absolute inset-0 rounded-full bg-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                    <span className="absolute inset-0 rounded-full bg-card/60 opacity-0 transition-opacity group-hover:opacity-100" />
                   )}
                   <span className="relative">{item.label}</span>
                 </Link>
@@ -103,7 +103,7 @@ export function SiteHeader() {
             <Link
               href={cashbackLink.href}
               aria-current={isCurrent(pathname, cashbackLink.href) ? "page" : undefined}
-              className="ml-1 rounded-full bg-primary/12 px-3 py-1.5 text-sm font-medium text-primary ring-1 ring-primary/35 outline-none transition-[background-color,transform] hover:bg-primary/20 focus-visible:ring-3 focus-visible:ring-ring/50"
+              className={cn("rounded-full px-3 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50", isCurrent(pathname, cashbackLink.href) ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-primary hover:bg-card/60")}
             >
               {cashbackLink.label}
             </Link>

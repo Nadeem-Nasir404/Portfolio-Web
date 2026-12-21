@@ -536,14 +536,14 @@ html[data-admin] [data-site-chrome] {
   display: none !important;
 }
 
-/* Cashback pages: graphite neutrals, one cyan spark, plain sans. Scoped by the .cb wrapper in cashback/layout.tsx. */
-:root:has(.cb) {
+/* Site-wide theme: graphite neutrals, one cyan spark, plain sans. */
+:root {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --radius: 0.75rem;
 }
-:root:not(.dark):has(.cb) {
+:root:not(.dark) {
   --background: oklch(0.975 0.003 260);
   --foreground: oklch(0.18 0.01 260);
   --card: oklch(1 0 0);
@@ -555,6 +555,13 @@ html[data-admin] [data-site-chrome] {
   --primary-foreground: oklch(0.98 0.003 260);
   --elevated: oklch(1 0 0 / 0.9);
   --glow: oklch(0.6 0.1 210);
+  --gradient-start: oklch(0.45 0.1 215);
+  --gradient-end: oklch(0.3 0.04 240);
+  --gradient-bold-from: oklch(0.45 0.1 215);
+  --gradient-bold-to: oklch(0.3 0.04 240);
+  --chart-1: oklch(0.55 0.11 210);
+  --chart-2: oklch(0.4 0.03 260);
+  --chart-3: oklch(0.5 0.1 160);
   --secondary: oklch(0.955 0.004 260);
   --secondary-foreground: oklch(0.21 0.012 260);
   --muted: oklch(0.955 0.004 260);
@@ -570,7 +577,7 @@ html[data-admin] [data-site-chrome] {
   --surface-edge-bottom: oklch(0.2 0.01 260 / 8%);
   --surface-inset: oklch(0.962 0.004 260);
 }
-.dark:has(.cb) {
+.dark {
   --background: oklch(0.135 0.005 260);
   --foreground: oklch(0.96 0.004 260);
   --card: oklch(0.18 0.006 260);
@@ -582,6 +589,13 @@ html[data-admin] [data-site-chrome] {
   --primary-foreground: oklch(0.15 0.02 230);
   --elevated: oklch(0.2 0.006 260 / 0.9);
   --glow: oklch(0.83 0.12 205);
+  --gradient-start: oklch(0.83 0.12 205);
+  --gradient-end: oklch(0.7 0.1 225);
+  --gradient-bold-from: oklch(0.83 0.12 205);
+  --gradient-bold-to: oklch(0.7 0.1 225);
+  --chart-1: oklch(0.83 0.12 205);
+  --chart-2: oklch(0.7 0.02 260);
+  --chart-3: oklch(0.8 0.13 160);
   --secondary: oklch(0.23 0.006 260);
   --secondary-foreground: oklch(0.96 0.004 260);
   --muted: oklch(0.21 0.006 260);
@@ -598,7 +612,7 @@ html[data-admin] [data-site-chrome] {
   --surface-highlight: oklch(1 0 0 / 4%);
   --surface-inset: oklch(0.14 0.005 260);
 }
-:root:has(.cb) :is(h1, h2, h3) {
+:root :is(h1, h2, h3) {
   text-transform: none;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -606,7 +620,19 @@ html[data-admin] [data-site-chrome] {
 .cb {
   font-variant-numeric: tabular-nums;
 }
-:root:has(.cb),
-:root:has(.cb) :is(body, h1, h2, h3, h4, .font-sans, .font-serif, .font-heading) {
+:root,
+:root :is(body, h1, h2, h3, h4, .font-sans, .font-serif, .font-heading) {
   font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+/* No dot patterns or particles behind any page. */
+:root body::before,
+:root #bg-particles,
+:root [aria-hidden].lab-grid {
+  display: none !important;
+}
+:root .fixed:has(> #bg-particles) {
+  display: none !important;
+}
+:root :is(h1, h2, h3) {
+  text-transform: none;
 }

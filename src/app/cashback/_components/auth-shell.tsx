@@ -39,22 +39,22 @@ export function AuthShell({
       <div
         className={
           showPerks
-            ? "grid items-start gap-8 pt-10 md:pt-16 lg:grid-cols-[1fr_minmax(0,26rem)] lg:gap-14"
+            ? "grid items-center gap-10 pt-10 md:pt-16 lg:min-h-[calc(100dvh-15rem)] lg:grid-cols-[1fr_minmax(0,28rem)] lg:gap-20 lg:pt-8"
             : "flex flex-col gap-6 pt-10 md:pt-16"
         }
       >
-        <FadeIn className="flex flex-col gap-6">
-          <header className="flex flex-col gap-3">
-            <p className="font-mono text-xs font-medium text-primary">{eyebrow}</p>
-            <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">{title}</h1>
+        <FadeIn className="flex flex-col gap-8">
+          <header className="flex flex-col gap-4">
+            <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">{eyebrow}</p>
+            <h1 className="text-4xl font-semibold tracking-tight text-balance md:text-5xl">{title}</h1>
             {intro ? <p className="max-w-md text-muted-foreground text-pretty">{intro}</p> : null}
           </header>
           {showPerks ? (
-            <ul className="hidden flex-col gap-3 lg:flex">
+            <ul className="hidden flex-col gap-5 lg:flex">
               {perks.map(({ icon: Icon, title: t, text }, i) => (
                 <li key={t}>
-                  <FadeIn delay={0.1 + i * 0.08} className="surface flex items-start gap-3 rounded-2xl p-4">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-primary/25">
+                  <FadeIn delay={0.1 + i * 0.08} className="flex items-start gap-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
                       <Icon className="size-5" aria-hidden />
                     </span>
                     <span className="flex flex-col gap-0.5">
@@ -69,10 +69,10 @@ export function AuthShell({
         </FadeIn>
 
         <FadeIn delay={0.08} className="flex flex-col gap-4">
-          <div className="relative rounded-3xl bg-gradient-to-b from-primary/40 via-primary/10 to-transparent p-px shadow-[0_30px_80px_-40px] shadow-primary/50">
-            <div className="rounded-[calc(1.5rem-1px)] bg-card p-5 backdrop-blur-xl sm:p-6 dark:bg-card/95">{children}</div>
+          <div className="surface rounded-2xl p-6 shadow-[0_30px_70px_-40px] shadow-black/40 sm:p-8">
+            {children}
+            {footer ? <div className="mt-6 border-t pt-5 text-center text-sm text-muted-foreground">{footer}</div> : null}
           </div>
-          {footer ? <div className="text-center text-sm text-muted-foreground">{footer}</div> : null}
           {showPerks ? (
             <ul className="mt-2 flex flex-col gap-2 lg:hidden">
               {perks.map(({ icon: Icon, title: t }) => (

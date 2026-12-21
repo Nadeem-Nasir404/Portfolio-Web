@@ -27,7 +27,6 @@ import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { FirmMark } from "../_components/firm-mark"
 import { CountUp } from "../_components/motion"
-import { ActivityFeed } from "./activity-feed"
 import type { AdminBuyer } from "./buyers-panel"
 import type { AdminEntry } from "./entries-panel"
 
@@ -216,6 +215,14 @@ export function Overview({
   const volume = approved.reduce((s, e) => s + e.amountPaidCents, 0)
   return (
     <div className="flex flex-col gap-5">
+      <section aria-label="Money" className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Money</h2>
+        <div className="grid gap-3 md:grid-cols-3">
+          <Money hero label="Cashback owed" cents={owed} note="Still to pay" />
+          <Money label="Cashback paid" cents={paid} note="Already sent" />
+          <Money label="Purchase volume" cents={volume} note="Approved purchases" />
+        </div>
+      </section>
       <section aria-label="Needs you" className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-muted-foreground">Needs you</h2>
         <div className="grid grid-cols-2 gap-3">
@@ -227,15 +234,7 @@ export function Overview({
           </Kpi>
         </div>
       </section>
-      <section aria-label="Money" className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">Money</h2>
-        <div className="grid gap-3 md:grid-cols-3">
-          <Money hero label="Cashback owed" cents={owed} note="Still to pay" />
-          <Money label="Cashback paid" cents={paid} note="Already sent" />
-          <Money label="Purchase volume" cents={volume} note="Approved purchases" />
-        </div>
-      </section>
-      <ActivityFeed />
+      <ToPay buyers={buyers} />
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <Card>
@@ -350,6 +349,52 @@ export function Overview({
         </Card>
       </div>
     </div>
+  )
+}
+
+/** Buyers who are owed cashback, biggest first, with whether a wallet is on file so you know who you can pay now. */
+function ToPay({ buyers }: { buyers: AdminBuyer[] }) {
+  const owed = buyers
+    .map((b) => ({ b, cents: b.dueCents - b.paidCents }))
+    .filter((r) => r.cents > 0)
+    .sort((a, c) => c.cents - a.cents)
+    .slice(0, 6)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Cashback to pay</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {owed.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody is owed anything right now.</p>
+        ) : (
+          <ul className="divide-y">
+            {owed.map(({ b, cents }) => (
+              <li key={b.id}>
+                <Link
+                  href="/cashback/admin/buyers"
+                  className="flex min-h-12 items-center gap-3 rounded-lg py-2.5 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-xs font-medium">
+                    {b.name.slice(0, 2).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{b.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {b.payoutAddress ? `${b.payoutNetwork ?? "Wallet"} wallet on file` : "No wallet yet"}
+                    </span>
+                  </span>
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", b.payoutAddress ? "bg-success/15 text-success" : "bg-warning/15 text-warning")}>
+                    {b.payoutAddress ? "Ready" : "Needs wallet"}
+                  </span>
+                  <span className="w-20 text-right font-mono text-sm tabular-nums">{formatUsd(cents)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
