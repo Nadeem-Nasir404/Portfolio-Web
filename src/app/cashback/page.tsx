@@ -55,9 +55,7 @@ async function BuyerView() {
   return (
     <div className="flex flex-col gap-6">
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <span className="absolute -top-40 left-[8%] size-[34rem] rounded-full bg-primary/15 blur-3xl" />
-        <span className="absolute top-[40%] -right-32 size-[30rem] rounded-full bg-sky-400/15 blur-3xl" />
-        <span className="absolute -bottom-40 left-[30%] size-[28rem] rounded-full bg-emerald-400/10 blur-3xl" />
+        <span className="absolute -top-48 left-[10%] hidden size-[34rem] rounded-full bg-primary/10 blur-3xl dark:block" />
       </div>
       <FadeIn>
         <header className="flex flex-col gap-3 pt-10 md:pt-14">

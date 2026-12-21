@@ -22,19 +22,18 @@ export function BalanceCard({
 }) {
   return (
     <div
-      className="relative isolate flex aspect-[1.62/1] min-h-52 flex-col justify-between overflow-hidden rounded-[28px] p-5 text-white shadow-[0_34px_70px_-30px] shadow-sky-900/60 ring-1 ring-white/25 sm:p-6"
+      className="relative isolate flex aspect-[1.62/1] min-h-52 flex-col justify-between overflow-hidden rounded-[28px] p-5 text-white shadow-[0_30px_60px_-30px] shadow-black/50 ring-1 ring-white/10 sm:p-6"
       style={{
         background:
-          "linear-gradient(135deg, oklch(0.62 0.13 195) 0%, oklch(0.42 0.13 245) 52%, oklch(0.3 0.11 285) 100%)",
+          "linear-gradient(145deg, oklch(0.3 0.012 260) 0%, oklch(0.2 0.01 260) 55%, oklch(0.15 0.008 260) 100%)",
       }}
     >
-      <span aria-hidden className="absolute -top-20 -right-12 -z-10 size-56 rounded-full bg-emerald-300/40 blur-3xl" />
-      <span aria-hidden className="absolute -bottom-24 -left-10 -z-10 size-60 rounded-full bg-sky-300/30 blur-3xl" />
+      <span aria-hidden className="absolute -top-24 -right-16 -z-10 size-56 rounded-full bg-cyan-300/15 blur-3xl" />
       <span
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(115deg,transparent_34%,rgba(255,255,255,0.20)_47%,transparent_60%)]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(115deg,transparent_34%,rgba(255,255,255,0.07)_47%,transparent_60%)]"
       />
-      <span aria-hidden className="absolute inset-x-0 top-0 -z-10 h-px bg-white/50" />
+      <span aria-hidden className="absolute inset-x-0 top-0 -z-10 h-px bg-white/20" />
 
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2.5">
@@ -51,7 +50,7 @@ export function BalanceCard({
 
       <div className="flex flex-col gap-1">
         <p className="text-sm text-white/75">Approved so far</p>
-        <CountUp cents={cents} className="font-serif text-6xl leading-none tracking-tight sm:text-7xl" />
+        <CountUp cents={cents} className="text-6xl font-semibold leading-none tracking-tight text-cyan-300 sm:text-7xl" />
       </div>
 
       <div className="flex items-center gap-2.5">
