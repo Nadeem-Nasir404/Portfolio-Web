@@ -135,7 +135,7 @@ export async function updateEntryDetailsAction(_prev: FormState, formData: FormD
     return { status: "error", message: "This entry is paid. Undo paid before editing it." }
   }
   await lockPaidEntries()
-  if (await orderExistsExcept(d.firm, d.orderId, id.data)) {
+  if (d.orderId && (await orderExistsExcept(d.firm, d.orderId, id.data))) {
     return {
       status: "error",
       message: "Another entry already has that order ID.",

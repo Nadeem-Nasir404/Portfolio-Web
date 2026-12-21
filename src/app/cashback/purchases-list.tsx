@@ -148,7 +148,7 @@ function PurchaseCard({ e }: { e: Purchase }) {
         <span className="text-muted-foreground">
           {e.amountPaidCents > 0 ? (
             <>
-              Paid <span className="font-medium text-foreground">{formatUsd(e.amountPaidCents)}</span>
+              Spent <span className="font-medium text-foreground">{formatUsd(e.amountPaidCents)}</span>
             </>
           ) : (
             "Amount being checked"
@@ -176,13 +176,18 @@ function PurchaseCard({ e }: { e: Purchase }) {
           View receipt <ExternalLinkIcon className="size-3" aria-hidden />
         </a>
         {e.status === "approved" ? (
-          <a
-            href={`/cashback/card/${e.id}?download=1`}
-            download
-            className="flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 font-medium text-primary transition-colors hover:bg-primary/20"
-          >
-            <DownloadIcon className="size-3.5" aria-hidden /> Download card
-          </a>
+          <span className="flex items-center gap-1.5">
+            {(["dark", "light"] as const).map((theme) => (
+              <a
+                key={theme}
+                href={`/cashback/card/${e.id}?download=1&theme=${theme}`}
+                download
+                className="flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 font-medium text-primary capitalize transition-colors hover:bg-primary/20"
+              >
+                <DownloadIcon className="size-3.5" aria-hidden /> Card, {theme}
+              </a>
+            ))}
+          </span>
         ) : e.paidAt ? (
           <span className="text-primary">Cashback paid</span>
         ) : null}

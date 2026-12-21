@@ -45,7 +45,7 @@ export const entryFields = z.object({
   orderId: z
     .string()
     .trim()
-    .min(1, "Enter the order ID")
+    // Optional: the buyer form and the admin edit both allow an empty order ID.
     .max(100, "Order ID is too long")
     .regex(/^[\x20-\x7E]+$/, "Order ID has characters we can't read"),
 })
