@@ -7,7 +7,7 @@ import { firms } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
 import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
 import { formatRate } from "@/lib/cashback/format"
-import { firmKey, type RateSettings } from "@/lib/cashback/rates"
+import { cashbackFor, firmKey, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
 import { cn } from "@/lib/utils"
 
@@ -51,7 +51,7 @@ async function BuyerView() {
   const { entries, summary, paidCents, settings } = await buyerLedger(buyer.id)
   const owed = summary.cashbackDueCents - paidCents
   const inReview = entries.filter((e) => e.status === "pending")
-  const inReviewCents = inReview.reduce((sum, e) => sum + e.cashbackCents, 0)
+  const inReviewCents = inReview.reduce((sum, e) => sum + cashbackFor(e.amountPaidCents, e.rateBp), 0)
   return (
     <div className="flex flex-col gap-6">
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
@@ -85,7 +85,7 @@ async function BuyerView() {
         <section aria-label="Your totals" className="flex flex-col gap-3">
           <BalanceCard cents={summary.cashbackDueCents} handle={buyer.username} name={buyer.name} xHandle={buyer.xHandle} />
           <dl className="grid grid-cols-3 gap-2">
-            <MiniStat icon={<ClockIcon />} label="Pending, est." cents={inReviewCents} />
+            <MiniStat icon={<ClockIcon />} label="Pending" cents={inReviewCents} />
             <MiniStat icon={<ReceiptTextIcon />} label="Still owed" cents={owed} />
             <MiniStat icon={<WalletIcon />} label="Paid" cents={paidCents} />
           </dl>

@@ -28,7 +28,6 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { FirmMark } from "../_components/firm-mark"
 import { CountUp } from "../_components/motion"
 import { ActivityFeed } from "./activity-feed"
-import { AdminCharts } from "./charts"
 import type { AdminBuyer } from "./buyers-panel"
 import type { AdminEntry } from "./entries-panel"
 
@@ -216,22 +215,27 @@ export function Overview({
 
   const volume = approved.reduce((s, e) => s + e.amountPaidCents, 0)
   return (
-    <>
-      <div className="grid gap-3 md:grid-cols-3">
-        <Money label="Cashback owed" cents={owed} note="Still to pay" />
-        <Money label="Cashback paid" cents={paid} note="Already sent" />
-        <Money label="Purchase volume" cents={volume} note="Approved purchases" />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Kpi label="Accounts waiting" note="Need approval" tone="violet" icon={UserPlusIcon} href="/cashback/admin/buyers?status=pending">
-          {waiting}
-        </Kpi>
-        <Kpi label="Receipts waiting" note="Need a decision" tone="amber" icon={ReceiptTextIcon} href="/cashback/admin/entries?status=pending">
-          {pending.length}
-        </Kpi>
-      </div>
+    <div className="flex flex-col gap-5">
+      <section aria-label="Needs you" className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Needs you</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <Kpi label="Accounts waiting" note="Need approval" tone="violet" icon={UserPlusIcon} href="/cashback/admin/buyers?status=pending">
+            {waiting}
+          </Kpi>
+          <Kpi label="Receipts waiting" note="Need a decision" tone="amber" icon={ReceiptTextIcon} href="/cashback/admin/entries?status=pending">
+            {pending.length}
+          </Kpi>
+        </div>
+      </section>
+      <section aria-label="Money" className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Money</h2>
+        <div className="grid gap-3 md:grid-cols-3">
+          <Money hero label="Cashback owed" cents={owed} note="Still to pay" />
+          <Money label="Cashback paid" cents={paid} note="Already sent" />
+          <Money label="Purchase volume" cents={volume} note="Approved purchases" />
+        </div>
+      </section>
       <ActivityFeed />
-      <AdminCharts entries={entries} />
 
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <Card>
@@ -342,18 +346,23 @@ export function Overview({
           </CardContent>
         </Card>
       </div>
-    </>
+    </div>
   )
 }
 
-function Money({ label, cents, note }: { label: string; cents: number; note: string }) {
+function Money({ label, cents, note, hero }: { label: string; cents: number; note: string; hero?: boolean }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-gradient-bold-from to-gradient-bold-to p-5 text-primary-foreground shadow-lg transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      <p className="text-sm opacity-90">{label}</p>
-      <p className="font-serif text-4xl tracking-tight md:text-5xl">
+    <div
+      className={cn(
+        "surface relative flex flex-col gap-1 overflow-hidden rounded-2xl p-5",
+        hero && "bg-gradient-to-br from-primary/20 via-primary/5 to-transparent ring-1 ring-primary/40",
+      )}
+    >
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className={cn("font-serif text-4xl tracking-tight md:text-5xl", hero && "text-primary")}>
         <CountUp cents={cents} />
       </p>
-      <p className="text-xs opacity-80">{note}</p>
+      <p className="text-xs text-muted-foreground">{note}</p>
     </div>
   )
 }
