@@ -1,5 +1,6 @@
 import "server-only"
 
+import { attachDatabasePool } from "@vercel/functions"
 import postgres from "postgres"
 
 import { defaultFirmRates } from "./config"
@@ -19,9 +20,11 @@ function connectionString() {
 
 function client(): Sql {
   if (!globalForDb.cashbackSql) {
-    globalForDb.cashbackSql = postgres(connectionString(), {
+    const sql = postgres(connectionString(), {
       max: 3,
-      idle_timeout: 20,
+      // Short, so idle sockets close soon after a request instead of sitting open while
+      // the function is suspended (see attachDatabasePool below).
+      idle_timeout: 5,
       // Neon suspends when idle and can take well over 10s to wake.
       connect_timeout: 30,
       // Drop old sockets so a resumed function doesn't write into a dead one.
@@ -30,6 +33,12 @@ function client(): Sql {
       prepare: false,
       onnotice: () => {},
     })
+    // Vercel suspends idle function instances, and timers stop while they are suspended.
+    // Sockets left open across a suspension came back as CONNECT_TIMEOUT or CONNECTION_CLOSED
+    // on the next request, within a second of it starting. This keeps the instance awake
+    // until idle connections have closed, so the next request always opens fresh ones.
+    attachDatabasePool(sql)
+    globalForDb.cashbackSql = sql
   }
   return globalForDb.cashbackSql
 }
