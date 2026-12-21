@@ -6,8 +6,8 @@ import { FirmLogo } from "@/components/firm-logo"
 import { firms } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
 import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
-import { formatRate } from "@/lib/cashback/format"
-import { cashbackFor, firmKey, type RateSettings } from "@/lib/cashback/rates"
+import { formatRate, formatUsd } from "@/lib/cashback/format"
+import { firmKey, pendingCashbackCents, type RateSettings } from "@/lib/cashback/rates"
 import { storageMode } from "@/lib/cashback/storage"
 
 import { BalanceCard } from "./_components/balance-card"
@@ -52,7 +52,7 @@ async function BuyerView() {
   const { entries, summary, paidCents, settings } = await buyerLedger(buyer.id)
   const owed = summary.cashbackDueCents - paidCents
   const inReview = entries.filter((e) => e.status === "pending")
-  const inReviewCents = inReview.reduce((sum, e) => sum + cashbackFor(e.amountPaidCents, e.rateBp), 0)
+  const inReviewCents = pendingCashbackCents(entries, settings)
   const rated = entries.length
   const approvedCount = entries.filter((e) => e.status === "approved").length
   return (
@@ -353,7 +353,14 @@ function StatCard({
         {label}
       </dt>
       <dd className="flex flex-col items-start gap-2">
-        <CountUp cents={cents} className="text-xl font-semibold tracking-tight sm:text-3xl" />
+        <CountUp
+          cents={cents}
+          className={cn(
+            "font-semibold tracking-tight tabular-nums sm:text-3xl",
+            // Three cards share a phone's width, so long amounts like $1,234.56 step down a size to fit.
+            formatUsd(cents).length > 7 ? "text-base" : "text-xl",
+          )}
+        />
         {pill}
       </dd>
     </div>

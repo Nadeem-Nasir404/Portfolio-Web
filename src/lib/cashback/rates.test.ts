@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { rateEntries, summarize, type EntryStatus, type RateSettings } from "./rates.ts"
+import { pendingCashbackCents, rateEntries, summarize, type EntryStatus, type RateSettings } from "./rates.ts"
 
 const settings: RateSettings = {
   firms: { goatfundedperps: { firstBp: 1000, repeatBp: 1000 }, propr: { firstBp: 1000, repeatBp: 0 } },
@@ -60,5 +60,30 @@ describe("rateEntries", () => {
 
   it("handles no entries", () => {
     assert.deepEqual(summarize(rateEntries([], settings)), { approvedTotalCents: 0, cashbackDueCents: 0 })
+  })
+})
+
+describe("pendingCashbackCents", () => {
+  const tiered: RateSettings = { firms: { propr: { firstBp: 1500, repeatBp: 1000 } } }
+
+  it("gives only the first pending buy at a firm the first-purchase rate", () => {
+    const list = [entry("2026-09-01", 100, "Propr", "pending"), entry("2026-09-02", 100, "Propr", "pending")]
+    assert.equal(pendingCashbackCents(list, tiered), 15_00 + 10_00)
+  })
+
+  it("uses the repeat rate once an approved buy used up the first one", () => {
+    const list = [entry("2026-09-01", 100, "Propr"), entry("2026-09-02", 100, "Propr", "pending")]
+    assert.equal(pendingCashbackCents(list, tiered), 10_00)
+  })
+
+  it("ignores approved and rejected entries and rounds to whole cents", () => {
+    const odd = { ...entry("2026-09-03", 0, "Propr", "pending"), amountPaidCents: 33_33 }
+    const list = [entry("2026-09-01", 100, "Propr", "rejected"), odd]
+    assert.equal(pendingCashbackCents(list, tiered), 5_00)
+    assert.ok(Number.isInteger(pendingCashbackCents(list, tiered)))
+  })
+
+  it("is zero with nothing pending", () => {
+    assert.equal(pendingCashbackCents([entry("2026-09-01", 100, "Propr")], tiered), 0)
   })
 })
