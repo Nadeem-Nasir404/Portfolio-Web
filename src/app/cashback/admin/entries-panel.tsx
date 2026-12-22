@@ -165,13 +165,13 @@ export function EntriesPanel({ entries }: { entries: AdminEntry[] }) {
           onChange={(e) => setParams({ q: e.target.value || null })}
           placeholder="Search buyer, firm, order ID"
           aria-label="Search entries"
-          className="h-10 min-w-56 flex-1 rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-11 min-h-11 min-w-56 flex-1 rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <button
           type="button"
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen((v) => !v)}
-          className="flex h-10 items-center gap-2 rounded-xl border border-input bg-card px-3 text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex h-11 min-h-11 items-center gap-2 rounded-xl border border-input bg-card px-3 text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <SlidersHorizontalIcon className="size-4" aria-hidden /> Filters
           {activeFilters ? <span className="rounded-full bg-primary/15 px-1.5 text-xs font-medium text-primary">{activeFilters}</span> : null}

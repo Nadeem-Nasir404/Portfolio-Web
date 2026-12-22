@@ -36,21 +36,21 @@ export function CopyCode({
   return (
     <div
       className={cn(
-        "inline-flex min-h-12 max-w-full flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/8 py-1.5 pr-1.5 pl-3 text-primary",
+        "inline-flex min-h-12 max-w-full flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/60 py-1.5 pr-1.5 pl-3 text-foreground",
         className,
       )}
     >
       <span className="text-xs font-medium text-muted-foreground">
         Use code
       </span>
-      <span className="border-l border-dashed border-primary/40 pl-3 font-mono text-sm font-semibold tracking-[0.16em] select-all">
+      <span className="border-l border-dashed border-border pl-3 font-mono text-sm font-semibold tracking-[0.14em] select-all">
         {code}
       </span>
       <Button
         type="button"
         size="sm"
         variant="secondary"
-        className="min-h-9 min-w-[4.5rem]"
+        className="min-h-11 min-w-[4.75rem]"
         onClick={copy}
         aria-label={copied ? `Copied code ${code}` : `Copy code ${code}`}
       >

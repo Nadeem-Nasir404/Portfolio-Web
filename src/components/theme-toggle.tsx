@@ -20,7 +20,7 @@ export function ThemeToggle() {
       type="button"
       variant="outline"
       size="icon"
-      className="size-11 sm:size-9"
+      className="size-11"
       aria-label={
         mounted
           ? dark

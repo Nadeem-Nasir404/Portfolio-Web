@@ -58,7 +58,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
         <div className="flex items-center gap-4">
           <FirmLogo firm={firm} className="size-14 rounded-2xl ring-1 ring-foreground/10" />
           <div className="min-w-0">
-            <h1 className="font-serif text-4xl tracking-tight text-balance md:text-5xl">{firm.name}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight text-balance break-words md:text-4xl">{firm.name}</h1>
             <p className="text-xs text-muted-foreground">Checked on {checkedOn}</p>
           </div>
         </div>
@@ -80,7 +80,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
       </header>
 
       <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
-        <h2 className="font-serif text-2xl">Plans</h2>
+        <h2 className="text-xl font-semibold">Plans</h2>
         {own.length ? (
           <>
         <ul className="flex flex-col gap-3 md:hidden">
@@ -155,7 +155,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
 
       {rules ? (
         <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
-          <h2 className="font-serif text-2xl">Rules</h2>
+          <h2 className="text-xl font-semibold">Rules</h2>
           <p className="text-sm text-muted-foreground">From the rules sheet for {rules.plan}. Checked on {checkedOn}.</p>
           <dl className="grid gap-x-8 sm:grid-cols-2">
             {Object.entries(rules.cells).map(([key, cell]) => (
@@ -179,7 +179,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
       ) : null}
 
       <section className="surface flex flex-col gap-3 rounded-2xl p-4 sm:p-6">
-        <h2 className="font-serif text-2xl">Cashback</h2>
+        <h2 className="text-xl font-semibold">Cashback</h2>
         {rateLine ? (
           <p className="text-sm">{rateLine}</p>
         ) : (
@@ -191,19 +191,19 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
       </section>
 
       <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
-        <h2 className="font-serif text-2xl">True cost</h2>
+        <h2 className="text-xl font-semibold">True cost</h2>
         <TrueCost firmId={firm.id} rates={rates} />
       </section>
 
       {note ? (
         <section className="surface flex flex-col gap-3 rounded-2xl p-4 sm:p-6">
-          <h2 className="font-serif text-2xl">Note</h2>
+          <h2 className="text-xl font-semibold">Note</h2>
           <p className="max-w-2xl text-sm text-muted-foreground">{note}</p>
         </section>
       ) : null}
 
       <section className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
-        <h2 className="font-serif text-2xl">Compare with another firm</h2>
+        <h2 className="text-xl font-semibold">Compare with another firm</h2>
         <ul className="flex flex-wrap gap-2">
           {others.map((pair) => {
             const otherId = pair.a === firm.id ? pair.b : pair.a

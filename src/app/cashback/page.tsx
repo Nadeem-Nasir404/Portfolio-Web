@@ -5,6 +5,7 @@ import { Container } from "@/components/container"
 import { FirmLogo } from "@/components/firm-logo"
 import { firms } from "@/content/site"
 import { buyerLogoutAction } from "@/lib/cashback/buyer-actions"
+import { defaultFirmRates } from "@/lib/cashback/config"
 import { buyerLedger, currentBuyer, getSettings } from "@/lib/cashback/data"
 import { formatRate } from "@/lib/cashback/format"
 import { firmKey, nextRateBp, pendingCashbackCents, pendingEstimates, type RateSettings } from "@/lib/cashback/rates"
@@ -26,6 +27,25 @@ import { PayoutForm } from "./payout-form"
 import { EditProfile } from "./edit-profile"
 import type { Favorite } from "./manual-form"
 
+function startingRates(): RateSettings {
+  return {
+    firms: Object.fromEntries(
+      Object.entries(defaultFirmRates).flatMap(([id, rate]) => {
+        const name = firms.find((firm) => firm.id === id)?.name
+        return name ? [[firmKey(name), rate]] : []
+      }),
+    ),
+  }
+}
+
+async function publicCashbackSettings() {
+  try {
+    return await getSettings()
+  } catch {
+    return startingRates()
+  }
+}
+
 export default function BuyerPage() {
   return (
     <Container className="max-w-6xl pb-24">
@@ -37,11 +57,16 @@ export default function BuyerPage() {
 }
 
 async function BuyerView() {
-  const buyer = await currentBuyer()
+  let buyer = null
+  try {
+    buyer = await currentBuyer()
+  } catch {
+    buyer = null
+  }
   if (!buyer)
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <CashbackExplainer settings={await getSettings()} />
+        <CashbackExplainer settings={await publicCashbackSettings()} />
       </div>
     )
   if (buyer.status !== "active")
