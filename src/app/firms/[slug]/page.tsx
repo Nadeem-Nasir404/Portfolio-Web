@@ -197,8 +197,18 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
 
       {note ? (
         <section className="surface flex flex-col gap-3 rounded-2xl p-4 sm:p-6">
-          <h2 className="font-serif text-2xl">Note</h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">{note}</p>
+          <p className="font-mono text-xs font-medium text-primary">From Nad</p>
+          <h2 className="font-serif text-2xl">Nad&apos;s Notes</h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground text-pretty">{note}</p>
+          <a
+            href={links.discord}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+          >
+            <DiscordIcon className="size-4" />
+            Questions about this firm? Ask in The Alpha Lab →
+          </a>
         </section>
       ) : null}
 

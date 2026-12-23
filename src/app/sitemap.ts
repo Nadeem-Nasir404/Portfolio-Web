@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/deals",
     "/compare",
     "/cost",
+    "/risk",
     "/changes",
     "/contact",
     ...firms.map((firm) => `/firms/${firm.id}`),

@@ -1,6 +1,7 @@
 import { Container } from "@/components/container"
 import { DealSignup } from "@/components/deal-signup"
 import { DealsExplorer } from "@/components/deals-explorer"
+import { PromoCountdownStrip } from "@/components/promo-countdown"
 import { PageHeader } from "@/components/page-header"
 import { firms, site } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
@@ -22,6 +23,7 @@ export default async function DealsPage() {
         code on a card? DM me.
       </PageHeader>
       <div className="flex flex-col gap-8">
+        <PromoCountdownStrip />
         <DealsExplorer today={today} />
         <DealSignup />
       </div>
