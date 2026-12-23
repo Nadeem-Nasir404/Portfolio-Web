@@ -4,13 +4,15 @@ import { useEffect, useState } from "react"
 
 import { PartnerCard } from "@/components/partner-card"
 import { firms, type Firm } from "@/content/site"
+import { formatRate } from "@/lib/cashback/format"
+import type { FirmRate } from "@/lib/cashback/rates"
 
 function byName(list: readonly Firm[]) {
   return [...list].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 /** Alphabetical on the server, then a fresh shuffle after mount so hydration matches. */
-export function FirmShuffle() {
+export function FirmShuffle({ rates = {} }: { rates?: Record<string, FirmRate> }) {
   const [list, setList] = useState<Firm[]>(() => byName(firms))
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -29,7 +31,7 @@ export function FirmShuffle() {
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {list.map((firm) => (
         <li key={firm.id} className="min-w-0">
-          <PartnerCard firm={firm} anchor={false} />
+          <PartnerCard firm={firm} anchor={false} cashback={rates[firm.id]?.firstBp ? formatRate(rates[firm.id].firstBp) : null} />
         </li>
       ))}
     </ul>

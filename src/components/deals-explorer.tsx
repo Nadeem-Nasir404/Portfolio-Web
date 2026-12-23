@@ -5,6 +5,8 @@ import { useMemo, useState } from "react"
 
 import { PartnerCard } from "@/components/partner-card"
 import { firms, sortByDiscount, type Firm, type FirmMarket } from "@/content/site"
+import { formatRate } from "@/lib/cashback/format"
+import type { FirmRate } from "@/lib/cashback/rates"
 import { hasInstant, hasNoDaily, hasNoKyc } from "@/lib/firm-facts"
 import {
   Empty,
@@ -37,7 +39,7 @@ const filters: { id: Filter; label: string }[] = [
   { id: "cfd", label: "CFD" },
 ]
 
-export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[]; today: string }) {
+export function DealsExplorer({ list = firms, today, rates = {} }: { list?: readonly Firm[]; today: string; rates?: Record<string, FirmRate> }) {
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<Sort>("name")
   const [filter, setFilter] = useState<Filter>("all")
@@ -153,7 +155,7 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((firm) => (
             <li key={firm.id} className="min-w-0">
-              <PartnerCard firm={firm} />
+              <PartnerCard firm={firm} cashback={rates[firm.id]?.firstBp ? formatRate(rates[firm.id].firstBp) : null} />
             </li>
           ))}
         </ul>

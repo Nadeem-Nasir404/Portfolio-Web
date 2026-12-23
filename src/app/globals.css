@@ -377,7 +377,7 @@
     border-color 160ms ease,
     box-shadow 160ms ease;
   &:hover {
-    border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
+    border-color: color-mix(in oklch, var(--primary) 42%, var(--border));
     box-shadow: 0 8px 20px -16px oklch(0.2 0.02 250 / 28%);
   }
 }
@@ -600,7 +600,12 @@ html[data-admin] [data-site-chrome] {
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-.cb {
+.cb,
+.tabular-nums,
+table {
+  font-variant-numeric: tabular-nums;
+}
+body {
   font-variant-numeric: tabular-nums;
 }
 :root,

@@ -11,6 +11,7 @@ import { FirmShuffle } from "@/components/firm-shuffle"
 import { SavingsCalculator } from "@/components/savings-calculator"
 import { buttonVariants } from "@/components/ui/button"
 import { firms, links, site } from "@/content/site"
+import { publicFirmRates } from "@/lib/cashback/public-rates"
 import { createMetadata } from "@/lib/metadata"
 
 export const metadata = {
@@ -25,7 +26,8 @@ export const metadata = {
   },
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const rates = await publicFirmRates()
   return (
     <>
       <Hero />
@@ -100,7 +102,7 @@ export default function HomePage() {
             Public perks only. {site.referralCode} where a firm publishes that
             code. The order changes each visit.
           </SectionHeading>
-          <FirmShuffle />
+          <FirmShuffle rates={rates} />
           <DealSignup />
           <Link
             href="/deals"

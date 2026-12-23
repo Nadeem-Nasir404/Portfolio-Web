@@ -32,9 +32,11 @@ function splitPerk(perk: string) {
 export function PartnerCard({
   firm,
   anchor = true,
+  cashback,
 }: {
   firm: Firm
   anchor?: boolean
+  cashback?: string | null
 }) {
   const live = isLiveUrl(firm.referralUrl)
   // A running offer is decided in the browser, so a built page stops showing it once it ends.
@@ -48,19 +50,26 @@ export function PartnerCard({
   return (
     <article
       id={anchor ? firm.id : undefined}
-      className="surface surface-hover flex h-full min-w-0 scroll-mt-24 flex-col gap-4 rounded-2xl p-4 sm:p-5"
+      className="surface surface-hover flex h-full min-w-0 scroll-mt-24 flex-col gap-4 rounded-2xl p-4 transition-[border-color,box-shadow] duration-200 sm:p-5"
     >
-      <header className="flex items-center gap-3">
+      <header className="flex items-start gap-3">
         <FirmLogo firm={firm} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className="truncate text-base font-semibold">{firm.name}</h3>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <h3 className="truncate text-base font-semibold">{firm.name}</h3>
+            {cashback ? (
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums">
+                {cashback} cashback
+              </span>
+            ) : null}
+          </div>
           <p className="truncate text-xs text-muted-foreground">{markets}</p>
         </div>
       </header>
 
       <p className="flex min-h-10 flex-wrap items-baseline gap-x-2 gap-y-1">
         {figure ? (
-          <span className="text-3xl leading-none font-semibold tabular-nums">{figure}</span>
+          <span className="text-3xl leading-none font-bold tabular-nums">{figure}</span>
         ) : null}
         <span
           className={
@@ -79,9 +88,7 @@ export function PartnerCard({
         {code ? (
           <CopyCode code={code} className="w-full justify-between" />
         ) : (
-          <p className="surface-inset flex min-h-12 items-center rounded-xl px-3 text-sm text-muted-foreground">
-            No public code
-          </p>
+          <p className="text-sm text-muted-foreground">No public code</p>
         )}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
           {firm.cta === "dm" ? (

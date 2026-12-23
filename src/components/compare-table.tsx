@@ -8,7 +8,6 @@ import {
   LinkIcon,
   PlusIcon,
   SlidersHorizontalIcon,
-  SparklesIcon,
   TableIcon,
   XIcon,
 } from "lucide-react"
@@ -41,7 +40,7 @@ import {
   type PlanStyle,
   type View,
 } from "@/content/firm-plans"
-import { best, checkedOn, firmRules, rows, sizes, type Cell, type RowId } from "@/content/firm-rules"
+import { best, firmRules, rows, sizes, type Cell, type RowId } from "@/content/firm-rules"
 import { firms, liveOffer, type Firm } from "@/content/site"
 import { haptic } from "@/lib/haptic"
 import { cn } from "@/lib/utils"
@@ -68,7 +67,7 @@ const stats = [
 ] as const
 
 type StatId = (typeof stats)[number]["id"]
-type SortId = StatId | "price"
+type SortId = StatId | "price" | "name"
 
 /** Small print under a number: how it is measured. */
 const hint = (p: Plan, id: StatId) =>
@@ -98,37 +97,6 @@ const noSubscribe = () => () => {}
 
 const ring = "outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
-function ChipScroll({ label, children }: { label: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [fade, setFade] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const update = () => setFade(el.scrollWidth - el.clientWidth - el.scrollLeft > 8)
-    update()
-    el.addEventListener("scroll", update, { passive: true })
-    const observer = new ResizeObserver(update)
-    observer.observe(el)
-    return () => {
-      el.removeEventListener("scroll", update)
-      observer.disconnect()
-    }
-  }, [children])
-  return (
-    <div className="relative min-w-0 max-w-full">
-      <div
-        ref={ref}
-        role="group"
-        aria-label={label}
-        className="relative flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {children}
-      </div>
-      {fade ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-linear-to-l from-background to-transparent" /> : null}
-    </div>
-  )
-}
-
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
@@ -139,7 +107,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
         onClick()
       }}
       className={cn(
-        "flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm transition-colors",
+        "flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-3 text-sm transition-colors hover:border-primary/40",
         ring,
         on
           ? "border-primary bg-primary text-primary-foreground"
@@ -161,7 +129,7 @@ function FirmButton({ firm, sub, logoClass, noLogo, nameClass }: { firm: Firm; s
       type="button"
       onClick={() => open(firm.id)}
       aria-haspopup="dialog"
-      className={cn("flex min-h-11 items-center gap-2 rounded-lg text-left sm:gap-3", ring)}
+      className={cn("flex min-h-11 items-center gap-2 rounded-2xl text-left sm:gap-3", ring)}
     >
       {noLogo ? null : <FirmLogo firm={firm} className={logoClass} />}
       <span className="min-w-0">
@@ -217,7 +185,7 @@ function WideScroll({ children, watch }: { children: ReactNode; watch: unknown }
 }
 
 const actionButton = cn(
-  "flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors hover:border-primary/40",
+  "flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm transition-colors hover:border-foreground/30",
   ring,
 )
 
@@ -225,11 +193,10 @@ export function CompareTable() {
   // The link's own query is the starting view; the server renders the default.
   const search = useSyncExternalStore(noSubscribe, () => window.location.search, () => "")
   const [chosen, setChosen] = useState<View | null>(null)
-  const [sort, setSort] = useState<SortId>("price")
+  const [sort, setSort] = useState<SortId>("name")
   const [panel, setPanel] = useState<"filters" | "quiz" | null>(null)
   const [firmId, setFirmId] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const [shared, setShared] = useState<string | null>(null)
   const [narrow, setNarrow] = useState(false)
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)")
@@ -267,15 +234,19 @@ export function CompareTable() {
   const shown = view.styles.length ? pool.filter((o) => view.styles.includes(o.plan.style)) : pool
   // Unpublished values always go last.
   const rank = (o: Option) => {
-    if (sort === "price") return priceOf(o)?.pay ?? Infinity
+    if (sort === "price" || sort === "name") return priceOf(o)?.pay ?? Infinity
     const v = scoreOf(o.plan, sort)
     if (v === null) return Infinity
     return stats.find((s) => s.id === sort)!.prefer === "high" ? -v : v
   }
   const ranked = [...shown].sort((a, b) => {
+    if (sort === "name") {
+      const byFirm = a.firm.name.localeCompare(b.firm.name)
+      return byFirm || a.plan.name.localeCompare(b.plan.name)
+    }
     const [x, y] = [rank(a), rank(b)]
     if (x !== y) return x < y ? -1 : 1
-    return a.firm.priority - b.firm.priority
+    return a.firm.name.localeCompare(b.firm.name) || a.plan.name.localeCompare(b.plan.name)
   })
 
   const picked = view.picked.flatMap((id) => options.find((o) => o.plan.id === id) ?? [])
@@ -337,149 +308,109 @@ export function CompareTable() {
     const drops = [...new Set(list.flatMap((x) => x.m))].map((id) => ({ id, count: list.filter((x) => x.m.includes(id)).length }))
     return { fewest, list: list.slice(0, 12), total: list.length, drops }
   })()
-  const copyText = async (url: string, id: string) => {
+  const copyLink = async () => {
     haptic()
     try {
-      await navigator.clipboard.writeText(url)
-      setShared(id)
-      setTimeout(() => setShared((cur) => (cur === id ? null : cur)), 2000)
+      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}${viewQuery(view)}`)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
     } catch {
       // The address bar already holds the same link when it is the current view.
     }
-  }
-  const copyLink = async () => {
-    await copyText(`${window.location.origin}${window.location.pathname}${viewQuery(view)}`, "page")
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
   }
   const sizeLabel = sizes.find((s) => s.id === view.size)!.label
 
   return (
     <OpenFirm.Provider value={setFirmId}>
-    <div className="flex min-w-0 flex-col gap-8">
-      <section aria-label="Controls" className="surface flex min-w-0 flex-col gap-5 rounded-2xl p-4 sm:p-6">
-        <div className="flex flex-col gap-2">
-          <span className="text-sm text-muted-foreground">Account size</span>
-          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-            {sizes.map((size) => (
-              <Chip key={size.id} on={view.size === size.id} onClick={() => change({ size: size.id })}>
-                {size.label}
-              </Chip>
-            ))}
+    <div className="flex min-w-0 flex-col gap-5">
+      <section aria-label="Controls" className="surface flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:p-4">
+        <div className="flex max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="Account size">
+          {sizes.map((size) => (
+            <Chip key={size.id} on={view.size === size.id} onClick={() => change({ size: size.id })}>
+              {size.label}
+            </Chip>
+          ))}
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <input
+            value={firmQuery}
+            onChange={(e) => setFirmQuery(e.target.value)}
+            placeholder="Search firms"
+            aria-label="Search firms"
+            className="h-11 w-full rounded-md border bg-background px-3 text-sm sm:max-w-xs"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setPanel("filters")} className={cn(actionButton, activeFilters && "border-foreground")}>
+              <SlidersHorizontalIcon aria-hidden className="size-4" />
+              Filters{activeFilters ? ` (${activeFilters})` : ""}
+            </button>
+            <button type="button" onClick={() => setPanel("quiz")} className={actionButton}>
+              Find my firm
+            </button>
+            <button type="button" onClick={copyLink} className={actionButton}>
+              <LinkIcon aria-hidden className="size-4" />
+              <span aria-live="polite">{copied ? "Link copied" : "Copy link"}</span>
+            </button>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Sort</span>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortId)}
+                className="h-11 rounded-md border bg-background px-2 text-sm"
+              >
+                <option value="name">Firm name</option>
+                <option value="price">Price</option>
+                {stats.map((s) => (
+                  <option key={s.id} value={s.id}>{s.label}</option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setPanel("filters")} className={cn(actionButton, activeFilters && "border-primary")}>
-            <SlidersHorizontalIcon aria-hidden className="size-4" />
-            Filters{activeFilters ? ` (${activeFilters})` : ""}
-          </button>
-          <button type="button" onClick={() => setPanel("quiz")} className={actionButton}>
-            <SparklesIcon aria-hidden className="size-4" />
-            Find my firm
-          </button>
-          <button type="button" onClick={copyLink} className={actionButton}>
-            <LinkIcon aria-hidden className="size-4" />
-            <span aria-live="polite">{copied ? "Link copied" : "Copy link"}</span>
-          </button>
+        <div className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium">Compare by plan type</h2>
+          <div className="flex max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+            {planStyles.map((s) => (
+              <Chip key={s.id} on={view.styles.includes(s.id)} onClick={() => toggleStyle(s.id)}>
+                {s.label}
+                <span className={cn("text-xs tabular-nums", view.styles.includes(s.id) ? "text-primary-foreground/80" : "text-muted-foreground")}>{styleCount(s.id)}</span>
+              </Chip>
+            ))}
+            <Chip on={view.filters.kyc?.length === 1 && view.filters.kyc[0] === "none"} onClick={() => toggleFilter("kyc", "none")}>No KYC</Chip>
+          </div>
         </div>
-
         {chips.length ? (
           <ul aria-label="Active filters" className="flex flex-wrap gap-2">
             {chips.map((c) => (
               <li key={c.key}>
-                <button type="button" onClick={c.remove} aria-label={`Remove ${c.label}`} className={cn("flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 text-xs", ring)}>
+                <button type="button" onClick={c.remove} aria-label={`Remove ${c.label}`} className={cn("flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs", ring)}>
                   {c.label}
                   <XIcon aria-hidden className="size-3" />
                 </button>
               </li>
             ))}
             <li>
-              <button type="button" onClick={clearAll} className={cn("min-h-9 rounded-full px-3 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground", ring)}>
+              <button type="button" onClick={clearAll} className={cn("min-h-11 rounded-md px-3 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground", ring)}>
                 Clear all
               </button>
             </li>
           </ul>
         ) : null}
-
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Prices include each firm&apos;s discount. The list price is struck through. A tick means that discount was checked at checkout.
-        </p>
-      </section>
-
-      <section aria-label="Quick presets" className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium">Start from</h2>
-        <ChipScroll label="Start from">
-          <Chip on={view.styles.length === 1 && view.styles[0] === "turbo" && sort === "price"} onClick={() => { setSort("price"); change({ styles: ["turbo"] }) }}>Cheapest Turbo</Chip>
-          <Chip on={view.styles.length === 1 && view.styles[0] === "classic" && sort === "price"} onClick={() => { setSort("price"); change({ styles: ["classic"] }) }}>Cheapest Classic</Chip>
-          <Chip on={view.styles.length === 1 && view.styles[0] === "nodaily"} onClick={() => change({ styles: ["nodaily"] })}>No daily limit</Chip>
-          <Chip on={view.styles.length === 1 && view.styles[0] === "instant"} onClick={() => change({ styles: ["instant"] })}>Skip evaluation</Chip>
-          <Chip on={view.filters.kyc?.length === 1 && view.filters.kyc[0] === "none"} onClick={() => change({ filters: { ...view.filters, kyc: ["none"] } })}>No KYC</Chip>
-        </ChipScroll>
-      </section>
-
-      <section aria-label="Popular comparisons" className="hidden flex-col gap-3 sm:flex">
-        <h2 className="text-sm font-medium">Popular comparisons</h2>
-        <ChipScroll label="Popular comparisons">
-          {(
-            [
-              ["turbo", "Turbo plans compared"],
-              ["instant", "Instant plans compared"],
-              ["classic", "Classic plans compared"],
-              ["nodaily", "No daily limit plans"],
-            ] as const
-          ).map(([id, label]) => (
-            <span key={id} className="flex shrink-0 items-center gap-1">
-              <Chip on={view.mode === "table" && view.styles.length === 1 && view.styles[0] === id} onClick={() => change({ styles: [id], mode: "table" })}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {shown.length} {shown.length === 1 ? "plan" : "plans"} at {sizeLabel}
+          </p>
+          <div className="flex max-w-full flex-nowrap gap-2 overflow-x-auto sm:flex-wrap">
+            {modes.map(({ id, label, icon: Icon }) => (
+              <Chip key={id} on={view.mode === id} onClick={() => change({ mode: id })}>
+                <Icon className="size-4" aria-hidden />
                 {label}
+                {id === "side" ? ` (${picked.length})` : ""}
               </Chip>
-              <button
-                type="button"
-                aria-label={`Copy link for ${label}`}
-                onClick={() => copyText(`${window.location.origin}/compare?view=table&style=${id}`, id)}
-                className={cn("grid size-11 shrink-0 place-items-center rounded-full border", ring)}
-              >
-                <LinkIcon aria-hidden className="size-4" />
-                <span className="sr-only">{shared === id ? "Link copied" : "Copy link"}</span>
-              </button>
-            </span>
-          ))}
-        </ChipScroll>
-      </section>
-
-      <section aria-label="Program style" className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold tracking-tight">Program style</h2>
-        <ChipScroll label="Program style">
-          {planStyles.map((s) => (
-            <Chip key={s.id} on={view.styles.includes(s.id)} onClick={() => toggleStyle(s.id)}>
-              {s.label}
-              <span className={cn("font-mono text-xs", view.styles.includes(s.id) ? "text-primary-foreground/80" : "text-muted-foreground")}>{styleCount(s.id)}</span>
-            </Chip>
-          ))}
-        </ChipScroll>
-      </section>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {shown.length} {shown.length === 1 ? "plan" : "plans"} at {sizeLabel}
-        </p>
-        <input
-          value={firmQuery}
-          onChange={(e) => setFirmQuery(e.target.value)}
-          placeholder="Search firms"
-          aria-label="Search firms"
-          className="h-11 w-full rounded-full border bg-background px-4 text-sm sm:max-w-xs"
-        />
-        <div className="flex max-w-full min-w-0 flex-nowrap gap-2 overflow-x-auto">
-          {modes.map(({ id, label, icon: Icon }) => (
-            <Chip key={id} on={view.mode === id} onClick={() => change({ mode: id })}>
-              <Icon className="size-4" aria-hidden />
-              {label}
-              {id === "side" ? ` (${picked.length})` : ""}
-            </Chip>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
       {view.mode === "side" ? (
         <SideBySide
@@ -541,17 +472,20 @@ export function CompareTable() {
         <Table list={ranked} view={view} priceOf={priceOf} codeOf={codeOf} toggle={toggle} sort={sort} setSort={setSort} />
       )}
 
-      {view.mode !== "side" && picked.length > 1 ? (
-        <Button
-          size="lg"
-          className="sticky bottom-20 z-20 min-h-12 self-center rounded-full px-6 shadow-lg md:bottom-6"
-          onClick={() => {
-            haptic(12)
-            change({ mode: "side" })
-          }}
-        >
-          Compare {picked.length} side by side
-        </Button>
+      {view.mode !== "side" && picked.length > 0 ? (
+        <div className="sticky bottom-20 z-20 mx-auto flex w-full max-w-md items-center justify-between gap-3 rounded-2xl border bg-card px-3 py-2 shadow-lg md:bottom-6">
+          <p className="text-sm font-medium tabular-nums">Selected ({picked.length})</p>
+          <Button
+            size="lg"
+            className="min-h-11"
+            onClick={() => {
+              haptic(12)
+              change({ mode: "side" })
+            }}
+          >
+            Compare
+          </Button>
+        </div>
       ) : null}
 
       <Modal
@@ -626,7 +560,7 @@ type ListProps = {
   setSort: (id: SortId) => void
 }
 
-const sortable: { id: SortId; label: string }[] = [{ id: "price", label: "Price" }, ...stats]
+const sortable: { id: SortId; label: string }[] = [{ id: "name", label: "Firm name" }, { id: "price", label: "Price" }, ...stats]
 
 function Price({ price, code, big, align = "start" }: { price: ReturnType<typeof planPrice>; code?: string | null; big?: boolean; align?: "start" | "end" }) {
   if (!price) return <span className="text-muted-foreground">Not published</span>
@@ -709,7 +643,7 @@ function Table({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps
               <th scope="row" className="sticky left-0 z-10 bg-background px-3 sm:px-4 py-3 text-left align-middle">
                 <FirmButton
                   firm={o.firm}
-                  logoClass="size-7 rounded-lg sm:size-10"
+                  logoClass="size-7 rounded-2xl sm:size-10"
                   sub={
                     <span className="block text-xs font-normal text-muted-foreground">
                       {planCaption(o.plan, false)}
@@ -748,12 +682,12 @@ function Grid({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps)
   const phoneOnly = (i: number) => !all && i >= gridFirstPhone
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex items-center gap-2 self-end text-sm text-muted-foreground">
+      <label className="hidden items-center gap-2 self-end text-sm text-muted-foreground sm:flex">
         Sort by
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as SortId)}
-          className={cn("h-11 rounded-xl border bg-card px-3 text-base text-foreground sm:text-sm", ring)}
+          className={cn("h-11 rounded-md border bg-card px-3 text-base text-foreground sm:text-sm", ring)}
         >
           {sortable.map((c) => (
             <option key={c.id} value={c.id}>
@@ -789,7 +723,7 @@ function Grid({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps)
             <Price price={priceOf(o)} code={codeOf(o)} big />
             <dl className="grid grid-cols-2 gap-2">
               {stats.map((s) => (
-                <div key={s.id} className="surface-inset rounded-xl p-3">
+                <div key={s.id} className="surface-inset rounded-md p-3">
                   <dt className="text-xs text-muted-foreground">{s.label}</dt>
                   <dd className={cn("font-medium tabular-nums", o.plan[s.id] === null && "text-sm text-muted-foreground")}>{s.text(o.plan)}</dd>
                   <dd className="text-xs text-muted-foreground">{hint(o.plan, s.id) || " "}</dd>
@@ -869,6 +803,19 @@ function SideBySide({
   browse: () => void
 }) {
   const [onlyDiff, setOnlyDiff] = useState(false)
+  const [narrow, setNarrow] = useState(false)
+  const [leftId, setLeftId] = useState(picked[0]?.plan.id ?? "")
+  const [rightId, setRightId] = useState(picked[1]?.plan.id ?? picked[0]?.plan.id ?? "")
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)")
+    const apply = () => setNarrow(media.matches)
+    apply()
+    media.addEventListener("change", apply)
+    return () => media.removeEventListener("change", apply)
+  }, [])
+  const left = picked.find((o) => o.plan.id === leftId) ?? picked[0]
+  const right = picked.find((o) => o.plan.id === rightId && o.plan.id !== left?.plan.id) ?? picked.find((o) => o.plan.id !== left?.plan.id) ?? picked[0]
+  const columns: Option[] = narrow && picked.length > 1 ? [left, right].filter((o): o is Option => Boolean(o)) : picked
   if (!picked.length) {
     return (
       <div className="surface flex flex-col items-start gap-3 rounded-2xl p-6">
@@ -878,15 +825,15 @@ function SideBySide({
     )
   }
 
-  const differs = (values: unknown[]) => !onlyDiff || picked.length < 2 || new Set(values).size > 1
+  const differs = (values: unknown[]) => !onlyDiff || columns.length < 2 || new Set(values).size > 1
   const cellText = (o: Option, id: RowId) => (id === "price" ? undefined : rulesOf(o.plan.firm).cells[id])
-  const pays = picked.map((o) => priceOf(o)?.pay)
+  const pays = columns.map((o) => priceOf(o)?.pay)
   const cheapest = best(pays, "low")
-  const code = picked.map((o) => rulesOf(o.plan.firm).cells.code)
+  const code = columns.map((o) => rulesOf(o.plan.firm).cells.code)
 
   const cell = "border-t px-3 py-3 text-left align-top sm:px-4"
-  const head = "sticky left-0 z-10 w-28 bg-background font-medium sm:w-48"
-  const win = "rounded-md bg-primary/15 px-1.5 py-0.5 font-semibold text-primary"
+  const head = "sticky left-0 z-10 w-24 bg-background font-medium sm:w-40"
+  const win = "rounded-sm bg-success/15 px-1.5 py-0.5 font-semibold text-success"
 
   return (
     <div className="flex flex-col gap-4">
@@ -896,32 +843,47 @@ function SideBySide({
           Only differences
         </Chip>
       </div>
-      <WideScroll watch={picked.map((o) => o.plan.id).join()}>
-        <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: `${7 + picked.length * 11}rem` }}>
+      <div className={cn(!narrow && "overflow-x-auto")}>
+        <table className="w-full table-fixed border-collapse text-sm" style={narrow ? undefined : { minWidth: `${7 + columns.length * 11}rem` }}>
           <caption className="sr-only">Selected plans side by side</caption>
-          <thead>
+          <thead className="sticky top-14 z-20 bg-background">
             <tr>
               <td className={head} />
-              {picked.map(({ plan, firm }) => (
-                <th key={plan.id} scope="col" className="px-3 py-4 text-left align-bottom sm:px-4">
+              {columns.map(({ plan, firm }, index) => (
+                <th key={plan.id} scope="col" className="bg-background px-3 py-3 text-left align-bottom sm:px-4">
+                  {narrow && picked.length > 1 ? (
+                    <label className="mb-2 block">
+                      <span className="sr-only">Firm in column {index + 1}</span>
+                      <select
+                        value={plan.id}
+                        onChange={(e) => (index === 0 ? setLeftId(e.target.value) : setRightId(e.target.value))}
+                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
+                      >
+                        {picked.map((o) => (
+                          <option key={o.plan.id} value={o.plan.id} disabled={o.plan.id === (index === 0 ? right?.plan.id : left?.plan.id)}>
+                            {o.firm.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
                   <span className="flex items-start justify-between gap-2">
-                    <FirmLogo firm={firm} />
+                    <FirmLogo firm={firm} className="size-9" />
                     <button
                       type="button"
                       onClick={() => remove(plan.id)}
                       aria-label={`Remove ${firm.name} ${plan.name}`}
-                      className={cn("grid size-9 place-items-center rounded-full border hover:border-primary/40", ring)}
+                      className={cn("grid size-11 place-items-center rounded-md border hover:border-foreground/30", ring)}
                     >
                       <XIcon aria-hidden className="size-4" />
                     </button>
                   </span>
                   <span className="mt-2 block">
-                    <FirmButton firm={firm} noLogo nameClass="text-lg font-semibold break-words sm:text-xl" />
+                    <FirmButton firm={firm} noLogo nameClass="text-base font-semibold break-words sm:text-lg" />
                   </span>
                   <span className="block text-xs font-normal text-muted-foreground">
                     {plan.name} · {plan.type}
                   </span>
-                  <span className="mt-1 block text-[11px] font-normal text-muted-foreground">Checked on {checkedOn}</span>
                   <span className="mt-2 flex flex-wrap gap-1">
                     {options
                       .filter((s) => s.firm.id === firm.id)
@@ -953,7 +915,7 @@ function SideBySide({
           </thead>
           <tbody>
             <tr>
-              <th colSpan={picked.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">
+              <th colSpan={columns.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">
                 What it costs
               </th>
             </tr>
@@ -962,9 +924,9 @@ function SideBySide({
                 <th scope="row" className={cn(cell, head)}>
                   Price
                 </th>
-                {picked.map((o) => (
+                {columns.map((o) => (
                   <td key={o.plan.id} className={cell}>
-                    <span className={cn("inline-block", cheapest !== null && priceOf(o)?.pay === cheapest && win)}>
+                    <span className={cn("inline-block tabular-nums", cheapest !== null && priceOf(o)?.pay === cheapest && win)}>
                       <Price price={priceOf(o)} code={codeOf(o)} />
                     </span>
                   </td>
@@ -973,28 +935,28 @@ function SideBySide({
             ) : null}
             {stats.map((s) => {
               const group = s.id === "target" ? "Getting funded" : s.id === "daily" ? "Loss rules" : s.id === "split" ? "Getting paid" : null
-              if (!differs(picked.map((o) => `${s.text(o.plan)} ${hint(o.plan, s.id)}`))) return group ? (
+              if (!differs(columns.map((o) => `${s.text(o.plan)} ${hint(o.plan, s.id)}`))) return group ? (
                 <tr key={`${s.id}-group`}>
-                  <th colSpan={picked.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">{group}</th>
+                  <th colSpan={columns.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">{group}</th>
                 </tr>
               ) : null
               const top = best(
-                picked.map((o) => scoreOf(o.plan, s.id)),
+                columns.map((o) => scoreOf(o.plan, s.id)),
                 s.prefer,
               )
               return (
                 <>
                 {group ? (
                   <tr key={`${s.id}-group`}>
-                    <th colSpan={picked.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">{group}</th>
+                    <th colSpan={columns.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">{group}</th>
                   </tr>
                 ) : null}
                 <tr key={s.id}>
                   <th scope="row" className={cn(cell, head)}>
                     {s.label}
                   </th>
-                  {picked.map((o) => (
-                    <td key={o.plan.id} className={cell}>
+                  {columns.map((o) => (
+                    <td key={o.plan.id} className={cn(cell, "tabular-nums")}>
                       <span className={cn(top !== null && scoreOf(o.plan, s.id) === top && win)}>{s.text(o.plan)}</span>
                       <span className="mt-1 block text-xs text-muted-foreground">{hint(o.plan, s.id)}</span>
                     </td>
@@ -1004,23 +966,23 @@ function SideBySide({
               )
             })}
             {differs(code.map((c) => c?.text)) ? (
-              <FirmRow label="Discount" picked={picked} cells={code} cell={cell} head={head} />
+              <FirmRow label="Discount" picked={columns} cells={code} cell={cell} head={head} />
             ) : null}
             <tr>
-              <th colSpan={picked.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">
+              <th colSpan={columns.length + 1} className="bg-muted/50 px-3 py-2 text-left text-xs font-semibold tracking-wide uppercase">
                 How you can trade
               </th>
             </tr>
             {firmRows.map((row) => {
-              const cells = picked.map((o) => cellText(o, row.id) ?? null)
+              const cells = columns.map((o) => cellText(o, row.id) ?? null)
               if (!differs(cells.map((c) => c?.text))) return null
-              return <FirmRow key={row.id} label={row.label} picked={picked} cells={cells} cell={cell} head={head} prefer={"prefer" in row ? row.prefer : undefined} />
+              return <FirmRow key={row.id} label={row.label} picked={columns} cells={cells} cell={cell} head={head} prefer={"prefer" in row ? row.prefer : undefined} />
             })}
             <tr>
               <th scope="row" className={cn(cell, head)}>
                 Watch out
               </th>
-              {picked.map(({ plan }) => (
+              {columns.map(({ plan }) => (
                 <td key={plan.id} className={cell}>
                   <Warnings firm={plan.firm} />
                 </td>
@@ -1028,27 +990,22 @@ function SideBySide({
             </tr>
             <tr>
               <th scope="row" className={cn(cell, head)}>
-                Source
-              </th>
-              {picked.map(({ plan }) => (
-                <td key={plan.id} className={cell}>
-                  <SourceLink href={plan.source} />
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th scope="row" className={cn(cell, head)}>
                 Get started
               </th>
-              {picked.map(({ plan, firm }) => (
+              {columns.map(({ plan, firm }) => (
                 <td key={plan.id} className={cell}>
                   <Start firm={firm} plan={plan} />
+                  {plan.source ? (
+                    <a href={plan.source} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:underline">
+                      Verified source
+                    </a>
+                  ) : null}
                 </td>
               ))}
             </tr>
           </tbody>
         </table>
-      </WideScroll>
+      </div>
       <p className="text-xs text-muted-foreground">
         Rows below profit split are firm-wide rules, read for each firm&apos;s main plan. Check the plan you buy.
       </p>
@@ -1071,8 +1028,7 @@ function FirmRow({ label, picked, cells, cell, head, prefer }: { label: string; 
             {value ? (
               <>
                 <span className={cn(bold && "font-bold")}>{value.text}</span>
-                {value.tag === "conflict" ? <span className="mt-1 block text-xs text-chart-4">Official pages differ</span> : null}
-                {value.source ? <SourceLink href={value.source} /> : null}
+                {value.tag === "conflict" ? <span className="mt-1 block text-xs text-muted-foreground">Official pages differ</span> : null}
               </>
             ) : (
               <span className="text-muted-foreground">Not published</span>
@@ -1081,18 +1037,5 @@ function FirmRow({ label, picked, cells, cell, head, prefer }: { label: string; 
         )
       })}
     </tr>
-  )
-}
-
-function SourceLink({ href }: { href: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="-mb-1 block w-fit py-2 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-    >
-      Source
-    </a>
   )
 }

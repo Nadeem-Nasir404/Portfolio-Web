@@ -13,6 +13,8 @@ import { approvedNote } from "@/content/firm-notes"
 import { checkedOn, rows, sizes } from "@/content/firm-rules"
 import { firms, links, liveOffer, site } from "@/content/site"
 import { publicFirmRates } from "@/lib/cashback/public-rates"
+import { firmChangedRecently } from "@/lib/changelog"
+import { formatDay } from "@/lib/dates"
 import { cashbackLine, firmPairs, payoutLabel, rulesFor, splitLabel } from "@/lib/firm-facts"
 import { createMetadata } from "@/lib/metadata"
 import { todayUTC } from "@/lib/today"
@@ -60,16 +62,22 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
           <div className="min-w-0">
             <h1 className="text-3xl font-semibold tracking-tight text-balance break-words md:text-4xl">{firm.name}</h1>
             <p className="text-xs text-muted-foreground">Checked on {checkedOn}</p>
+            {firmChangedRecently(firm.id, today) ? (
+              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span aria-hidden className="size-1.5 rounded-full bg-success" />
+                Updated recently
+              </p>
+            ) : null}
           </div>
         </div>
         <p className="max-w-2xl text-base text-muted-foreground">{firm.note}</p>
         {offer ? (
           <p className="text-sm">
-            {offer.code}: {offer.percent}% off{offer.condition ? ` (${offer.condition})` : ""} through {offer.until}.
+            {offer.code}: {offer.percent}% off{offer.condition ? ` (${offer.condition})` : ""} through {formatDay(offer.until)}.
           </p>
         ) : null}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          {code ? <CopyCode code={code} className="justify-between sm:justify-start" /> : <p className="surface-inset flex min-h-12 items-center rounded-xl px-3 text-sm text-muted-foreground">No public code</p>}
+          {code ? <CopyCode code={code} className="justify-between sm:justify-start" /> : <p className="text-sm text-muted-foreground">No public code</p>}
           <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer" className={buttonVariants({ size: "lg", className: "min-h-12 px-5" })}>
             Visit {firm.name}
           </a>
@@ -212,7 +220,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
             return (
               <li key={pair.slug}>
                 <Link href={`/compare/${pair.slug}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11 gap-2 rounded-full px-4")}>
-                  <FirmLogo firm={other} className="size-5 rounded-md" />
+                  <FirmLogo firm={other} className="size-5 rounded-xl" />
                   <span><span className="text-muted-foreground">vs</span> {other.name}</span>
                 </Link>
               </li>
