@@ -1,3 +1,5 @@
+import Link from "next/link"
+
 import { Container } from "@/components/container"
 import { PageHeader } from "@/components/page-header"
 import { TrueCost } from "@/components/true-cost"
@@ -18,6 +20,13 @@ export default async function CostPage() {
         Uses each firm&apos;s published price and the cashback rate already in the table. If a rate is missing, the result is the code price only.
       </PageHeader>
       <TrueCost rates={rates} />
+      <p className="text-sm text-muted-foreground">
+        Sizing a trade instead?{" "}
+        <Link href="/risk" className="text-primary underline-offset-4 hover:underline">
+          Open the risk calculator
+        </Link>
+        .
+      </p>
     </Container>
   )
 }

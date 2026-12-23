@@ -9,6 +9,7 @@ import { Hero } from "@/components/hero"
 import { SectionHeading } from "@/components/page-header"
 import { DealSignup } from "@/components/deal-signup"
 import { FirmShuffle } from "@/components/firm-shuffle"
+import { PromoCountdownStrip } from "@/components/promo-countdown"
 import { SavingsCalculator } from "@/components/savings-calculator"
 import { Reveal } from "@/components/reveal"
 import { buttonVariants } from "@/components/ui/button"
@@ -34,10 +35,18 @@ export default function HomePage() {
       <Ticker />
       <section className="pt-10 md:pt-16">
         <Container className="flex flex-col gap-8">
+          <PromoCountdownStrip compact />
           <SectionHeading eyebrow="Calculator" title="See what the code saves.">
             Pick a firm and an account size. Prices are each firm&apos;s published ones.
           </SectionHeading>
           <SavingsCalculator />
+          <p className="text-sm text-muted-foreground">
+            Need size and stop math?{" "}
+            <Link href="/risk" className="text-primary underline-offset-4 hover:underline">
+              Open the risk calculator
+            </Link>
+            .
+          </p>
         </Container>
       </section>
       <section>
