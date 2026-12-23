@@ -120,7 +120,7 @@ function ChipScroll({ label, children }: { label: string; children: ReactNode })
         ref={ref}
         role="group"
         aria-label={label}
-        className="relative flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex max-w-full flex-wrap gap-2 overflow-x-auto pb-1 sm:flex-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </div>
@@ -470,7 +470,7 @@ export function CompareTable() {
           aria-label="Search firms"
           className="h-11 w-full rounded-full border bg-background px-4 text-sm sm:max-w-xs"
         />
-        <div className="flex max-w-full min-w-0 flex-nowrap gap-2 overflow-x-auto">
+        <div className="flex max-w-full min-w-0 flex-wrap gap-2 sm:flex-nowrap sm:overflow-x-auto">
           {modes.map(({ id, label, icon: Icon }) => (
             <Chip key={id} on={view.mode === id} onClick={() => change({ mode: id })}>
               <Icon className="size-4" aria-hidden />
@@ -544,7 +544,7 @@ export function CompareTable() {
       {view.mode !== "side" && picked.length > 1 ? (
         <Button
           size="lg"
-          className="sticky bottom-20 z-20 min-h-12 self-center rounded-full px-6 shadow-lg md:bottom-6"
+          className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 min-h-12 self-center rounded-full px-6 shadow-lg md:bottom-6"
           onClick={() => {
             haptic(12)
             change({ mode: "side" })
@@ -871,9 +871,9 @@ function SideBySide({
   const [onlyDiff, setOnlyDiff] = useState(false)
   if (!picked.length) {
     return (
-      <div className="surface flex flex-col items-start gap-3 rounded-2xl p-6">
+      <div className="surface flex flex-col items-start gap-3 rounded-2xl p-4 sm:p-6">
         <p>Pick up to {maxPicked} plans with the + button, then come back here.</p>
-        <Button onClick={browse}>Choose plans</Button>
+        <Button className="min-h-11 w-full sm:w-auto" onClick={browse}>Choose plans</Button>
       </div>
     )
   }
@@ -896,6 +896,131 @@ function SideBySide({
           Only differences
         </Chip>
       </div>
+      <div className="flex flex-col gap-3 md:hidden">
+        <div className="grid gap-3">
+          {picked.map(({ plan, firm }) => (
+            <div key={plan.id} className="surface flex flex-col gap-3 rounded-2xl p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <FirmLogo firm={firm} />
+                  <div className="min-w-0">
+                    <p className="font-semibold break-words">{firm.name}</p>
+                    <p className="text-xs text-muted-foreground">{plan.name} · {plan.type}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => remove(plan.id)}
+                  aria-label={`Remove ${firm.name} ${plan.name}`}
+                  className={cn("grid size-11 shrink-0 place-items-center rounded-full border", ring)}
+                >
+                  <XIcon aria-hidden className="size-4" />
+                </button>
+              </div>
+              <label className="flex flex-col gap-1 text-sm">
+                Plan
+                <select
+                  value={plan.id}
+                  onChange={(event) => switchPlan(plan.id, event.target.value)}
+                  className={cn("h-11 w-full min-w-0 rounded-xl border bg-background px-3", ring)}
+                >
+                  {options.filter((item) => item.firm.id === firm.id).map((item) => (
+                    <option key={item.plan.id} value={item.plan.id}>
+                      {item.plan.name} · {item.plan.type}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Firm
+                <select
+                  value={firm.id}
+                  onChange={(event) => {
+                    const next = options.find((item) => item.firm.id === event.target.value)
+                    if (next) switchPlan(plan.id, next.plan.id)
+                  }}
+                  className={cn("h-11 w-full min-w-0 rounded-xl border bg-background px-3", ring)}
+                >
+                  {firms.filter((item) => options.some((option) => option.firm.id === item.id)).map((item) => (
+                    <option key={item.id} value={item.id} disabled={picked.some((pick) => pick.firm.id === item.id && pick.firm.id !== firm.id)}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ))}
+        </div>
+        {differs(pays) ? (
+          <MobileRule label="Price">
+            {picked.map((o) => (
+              <div key={o.plan.id} className="min-w-0">
+                <p className="text-xs text-muted-foreground">{o.firm.name}</p>
+                <span className={cn("inline-block", cheapest !== null && priceOf(o)?.pay === cheapest && win)}>
+                  <Price price={priceOf(o)} code={codeOf(o)} />
+                </span>
+              </div>
+            ))}
+          </MobileRule>
+        ) : null}
+        {stats.map((s) => {
+          if (!differs(picked.map((o) => `${s.text(o.plan)} ${hint(o.plan, s.id)}`))) return null
+          const top = best(picked.map((o) => scoreOf(o.plan, s.id)), s.prefer)
+          return (
+            <MobileRule key={s.id} label={s.label}>
+              {picked.map((o) => (
+                <div key={o.plan.id} className="min-w-0">
+                  <p className="text-xs text-muted-foreground">{o.firm.name}</p>
+                  <p className={cn("w-fit", top !== null && scoreOf(o.plan, s.id) === top && win)}>{s.text(o.plan)}</p>
+                  <p className="text-xs text-muted-foreground">{hint(o.plan, s.id)}</p>
+                </div>
+              ))}
+            </MobileRule>
+          )
+        })}
+        {differs(code.map((c) => c?.text)) ? (
+          <MobileRule label="Discount">
+            {picked.map((o, i) => (
+              <div key={o.plan.id} className="min-w-0">
+                <p className="text-xs text-muted-foreground">{o.firm.name}</p>
+                <p className="break-words">{code[i]?.text ?? "Not published"}</p>
+              </div>
+            ))}
+          </MobileRule>
+        ) : null}
+        {firmRows.map((row) => {
+          const cells = picked.map((o) => cellText(o, row.id) ?? null)
+          if (!differs(cells.map((c) => c?.text))) return null
+          return (
+            <MobileRule key={row.id} label={row.label}>
+              {picked.map((o, i) => (
+                <div key={o.plan.id} className="min-w-0">
+                  <p className="text-xs text-muted-foreground">{o.firm.name}</p>
+                  <p className="break-words">{cells[i]?.text ?? "Not published"}</p>
+                </div>
+              ))}
+            </MobileRule>
+          )
+        })}
+        <MobileRule label="Watch out">
+          {picked.map(({ plan, firm }) => (
+            <div key={plan.id} className="min-w-0">
+              <p className="mb-1 text-xs text-muted-foreground">{firm.name}</p>
+              <Warnings firm={plan.firm} />
+            </div>
+          ))}
+        </MobileRule>
+        <MobileRule label="Get started">
+          {picked.map(({ plan, firm }) => (
+            <div key={plan.id} className="min-w-0">
+              <p className="mb-2 text-xs text-muted-foreground">{firm.name}</p>
+              <Start firm={firm} plan={plan} />
+            </div>
+          ))}
+        </MobileRule>
+        <p className="text-xs text-muted-foreground">Checked on {checkedOn}. Rows below profit split are firm-wide rules.</p>
+      </div>
+      <div className="hidden md:block">
       <WideScroll watch={picked.map((o) => o.plan.id).join()}>
         <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: `${7 + picked.length * 11}rem` }}>
           <caption className="sr-only">Selected plans side by side</caption>
@@ -1049,10 +1174,20 @@ function SideBySide({
           </tbody>
         </table>
       </WideScroll>
-      <p className="text-xs text-muted-foreground">
+      </div>
+      <p className="hidden text-xs text-muted-foreground md:block">
         Rows below profit split are firm-wide rules, read for each firm&apos;s main plan. Check the plan you buy.
       </p>
     </div>
+  )
+}
+
+function MobileRule({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section className="surface flex flex-col gap-3 rounded-2xl p-4">
+      <h3 className="text-sm font-semibold">{label}</h3>
+      <div className="grid gap-3">{children}</div>
+    </section>
   )
 }
 

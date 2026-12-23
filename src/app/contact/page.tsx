@@ -65,7 +65,7 @@ export default function ContactPage() {
                     href={channel.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={buttonVariants({ className: "min-h-11" })}
+                    className={buttonVariants({ className: "min-h-11 w-full sm:w-auto" })}
                   >
                     {channel.action}
                   </a>
