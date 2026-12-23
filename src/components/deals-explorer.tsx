@@ -91,7 +91,7 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
         <div
           role="group"
           aria-label="Filter firms"
-          className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+          className="flex flex-wrap gap-2"
         >
           {filters
             .filter(({ id }) => id === "all" || id === "code" || list.some((f) => f.markets.includes(id)))

@@ -37,7 +37,7 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
           <Link href="/cashback/signup" className={buttonVariants({ size: "lg", className: "min-h-12 px-6" })}>
             Sign up
           </Link>
-          <Link href="/cashback/login" className={buttonVariants({ size: "lg", variant: "outline", className: "min-h-12 px-6" })}>
+          <Link href="/cashback/login" className={buttonVariants({ size: "lg", variant: "outline", className: "min-h-12 border-foreground/20 bg-card px-6" })}>
             Log in
           </Link>
         </div>

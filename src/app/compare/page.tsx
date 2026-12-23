@@ -14,7 +14,7 @@ export default function ComparePage() {
   return (
     <Container className="pb-20">
       <PageHeader eyebrow="Compare" title="Prop firm comparison.">
-        Every plan from 11 firms. Filter it, sort it, put three side by side.
+        Every published plan. Filter it, sort it, put three side by side.
       </PageHeader>
       <CompareTable />
       <p className="mt-6 max-w-3xl text-sm text-muted-foreground text-pretty">

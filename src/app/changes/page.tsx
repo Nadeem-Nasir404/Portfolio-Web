@@ -64,12 +64,14 @@ export default function ChangesPage() {
                 <p className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.date}</p>
               </div>
               <p className="text-xs text-muted-foreground">{labels[row.field] ?? row.field}</p>
-              <p className="text-sm break-words">
-                <span className="text-muted-foreground line-through">{show(row.field, row.before)}</span>
-                <span aria-hidden className="mx-2 text-muted-foreground">→</span>
-                <span className="sr-only"> changed to </span>
-                {show(row.field, row.after)}
-              </p>
+              <div className="flex flex-col gap-1 text-sm">
+                <p className="break-words text-muted-foreground line-through">{show(row.field, row.before)}</p>
+                <p className="break-words">
+                  <span aria-hidden className="mr-2 text-muted-foreground">→</span>
+                  <span className="sr-only"> changed to </span>
+                  {show(row.field, row.after)}
+                </p>
+              </div>
             </li>
           ))}
         </ul>

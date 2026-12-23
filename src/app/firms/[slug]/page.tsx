@@ -92,7 +92,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
                   {planStyles.find((style) => style.id === plan.style)?.label}
                 </span>
               </p>
-              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <dl className="mt-2 grid grid-cols-1 gap-y-2 text-sm min-[380px]:grid-cols-2 min-[380px]:gap-x-4">
                 {sizes.map((size) => {
                   const price = planPrice(plan, size.id, true, offer)
                   if (!price) return null

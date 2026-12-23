@@ -10,7 +10,7 @@ export function PageHeader({
   children?: ReactNode
 }) {
   return (
-    <header className="flex max-w-3xl flex-col gap-3 pb-8 pt-10 md:pt-14">
+    <header className="flex max-w-3xl flex-col gap-3 pb-6 pt-8 md:pb-8 md:pt-14">
       <p className="text-xs font-medium text-primary">
         {eyebrow}
       </p>

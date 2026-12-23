@@ -37,7 +37,7 @@ export function TrueCost({ firmId, rates }: { firmId?: string; rates: Record<str
           </select>
         </label>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
         {sizes.map((item) => (
           <button
             key={item.id}

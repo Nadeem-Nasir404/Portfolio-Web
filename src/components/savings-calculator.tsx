@@ -51,8 +51,8 @@ export function SavingsCalculator() {
   const code = codeFor(plan, inBrowser ? liveOffer(firm) : null, firm.code)
 
   return (
-    <div className="surface flex min-w-0 flex-col gap-6 rounded-2xl p-4 sm:p-6">
-      <fieldset className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap">
+    <div className="surface flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:gap-6 sm:p-6">
+      <fieldset className="grid grid-cols-6 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
         <legend className="sr-only">Firm</legend>
         {list.map((d) => (
           <button
@@ -66,20 +66,20 @@ export function SavingsCalculator() {
               setId(d.firm.id)
             }}
             className={cn(
-              "grid aspect-square place-items-center rounded-2xl border p-1 outline-none transition-[border-color,background-color,transform] focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95 sm:size-16",
+              "grid aspect-square min-h-11 place-items-center rounded-xl border p-1 outline-none transition-[border-color,background-color,transform] focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95 sm:size-16 sm:rounded-2xl",
               d.firm.id === firm.id ? "border-primary bg-primary/15" : "hover:border-primary/40",
             )}
           >
-            <FirmLogo firm={d.firm} className="size-full max-h-12 max-w-12 rounded-xl" />
+            <FirmLogo firm={d.firm} className="size-full max-h-8 max-w-8 rounded-lg sm:max-h-12 sm:max-w-12 sm:rounded-xl" />
           </button>
         ))}
       </fieldset>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-5">
-          <h3 className="text-xl font-semibold">{firm.name}</h3>
+      <div className="grid gap-3 lg:grid-cols-2 lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
+          <h3 className="text-lg font-semibold sm:text-xl">{firm.name}</h3>
           {deals.length > 1 ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {deals.map((d) => (
                 <button
                   key={d.plan.id}
@@ -90,7 +90,7 @@ export function SavingsCalculator() {
                     setPlanId(d.plan.id)
                   }}
                   className={cn(
-                    "min-h-11 rounded-full border px-4 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                    "min-h-11 rounded-full border px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-4",
                     d.plan.id === plan.id ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -101,10 +101,10 @@ export function SavingsCalculator() {
           ) : (
             <p className="text-sm text-muted-foreground">{plan.name}</p>
           )}
-          <label className="flex flex-col gap-2">
-            <span className="flex items-baseline justify-between">
+          <label className="flex flex-col gap-1.5">
+            <span className="flex items-baseline justify-between gap-3">
               <span className="text-sm text-muted-foreground">Account size</span>
-              <span className="font-mono text-2xl">{price.size}</span>
+              <span className="font-mono text-xl tabular-nums sm:text-2xl">{price.size}</span>
             </span>
             {prices.length > 1 ? (
               <>
@@ -120,9 +120,9 @@ export function SavingsCalculator() {
                   aria-valuetext={price.size}
                   className="h-11 min-h-11 w-full accent-primary"
                 />
-                <span aria-hidden className="flex justify-between text-xs text-muted-foreground">
+                <span aria-hidden className="flex justify-between gap-1 text-[11px] text-muted-foreground sm:text-xs">
                   {prices.map((p) => (
-                    <span key={p.size}>{p.size}</span>
+                    <span key={p.size} className="min-w-0 truncate">{p.size}</span>
                   ))}
                 </span>
               </>
@@ -132,28 +132,28 @@ export function SavingsCalculator() {
           </label>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-between gap-4">
-          <dl className="grid grid-cols-2 gap-3" aria-live="polite">
-            <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4">
-              <dt className="text-sm text-muted-foreground">You save</dt>
-              <dd className="text-2xl font-semibold tracking-tight text-primary tabular-nums sm:text-4xl">{usd(save)}</dd>
+        <div className="flex min-w-0 flex-col justify-between gap-3 sm:gap-4">
+          <dl className="grid grid-cols-2 gap-2 sm:gap-3" aria-live="polite">
+            <div className="rounded-xl border border-primary/40 bg-primary/10 p-3 sm:rounded-2xl sm:p-4">
+              <dt className="text-xs text-muted-foreground sm:text-sm">You save</dt>
+              <dd className="text-xl font-semibold tracking-tight text-primary tabular-nums sm:text-4xl">{usd(save)}</dd>
               <dd className="text-xs text-primary">{price.off}% off</dd>
             </div>
-            <div className="surface-inset rounded-2xl p-4">
-              <dt className="text-sm text-muted-foreground">You pay</dt>
-              <dd className="text-2xl font-semibold tracking-tight tabular-nums sm:text-4xl">{usd(price.pay)}</dd>
+            <div className="surface-inset rounded-xl p-3 sm:rounded-2xl sm:p-4">
+              <dt className="text-xs text-muted-foreground sm:text-sm">You pay</dt>
+              <dd className="text-xl font-semibold tracking-tight tabular-nums sm:text-4xl">{usd(price.pay)}</dd>
               <dd className="text-xs text-muted-foreground">
                 <s>{usd(price.list)}</s>
               </dd>
             </div>
           </dl>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground sm:text-sm">
             {price.note ? `Discount ${price.note}. ` : ""}
             {price.verified ? "Verified at checkout. " : "Check the total at checkout. "}
             Prices read {plansCheckedOn}.
           </p>
-          <div className="flex flex-wrap items-center gap-3">
-            {code ? <CopyCode code={code} /> : null}
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            {code ? <CopyCode code={code} className="w-full justify-between sm:w-auto sm:justify-start" /> : null}
             <Button asChild size="lg" className="min-h-12 w-full sm:w-auto">
               <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer" onClick={() => haptic(12)}>
                 Open {firm.name}

@@ -87,7 +87,7 @@ export default function AboutPage() {
           {approach.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-3 surface rounded-2xl p-6"
+              className="flex flex-col gap-3 surface rounded-2xl p-4 sm:p-6"
             >
               <h3 className="text-xl font-semibold">{item.title}</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">

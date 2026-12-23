@@ -83,7 +83,7 @@ export function PartnerCard({
             No public code
           </p>
         )}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_auto]">
           {firm.cta === "dm" ? (
             <Button asChild size="lg" className="min-h-11 min-w-0">
               <a href={links.xDm} target="_blank" rel="noopener noreferrer">
