@@ -22,7 +22,7 @@ export function DealSignup() {
           required
           autoComplete="email"
           placeholder="you@email.com"
-          className="h-11 min-h-11 w-full min-w-0 rounded-xl border bg-background px-3 text-base sm:flex-1 sm:text-sm"
+          className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 text-base sm:text-sm"
         />
         <Button type="submit" size="lg" className="min-h-11 px-5" disabled={pending}>
           {pending ? "Saving…" : "Email me"}

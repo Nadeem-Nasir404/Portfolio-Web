@@ -38,17 +38,17 @@ export function CopyCode({
   return (
     <div
       className={cn(
-        "inline-flex max-w-full flex-nowrap items-center rounded-xl border border-border bg-muted/60 text-foreground",
+        "inline-flex max-w-full items-center rounded-xl border border-primary/30 bg-primary/8 text-primary",
         compact
-          ? "h-10 min-h-10 gap-2 py-0.5 pr-0.5 pl-2.5 sm:h-12 sm:min-h-12 sm:py-1.5 sm:pr-1.5 sm:pl-3"
-          : "min-h-12 gap-2 py-1.5 pr-1.5 pl-3",
+          ? "h-10 min-h-10 flex-nowrap gap-2 py-0.5 pr-0.5 pl-2.5 sm:min-h-12 sm:flex-wrap sm:gap-3 sm:py-1.5 sm:pr-1.5 sm:pl-3"
+          : "min-h-12 flex-wrap gap-3 py-1.5 pr-1.5 pl-3",
         className,
       )}
     >
       <span className="text-xs font-medium text-muted-foreground">
         Use code
       </span>
-      <span className="min-w-0 truncate border-l border-dashed border-border pl-3 font-mono text-sm font-semibold tracking-[0.14em] select-all">
+      <span className="border-l border-dashed border-primary/40 pl-3 font-mono text-sm font-semibold tracking-[0.16em] select-all">
         {code}
       </span>
       <Button
@@ -56,8 +56,8 @@ export function CopyCode({
         size="sm"
         variant="secondary"
         className={cn(
-          "ml-auto shrink-0",
-          compact ? "h-8 min-h-8 min-w-[4.25rem] sm:min-h-11 sm:min-w-[4.75rem]" : "min-h-11 min-w-[4.75rem]",
+          "min-w-[4.5rem]",
+          compact ? "h-8 min-h-8 sm:min-h-9" : "min-h-9",
         )}
         onClick={copy}
         aria-label={copied ? `Copied code ${code}` : `Copy code ${code}`}

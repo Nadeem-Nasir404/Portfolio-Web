@@ -336,8 +336,6 @@ export function matches(
 }
 
 export type Mode = "table" | "grid" | "side"
-export type PriceMode = "sticker" | "code" | "cashback"
-export type SortMode = "az" | "price" | "split" | "discount"
 export type View = {
   mode: Mode
   size: Size
@@ -346,9 +344,6 @@ export type View = {
   styles: PlanStyle[]
   max: number | null
   picked: string[]
-  priceMode: PriceMode
-  sort: SortMode
-  splitMin: number | null
 }
 
 export const maxPicked = 3
@@ -360,9 +355,6 @@ export const defaultView: View = {
   styles: [],
   max: null,
   picked: [],
-  priceMode: "code",
-  sort: "az",
-  splitMin: null,
 }
 
 const drawdownStyle = {
@@ -402,9 +394,6 @@ export function parseView(search: string): View {
   const styles = [...new Set((q.get("style")?.split(",") ?? []).filter((id): id is PlanStyle => planStyles.some((s) => s.id === id)))]
   const mode = q.get("view")
   const max = Number(q.get("max"))
-  const price = q.get("price")
-  const sort = q.get("sort")
-  const splitMin = Number(q.get("split"))
   return {
     mode: mode === "grid" || mode === "side" ? mode : "table",
     size: sizes.find((s) => s.id === q.get("size"))?.id ?? defaultView.size,
@@ -414,9 +403,6 @@ export function parseView(search: string): View {
     styles,
     max: pricePresets.includes(max) ? max : null,
     picked: picked.length ? picked : defaultView.picked,
-    priceMode: price === "sticker" || price === "cashback" ? price : "code",
-    sort: sort === "price" || sort === "split" || sort === "discount" ? sort : "az",
-    splitMin: splitMin === 80 ? 80 : null,
   }
 }
 
@@ -429,9 +415,6 @@ export function viewQuery(view: View) {
   for (const def of filterDefs) if (view.filters[def.id]?.length) q.set(def.id, view.filters[def.id]!.join(","))
   if (view.styles.length) q.set("style", view.styles.join(","))
   if (view.max !== null) q.set("max", String(view.max))
-  if (view.priceMode !== defaultView.priceMode) q.set("price", view.priceMode)
-  if (view.sort !== defaultView.sort) q.set("sort", view.sort)
-  if (view.splitMin !== null) q.set("split", String(view.splitMin))
   const s = q.toString()
   return s ? `?${s}` : ""
 }

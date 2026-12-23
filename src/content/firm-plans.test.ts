@@ -77,9 +77,6 @@ test("a shared link round trips and junk falls back", () => {
     styles: ["turbo" as const, "instant" as const],
     max: 250,
     picked: ["o2-turbo-instant"],
-    priceMode: "cashback" as const,
-    sort: "price" as const,
-    splitMin: 80,
   }
   assert.deepEqual(parseView(viewQuery(view)), view)
   assert.equal(viewQuery({ ...defaultView, styles: ["turbo"], mode: "table" }), "?style=turbo")

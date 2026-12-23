@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { Container } from "@/components/container"
 import { FirmLogo } from "@/components/firm-logo"
 import { firms } from "@/content/site"
 import { formatRate } from "@/lib/cashback/format"
@@ -26,10 +27,10 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
     return { name: firm.name, logo: firm.logo ?? null, first: rate?.firstBp ?? 0, repeat: rate?.repeatBp ?? 0 }
   })
   return (
-    <div className="flex flex-col gap-10 pb-8 pt-10 md:pt-14">
+    <Container className="flex flex-col gap-10 pb-24 pt-10 md:pt-16">
       <header className="flex flex-col gap-3">
-        <p className="text-xs font-medium text-primary">Cashback</p>
-        <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-balance md:text-5xl">Get cashback on NADXBT purchases.</h1>
+        <p className="font-mono text-xs font-medium text-primary">Cashback</p>
+        <h1 className="max-w-xl font-serif text-5xl tracking-tight md:text-6xl">Get cashback on NADXBT purchases.</h1>
         <p className="max-w-xl text-muted-foreground">
           Create an account, buy with code NADXBT or Nad&apos;s link, then add the receipt. The rate depends on the firm.
         </p>
@@ -37,24 +38,24 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
           <Link href="/cashback/signup" className={buttonVariants({ size: "lg", className: "min-h-12 px-6" })}>
             Sign up
           </Link>
-          <Link href="/cashback/login" className={buttonVariants({ size: "lg", variant: "outline", className: "min-h-12 border-foreground/20 bg-card px-6" })}>
+          <Link href="/cashback/login" className={buttonVariants({ size: "lg", variant: "outline", className: "min-h-12 px-6" })}>
             Log in
           </Link>
         </div>
       </header>
       <ol className="grid gap-2 md:grid-cols-3 md:gap-3">
         {steps.map((step) => (
-          <li key={step.n} className="surface flex items-baseline gap-3 rounded-2xl px-4 py-3 md:flex-col md:items-start md:gap-2 md:p-5">
+          <li key={step.n} className="surface flex items-baseline gap-3 rounded-2xl px-4 py-3 md:flex-col md:items-start md:gap-2 md:rounded-3xl md:p-5">
             <span className="font-mono text-xs text-primary">{step.n}</span>
             <span className="flex flex-col gap-1 md:gap-2">
-              <h2 className="text-base font-medium md:text-xl md:font-semibold">{step.title}</h2>
+              <h2 className="text-base font-medium md:font-serif md:text-2xl md:font-normal">{step.title}</h2>
               <p className="text-sm text-muted-foreground">{step.text}</p>
             </span>
           </li>
         ))}
       </ol>
       <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-semibold">Rates</h2>
+        <h2 className="font-serif text-3xl">Rates</h2>
         <ul className="grid gap-2 sm:grid-cols-2">
           {rows.map((row) => (
             <li key={row.name} className="surface flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
@@ -73,7 +74,7 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
         </ul>
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-semibold">FAQ</h2>
+        <h2 className="font-serif text-3xl">FAQ</h2>
         {faq.map((item) => (
           <div key={item.q} className="surface rounded-2xl p-4">
             <h3 className="font-medium">{item.q}</h3>
@@ -81,6 +82,6 @@ export function CashbackExplainer({ settings }: { settings: RateSettings }) {
           </div>
         ))}
       </section>
-    </div>
+    </Container>
   )
 }

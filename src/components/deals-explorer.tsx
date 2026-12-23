@@ -27,7 +27,7 @@ const chipTests: { id: Chip; label: string; test: (firm: Firm, today: string) =>
 ]
 
 const pill =
-  "inline-flex min-h-11 shrink-0 items-center rounded-full border bg-background px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+  "inline-flex min-h-10 shrink-0 items-center rounded-full border bg-background/60 px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
 const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
@@ -91,7 +91,7 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
         <div
           role="group"
           aria-label="Filter firms"
-          className="flex flex-wrap gap-2"
+          className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
         >
           {filters
             .filter(({ id }) => id === "all" || id === "code" || list.some((f) => f.markets.includes(id)))
@@ -123,7 +123,7 @@ export function DealsExplorer({ list = firms, today }: { list?: readonly Firm[];
                 setChips([])
                 setFilter("all")
               }}
-              className="min-h-11 shrink-0 px-3 text-sm text-primary underline-offset-4 hover:underline"
+              className="min-h-10 shrink-0 px-3 text-sm text-primary underline-offset-4 hover:underline"
             >
               Clear
             </button>

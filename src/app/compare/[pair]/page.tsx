@@ -9,10 +9,8 @@ import { ArrowUpRightIcon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { checkedOn } from "@/content/firm-rules"
-import { PairRules } from "./pair-rules"
-import { PairSwitcher } from "./pair-switcher"
 import { firms, liveOffer } from "@/content/site"
-import { cheapestAfterCode, firmPairs, kycLabel, pairFromSlug, payoutLabel, rulesFor, splitLabel } from "@/lib/firm-facts"
+import { cheapestAfterCode, firmPairs, kycLabel, pairFromSlug, payoutLabel, splitLabel } from "@/lib/firm-facts"
 import { createMetadata } from "@/lib/metadata"
 import { todayUTC } from "@/lib/today"
 import { cn } from "@/lib/utils"
@@ -52,20 +50,19 @@ export default async function PairPage({ params }: PageProps<"/compare/[pair]">)
     <Container className="flex flex-col gap-8 pt-12 pb-20 md:pt-16">
       <header className="flex max-w-3xl flex-col gap-3">
         <p className="font-mono text-xs font-medium text-primary">Compare</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-5xl">
+        <h1 className="font-serif text-4xl tracking-tight text-balance md:text-6xl">
           {left.name} vs {right.name}
         </h1>
         <p className="max-w-2xl text-base text-muted-foreground text-pretty md:text-lg">
           Same plan and rules data as the rest of the site. Neither firm is ranked above the other. Checked on {checkedOn}.
         </p>
       </header>
-      <PairSwitcher leftId={left.id} rightId={right.id} />
       <div className="grid gap-4 md:grid-cols-2">
         {rows.map(({ firm, offer, cheap, code }) => (
           <section key={firm.id} className="surface flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
             <div className="flex items-center gap-3">
               <FirmLogo firm={firm} className="ring-1 ring-foreground/10" />
-              <h2 className="min-w-0 text-xl font-semibold break-words">{firm.name}</h2>
+              <h2 className="font-serif text-2xl">{firm.name}</h2>
             </div>
             <dl className="grid text-sm [&>div]:flex [&>div]:flex-col [&>div]:gap-0.5 [&>div]:border-t [&>div]:py-3">
               <div>
@@ -93,8 +90,8 @@ export default async function PairPage({ params }: PageProps<"/compare/[pair]">)
             </dl>
             <div className="mt-auto flex flex-col gap-2">
             {code ? <CopyCode code={code} className="w-full justify-between" /> : <p className="surface-inset flex min-h-12 items-center rounded-xl px-3 text-sm text-muted-foreground">No public code</p>}
-            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_auto]">
-              <Button asChild size="lg" className="min-h-11 min-w-0">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <Button asChild size="lg" variant="outline" className="min-h-11">
                 <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer">
                   Open with my link
                   <ArrowUpRightIcon data-icon="inline-end" />
@@ -108,11 +105,6 @@ export default async function PairPage({ params }: PageProps<"/compare/[pair]">)
           </section>
         ))}
       </div>
-      <PairRules
-        checkedOn={checkedOn}
-        left={{ id: left.id, name: left.name, cells: rulesFor(left.id)?.cells ?? {} }}
-        right={{ id: right.id, name: right.name, cells: rulesFor(right.id)?.cells ?? {} }}
-      />
       <Link href="/compare" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
         Open the full compare table
       </Link>
