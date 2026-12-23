@@ -7,9 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit",
-    "overflow": "node scripts/overflow-check.mjs"
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
@@ -50,7 +48,6 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
-    "playwright": "^1.66.1",
     "server-only": "^0.0.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"

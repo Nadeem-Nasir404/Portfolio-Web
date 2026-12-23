@@ -50,7 +50,7 @@ export function MobileCta() {
           type="button"
           onClick={copy}
           tabIndex={visible ? 0 : -1}
-          className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border bg-muted px-3 text-foreground"
+          className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 text-primary shadow-[0_0_22px_-8px_var(--primary)]"
           aria-label={`Copy code ${site.referralCode}`}
         >
           <span className="font-mono text-sm font-semibold tracking-[0.16em]">

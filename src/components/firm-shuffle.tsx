@@ -26,7 +26,7 @@ export function FirmShuffle() {
     return () => cancelAnimationFrame(frame)
   }, [])
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {list.map((firm) => (
         <li key={firm.id} className="min-w-0">
           <PartnerCard firm={firm} anchor={false} />

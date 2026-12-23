@@ -80,16 +80,16 @@ export default function AboutPage() {
       </div>
 
       <section className="mt-20 flex flex-col gap-8">
-        <h2 className="text-2xl font-semibold tracking-tight md:text-4xl">
+        <h2 className="font-serif text-3xl tracking-tight md:text-5xl">
           The approach
         </h2>
         <ul className="grid gap-4 md:grid-cols-3">
           {approach.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-3 surface rounded-2xl p-4 sm:p-6"
+              className="flex flex-col gap-3 surface rounded-2xl p-6"
             >
-              <h3 className="text-xl font-semibold">{item.title}</h3>
+              <h3 className="font-serif text-2xl">{item.title}</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {item.detail}
               </p>
@@ -110,7 +110,7 @@ export default function AboutPage() {
       </section>
 
       <section className="mt-20 flex flex-col gap-8">
-        <h2 className="text-2xl font-semibold tracking-tight md:text-4xl">
+        <h2 className="font-serif text-3xl tracking-tight md:text-5xl">
           Experience
         </h2>
         <ol className="flex max-w-2xl flex-col">
@@ -126,7 +126,7 @@ export default function AboutPage() {
                 <p className="text-xs font-medium text-primary">
                   {item.when}
                 </p>
-                <h3 className="text-xl font-semibold">{item.title}</h3>
+                <h3 className="font-serif text-2xl">{item.title}</h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {item.detail}
                 </p>

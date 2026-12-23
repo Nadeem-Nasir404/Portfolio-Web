@@ -9,7 +9,7 @@ export default function NotFound() {
       <p className="text-xs font-medium text-primary">
         404
       </p>
-      <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
+      <h1 className="font-serif text-4xl tracking-tight md:text-6xl">
         That page is not on the bench.
       </h1>
       <p className="max-w-md text-muted-foreground">

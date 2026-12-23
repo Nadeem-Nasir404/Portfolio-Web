@@ -412,7 +412,7 @@ function BuyerRates({
             name="firm"
             value={firmId}
             onChange={(e) => setFirmId(e.target.value)}
-            className="h-11 min-h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+            className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
           >
             <option value="">Pick a firm</option>
             {firms.map((f) => (

@@ -10,11 +10,11 @@ export function PageHeader({
   children?: ReactNode
 }) {
   return (
-    <header className="flex max-w-3xl flex-col gap-3 pb-6 pt-8 md:pb-8 md:pt-14">
-      <p className="text-xs font-medium text-primary">
+    <header className="flex max-w-3xl flex-col gap-4 pb-10 pt-12 md:pt-16">
+      <p className="font-mono text-xs font-medium text-primary">
         {eyebrow}
       </p>
-      <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-5xl">
+      <h1 className="font-serif text-4xl tracking-tight text-balance md:text-6xl">
         {title}
       </h1>
       {children ? (
@@ -41,10 +41,10 @@ export function SectionHeading({
 
   return (
     <div className="flex max-w-2xl flex-col gap-3">
-      <p className="text-xs font-medium text-primary">
+      <p className="font-mono text-xs font-medium text-primary">
         {eyebrow}
       </p>
-      <Title className="text-2xl font-semibold tracking-tight text-balance md:text-4xl">
+      <Title className="font-serif text-3xl tracking-tight text-balance md:text-5xl">
         {title}
       </Title>
       {children ? (
