@@ -30,8 +30,8 @@ export default function HomePage() {
     <>
       <Hero />
       <Ticker />
-      <section className="pt-8 md:pt-16">
-        <Container className="flex flex-col gap-4 md:gap-8">
+      <section className="pt-10 md:pt-16">
+        <Container className="flex flex-col gap-8">
           <SectionHeading eyebrow="Calculator" title="See what the code saves.">
             Pick a firm and an account size. Prices are each firm&apos;s published ones.
           </SectionHeading>

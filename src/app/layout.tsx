@@ -12,7 +12,6 @@ import { site } from "@/content/site"
 import { getSiteUrl } from "@/lib/site-url"
 
 import "@fontsource-variable/inter"
-import "@fontsource-variable/big-shoulders-display"
 import "@fontsource-variable/jetbrains-mono"
 import "./globals.css"
 

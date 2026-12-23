@@ -8,7 +8,8 @@ import { FirmLogo } from "@/components/firm-logo"
 import { ArrowUpRightIcon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
-import { checkedOn, rows as ruleRows } from "@/content/firm-rules"
+import { checkedOn } from "@/content/firm-rules"
+import { PairRules } from "./pair-rules"
 import { PairSwitcher } from "./pair-switcher"
 import { firms, liveOffer } from "@/content/site"
 import { cheapestAfterCode, firmPairs, kycLabel, pairFromSlug, payoutLabel, rulesFor, splitLabel } from "@/lib/firm-facts"
@@ -107,51 +108,11 @@ export default async function PairPage({ params }: PageProps<"/compare/[pair]">)
           </section>
         ))}
       </div>
-      <section className="surface flex flex-col gap-3 rounded-2xl p-4 sm:p-6">
-        <h2 className="text-xl font-semibold">Key rules</h2>
-        <p className="text-sm text-muted-foreground">From each firm&apos;s rules sheet. Checked on {checkedOn}.</p>
-        <ul className="flex flex-col gap-3 md:hidden">
-          {ruleRows.filter((row) => row.id !== "price").map((row) => {
-            const leftRules = rulesFor(left.id)
-            const rightRules = rulesFor(right.id)
-            return (
-              <li key={row.id} className="surface-inset rounded-xl p-3">
-                <p className="text-xs text-muted-foreground">{row.label}</p>
-                <dl className="mt-2 grid gap-2">
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{left.name}</dt>
-                    <dd className="text-sm break-words">{leftRules?.cells[row.id]?.text ?? "Not published"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{right.name}</dt>
-                    <dd className="text-sm break-words">{rightRules?.cells[row.id]?.text ?? "Not published"}</dd>
-                  </div>
-                </dl>
-              </li>
-            )
-          })}
-        </ul>
-        <div className="hidden overflow-x-auto rounded-xl border md:block">
-          <table className="w-full min-w-[36rem] text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-3 py-2 font-medium">Rule</th>
-                <th className="px-3 py-2 font-medium">{left.name}</th>
-                <th className="px-3 py-2 font-medium">{right.name}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ruleRows.filter((row) => row.id !== "price").map((row) => (
-                <tr key={row.id} className="border-b last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-medium">{row.label}</th>
-                  <td className="px-3 py-2 break-words">{rulesFor(left.id)?.cells[row.id]?.text ?? "Not published"}</td>
-                  <td className="px-3 py-2 break-words">{rulesFor(right.id)?.cells[row.id]?.text ?? "Not published"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <PairRules
+        checkedOn={checkedOn}
+        left={{ id: left.id, name: left.name, cells: rulesFor(left.id)?.cells ?? {} }}
+        right={{ id: right.id, name: right.name, cells: rulesFor(right.id)?.cells ?? {} }}
+      />
       <Link href="/compare" className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline">
         Open the full compare table
       </Link>
