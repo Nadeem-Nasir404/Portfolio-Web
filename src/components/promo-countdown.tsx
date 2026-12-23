@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react"
 import { CopyCode } from "@/components/copy-code"
 import { FirmLogo } from "@/components/firm-logo"
 import { Button } from "@/components/ui/button"
-import { countdownParts, liveTimedPromos, type TimedPromo } from "@/lib/promos"
+import { countdownParts, emptyPromos, liveTimedPromosSnapshot, type TimedPromo } from "@/lib/promos"
 import { cn } from "@/lib/utils"
 
 const noSubscribe = () => () => {}
@@ -59,7 +59,7 @@ function PromoCard({ promo, compact }: { promo: TimedPromo; compact: boolean }) 
 
 /** Live timed offers from firm data. Hidden when none are still open. */
 export function PromoCountdownStrip({ compact = false }: { compact?: boolean }) {
-  const promos = useSyncExternalStore(noSubscribe, () => liveTimedPromos(), () => [])
+  const promos = useSyncExternalStore(noSubscribe, liveTimedPromosSnapshot, () => emptyPromos)
   const [now, setNow] = useState<number | null>(null)
 
   useEffect(() => {

@@ -33,6 +33,21 @@ export function liveTimedPromos(now: Date | string = new Date(), list: readonly 
     .sort((a, b) => a.firm.name.localeCompare(b.firm.name))
 }
 
+let cachedDay = ""
+let cachedPromos: TimedPromo[] = []
+
+/** Stable client snapshot for useSyncExternalStore. Rechecks when the UTC day changes. */
+export function liveTimedPromosSnapshot() {
+  const day = new Date().toISOString().slice(0, 10)
+  if (day !== cachedDay) {
+    cachedDay = day
+    cachedPromos = liveTimedPromos(day)
+  }
+  return cachedPromos
+}
+
+export const emptyPromos: TimedPromo[] = []
+
 export function countdownParts(until: string, now = Date.now()) {
   const left = offerEndsAt(until) - now
   if (left <= 0) return null
