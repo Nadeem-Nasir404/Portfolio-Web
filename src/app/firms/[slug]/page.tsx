@@ -204,10 +204,10 @@ export default async function FirmPage({ params }: PageProps<"/firms/[slug]">) {
             href={links.discord}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 max-w-full items-start gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
           >
-            <DiscordIcon className="size-4" />
-            Questions about this firm? Ask in The Alpha Lab →
+            <DiscordIcon className="mt-0.5 size-4 shrink-0" />
+            <span className="text-pretty">Questions about this firm? Ask in The Alpha Lab →</span>
           </a>
         </section>
       ) : null}
