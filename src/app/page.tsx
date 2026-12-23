@@ -3,14 +3,12 @@ import Link from "next/link"
 import { Container } from "@/components/container"
 import { DiscordIcon, discordButton } from "@/components/discord-icon"
 import { cn } from "@/lib/utils"
-import { Spotlight } from "@/components/fx/spotlight"
 import { Ticker } from "@/components/fx/ticker"
 import { Hero } from "@/components/hero"
 import { SectionHeading } from "@/components/page-header"
 import { DealSignup } from "@/components/deal-signup"
 import { FirmShuffle } from "@/components/firm-shuffle"
 import { SavingsCalculator } from "@/components/savings-calculator"
-import { Reveal } from "@/components/reveal"
 import { buttonVariants } from "@/components/ui/button"
 import { firms, links, site } from "@/content/site"
 import { createMetadata } from "@/lib/metadata"
@@ -69,38 +67,34 @@ export default function HomePage() {
                 external: false,
               },
             ].map((step) => (
-              <li key={step.n}>
-                <Spotlight>
-                  <div className="surface surface-hover flex h-full flex-col gap-2 rounded-2xl p-6">
+              <li key={step.n} className="surface flex h-full flex-col gap-2 rounded-2xl p-5">
                 <p className="chip-index w-fit">{step.n}</p>
-                <h2 className="font-serif text-2xl">{step.title}</h2>
+                <h2 className="text-xl font-semibold">{step.title}</h2>
                 <p className="text-sm text-muted-foreground">{step.body}</p>
                 {step.external ? (
                   <a
                     href={step.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 inline-flex min-h-8 w-fit items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    className="mt-1 inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
                   >
-                    {step.cta} →
+                    {step.cta}
                   </a>
                 ) : (
                   <Link
                     href={step.href}
-                    className="mt-1 inline-flex min-h-8 w-fit items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    className="mt-1 inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
                   >
-                    {step.cta} →
+                    {step.cta}
                   </Link>
                 )}
-                  </div>
-                </Spotlight>
               </li>
             ))}
           </ol>
         </Container>
       </section>
 
-      <section id="featured" className="scroll-mt-24 py-16 md:py-24">
+      <section id="featured" className="scroll-mt-24 py-12 md:py-20">
         <Container className="flex flex-col gap-8">
           <SectionHeading eyebrow="Firms" title={`All ${firms.length} firms.`}>
             Public perks only. {site.referralCode} where a firm publishes that
@@ -119,49 +113,45 @@ export default function HomePage() {
 
       <section className="pb-16 md:pb-24">
         <Container>
-          <Reveal>
-            <div className="relative flex flex-col gap-6 overflow-hidden surface rounded-3xl px-6 py-10 md:px-12 md:py-14">
-              <div aria-hidden className="zone-glow pointer-events-none absolute inset-0" />
-              <p className="text-xs font-medium text-primary">
-                Free to join
-              </p>
-              <h2 className="relative max-w-xl font-serif text-4xl tracking-tight text-balance md:text-5xl">
-                {site.brand} is {site.communityLabel} traders on Discord.
-              </h2>
-              <p className="max-w-2xl text-muted-foreground text-pretty">
-                No paid course. The invite is open, and the conversation sits
-                around onchain perps, NQ, and gold.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <a
-                  href={links.discord}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(
-                    buttonVariants({ size: "lg" }),
-                    "min-h-12 gap-2 px-6 text-base",
-                    discordButton,
-                  )}
-                >
-                  <DiscordIcon className="size-5" />
-                  Join the Discord
-                </a>
-                <Link
-                  href="/about"
-                  className={buttonVariants({
-                    size: "lg",
-                    variant: "outline",
-                    className: "min-h-11 px-4",
-                  })}
-                >
-                  About Nad
-                </Link>
-              </div>
+          <div className="surface flex flex-col gap-5 rounded-2xl px-5 py-8 md:px-10 md:py-12">
+            <p className="text-xs font-medium text-primary">
+              Free to join
+            </p>
+            <h2 className="max-w-xl text-3xl font-semibold tracking-tight text-balance md:text-4xl">
+              {site.brand} is {site.communityLabel} traders on Discord.
+            </h2>
+            <p className="max-w-2xl text-muted-foreground text-pretty">
+              No paid course. The invite is open, and the conversation sits
+              around onchain perps, NQ, and gold.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href={links.discord}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "min-h-12 gap-2 px-6 text-base",
+                  discordButton,
+                )}
+              >
+                <DiscordIcon className="size-5" />
+                Join the Discord
+              </a>
+              <Link
+                href="/about"
+                className={buttonVariants({
+                  size: "lg",
+                  variant: "outline",
+                  className: "min-h-11 px-4",
+                })}
+              >
+                About Nad
+              </Link>
             </div>
-          </Reveal>
+          </div>
         </Container>
       </section>
-
     </>
   )
 }

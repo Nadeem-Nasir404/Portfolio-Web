@@ -11,7 +11,7 @@ export default function Error({
 }) {
   return (
     <Container className="flex flex-col gap-4 py-24">
-      <h1 className="font-serif text-4xl tracking-tight">
+      <h1 className="text-3xl font-semibold tracking-tight">
         This page did not load.
       </h1>
       <p className="max-w-md text-muted-foreground">

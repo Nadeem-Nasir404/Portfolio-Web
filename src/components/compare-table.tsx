@@ -115,12 +115,12 @@ function ChipScroll({ label, children }: { label: string; children: ReactNode })
     }
   }, [children])
   return (
-    <div className="relative">
+    <div className="relative min-w-0 max-w-full">
       <div
         ref={ref}
         role="group"
         aria-label={label}
-        className="relative flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </div>
@@ -161,7 +161,7 @@ function FirmButton({ firm, sub, logoClass, noLogo, nameClass }: { firm: Firm; s
       type="button"
       onClick={() => open(firm.id)}
       aria-haspopup="dialog"
-      className={cn("flex items-center gap-2 rounded-lg text-left sm:gap-3", ring)}
+      className={cn("flex min-h-11 items-center gap-2 rounded-lg text-left sm:gap-3", ring)}
     >
       {noLogo ? null : <FirmLogo firm={firm} className={logoClass} />}
       <span className="min-w-0">
@@ -202,7 +202,7 @@ function WideScroll({ children, watch }: { children: ReactNode; watch: unknown }
     <div>
       {more ? <p className="mb-2 text-sm font-medium text-muted-foreground">Swipe to see more</p> : null}
       <div className="relative">
-        <div ref={ref} className="surface overflow-x-auto rounded-3xl">
+        <div ref={ref} className="surface max-w-full overflow-x-auto rounded-2xl">
           {children}
         </div>
         {more ? (
@@ -356,8 +356,8 @@ export function CompareTable() {
 
   return (
     <OpenFirm.Provider value={setFirmId}>
-    <div className="flex flex-col gap-8">
-      <section aria-label="Controls" className="surface flex flex-col gap-5 rounded-3xl p-4 sm:p-6">
+    <div className="flex min-w-0 flex-col gap-8">
+      <section aria-label="Controls" className="surface flex min-w-0 flex-col gap-5 rounded-2xl p-4 sm:p-6">
         <div className="flex flex-col gap-2">
           <span className="text-sm text-muted-foreground">Account size</span>
           <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
@@ -448,7 +448,7 @@ export function CompareTable() {
       </section>
 
       <section aria-label="Program style" className="flex flex-col gap-3">
-        <h2 className="font-serif text-2xl tracking-tight">Program style</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Program style</h2>
         <ChipScroll label="Program style">
           {planStyles.map((s) => (
             <Chip key={s.id} on={view.styles.includes(s.id)} onClick={() => toggleStyle(s.id)}>
@@ -470,7 +470,7 @@ export function CompareTable() {
           aria-label="Search firms"
           className="h-11 w-full rounded-full border bg-background px-4 text-sm sm:max-w-xs"
         />
-        <div className="flex flex-nowrap gap-2 overflow-x-auto">
+        <div className="flex max-w-full min-w-0 flex-nowrap gap-2 overflow-x-auto">
           {modes.map(({ id, label, icon: Icon }) => (
             <Chip key={id} on={view.mode === id} onClick={() => change({ mode: id })}>
               <Icon className="size-4" aria-hidden />
@@ -495,7 +495,7 @@ export function CompareTable() {
         />
       ) : ranked.length === 0 ? (
         <div className="flex flex-col gap-4">
-          <div className="surface flex flex-col items-start gap-3 rounded-3xl p-5 sm:p-6">
+          <div className="surface flex flex-col items-start gap-3 rounded-2xl p-5 sm:p-6">
             <p className="font-medium">No plan fits every choice.</p>
             {near ? (
               <>
@@ -633,7 +633,7 @@ function Price({ price, code, big, align = "start" }: { price: ReturnType<typeof
   const saved = Math.round((price.list - price.pay) * 100) / 100
   return (
     <span className="block">
-      <span className={cn("block tabular-nums", big ? "font-serif text-4xl tracking-tight" : "font-semibold")}>{usd(price.pay)}</span>
+      <span className={cn("block tabular-nums", big ? "text-3xl font-semibold tracking-tight" : "font-semibold")}>{usd(price.pay)}</span>
       {price.off ? (
         <span className={cn("mt-1 flex flex-col gap-1 text-xs font-normal text-muted-foreground", align === "end" ? "items-end" : "items-start")}>
           <span>
@@ -771,7 +771,7 @@ function Grid({ list, view, priceOf, codeOf, toggle, sort, setSort }: ListProps)
             initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.25 }}
-            className={cn("surface surface-hover flex-col gap-4 rounded-3xl p-5", phoneOnly(i) ? "hidden sm:flex" : "flex")}
+            className={cn("surface surface-hover min-w-0 flex-col gap-4 rounded-2xl p-5", phoneOnly(i) ? "hidden sm:flex" : "flex")}
           >
             <div className="flex items-start gap-3">
               <h2 className="min-w-0 flex-1">
@@ -871,7 +871,7 @@ function SideBySide({
   const [onlyDiff, setOnlyDiff] = useState(false)
   if (!picked.length) {
     return (
-      <div className="surface flex flex-col items-start gap-3 rounded-3xl p-6">
+      <div className="surface flex flex-col items-start gap-3 rounded-2xl p-6">
         <p>Pick up to {maxPicked} plans with the + button, then come back here.</p>
         <Button onClick={browse}>Choose plans</Button>
       </div>
@@ -916,7 +916,7 @@ function SideBySide({
                     </button>
                   </span>
                   <span className="mt-2 block">
-                    <FirmButton firm={firm} noLogo nameClass="font-serif text-lg break-words sm:text-xl" />
+                    <FirmButton firm={firm} noLogo nameClass="text-lg font-semibold break-words sm:text-xl" />
                   </span>
                   <span className="block text-xs font-normal text-muted-foreground">
                     {plan.name} · {plan.type}

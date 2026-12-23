@@ -24,7 +24,7 @@ export default function CashbackLayout({ children }: { children: ReactNode }) {
   return (
     <>
       {/* The sticky promo bar would cover the form on phones. */}
-      <style>{"[data-mobile-cta]{display:none!important}"}</style>
+      <style>{"[data-mobile-cta]{display:none!important}#content{padding-bottom:0!important}"}</style>
       <div className="cb">{children}</div>
     </>
   )

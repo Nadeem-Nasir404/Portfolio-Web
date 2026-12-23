@@ -11,8 +11,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { site } from "@/content/site"
 import { getSiteUrl } from "@/lib/site-url"
 
-import "@fontsource-variable/bricolage-grotesque"
-import "@fontsource-variable/big-shoulders-display"
+import "@fontsource-variable/inter"
 import "@fontsource-variable/jetbrains-mono"
 import "./globals.css"
 
@@ -65,7 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased"
       suppressHydrationWarning
     >
-      <body className="min-h-full">
+      <body className="min-h-full overflow-x-clip">
         <Providers>
           <a
             href="#content"
@@ -77,7 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<HeaderFallback />}>
             <SiteHeader />
           </Suspense>
-          <main id="content" className="flex-1">
+          <main id="content" className="min-w-0 flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
             {children}
           </main>
           <SiteFooter />

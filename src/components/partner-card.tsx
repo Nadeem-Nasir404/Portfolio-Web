@@ -48,25 +48,25 @@ export function PartnerCard({
   return (
     <article
       id={anchor ? firm.id : undefined}
-      className="surface surface-hover flex h-full scroll-mt-28 flex-col gap-4 rounded-2xl p-4 sm:p-5"
+      className="surface surface-hover flex h-full min-w-0 scroll-mt-24 flex-col gap-4 rounded-2xl p-4 sm:p-5"
     >
       <header className="flex items-center gap-3">
-        <FirmLogo firm={firm} className="ring-1 ring-foreground/10" />
+        <FirmLogo firm={firm} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className="truncate font-heading text-base font-semibold">{firm.name}</h3>
+          <h3 className="truncate text-base font-semibold">{firm.name}</h3>
           <p className="truncate text-xs text-muted-foreground">{markets}</p>
         </div>
       </header>
 
       <p className="flex min-h-10 flex-wrap items-baseline gap-x-2 gap-y-1">
         {figure ? (
-          <span className="font-heading text-4xl leading-none font-black tabular-nums">{figure}</span>
+          <span className="text-3xl leading-none font-semibold tabular-nums">{figure}</span>
         ) : null}
         <span
           className={
             figure
               ? "text-sm font-medium text-muted-foreground"
-              : "font-heading text-2xl leading-tight font-semibold"
+              : "text-xl leading-tight font-semibold"
           }
         >
           {rest}
@@ -85,16 +85,16 @@ export function PartnerCard({
         )}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
           {firm.cta === "dm" ? (
-            <Button asChild size="lg" variant="outline" className="min-h-11">
+            <Button asChild size="lg" className="min-h-11 min-w-0">
               <a href={links.xDm} target="_blank" rel="noopener noreferrer">
-                DM me for perks
+                <span className="truncate">DM me for perks</span>
                 <ArrowUpRightIcon data-icon="inline-end" />
               </a>
             </Button>
           ) : live ? (
-            <Button asChild size="lg" variant="outline" className="min-h-11">
+            <Button asChild size="lg" className="min-h-11 min-w-0">
               <a href={firm.referralUrl} target="_blank" rel="sponsored noopener noreferrer">
-                Open with my link
+                <span className="truncate">Open with my link</span>
                 <ArrowUpRightIcon data-icon="inline-end" />
               </a>
             </Button>
@@ -103,7 +103,7 @@ export function PartnerCard({
               Link not confirmed
             </Button>
           )}
-          <Button asChild size="lg" variant="ghost" className="min-h-11 px-4">
+          <Button asChild size="lg" variant="ghost" className="min-h-11 px-3 sm:px-4">
             <Link href={`/firms/${firm.id}`} aria-label={`${firm.name} details`}>
               Details
             </Link>

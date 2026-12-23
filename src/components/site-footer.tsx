@@ -49,7 +49,7 @@ export function SiteFooter() {
               href={links.x}
               rel="me noopener noreferrer"
               target="_blank"
-              className="inline-flex min-h-8 items-center text-sm underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline"
             >
               @{site.handle} on X
             </a>
@@ -57,7 +57,7 @@ export function SiteFooter() {
               href={links.discord}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
             >
               <DiscordIcon className="size-4 text-discord" />
               Discord
@@ -73,7 +73,7 @@ export function SiteFooter() {
         </p>
         <p className="text-xs text-muted-foreground">
           © {site.year} {site.legalName}
-          <Link href="/cashback/admin" className="ml-3 underline-offset-4 hover:underline">
+          <Link href="/cashback/admin" className="ml-3 inline-flex min-h-11 items-center underline-offset-4 hover:underline">
             Admin
           </Link>
         </p>

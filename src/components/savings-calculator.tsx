@@ -51,7 +51,7 @@ export function SavingsCalculator() {
   const code = codeFor(plan, inBrowser ? liveOffer(firm) : null, firm.code)
 
   return (
-    <div className="surface flex flex-col gap-6 rounded-3xl p-4 sm:p-8">
+    <div className="surface flex min-w-0 flex-col gap-6 rounded-2xl p-4 sm:p-6">
       <fieldset className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap">
         <legend className="sr-only">Firm</legend>
         {list.map((d) => (
@@ -77,7 +77,7 @@ export function SavingsCalculator() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">
-          <h3 className="font-serif text-2xl">{firm.name}</h3>
+          <h3 className="text-xl font-semibold">{firm.name}</h3>
           {deals.length > 1 ? (
             <div className="flex flex-wrap gap-2">
               {deals.map((d) => (
@@ -118,7 +118,7 @@ export function SavingsCalculator() {
                     setStep(Number(e.target.value))
                   }}
                   aria-valuetext={price.size}
-                  className="h-11 w-full accent-primary"
+                  className="h-11 min-h-11 w-full accent-primary"
                 />
                 <span aria-hidden className="flex justify-between text-xs text-muted-foreground">
                   {prices.map((p) => (
@@ -136,12 +136,12 @@ export function SavingsCalculator() {
           <dl className="grid grid-cols-2 gap-3" aria-live="polite">
             <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4">
               <dt className="text-sm text-muted-foreground">You save</dt>
-              <dd className="font-serif text-3xl tracking-tight text-primary tabular-nums sm:text-5xl">{usd(save)}</dd>
+              <dd className="text-2xl font-semibold tracking-tight text-primary tabular-nums sm:text-4xl">{usd(save)}</dd>
               <dd className="text-xs text-primary">{price.off}% off</dd>
             </div>
             <div className="surface-inset rounded-2xl p-4">
               <dt className="text-sm text-muted-foreground">You pay</dt>
-              <dd className="font-serif text-3xl tracking-tight tabular-nums sm:text-5xl">{usd(price.pay)}</dd>
+              <dd className="text-2xl font-semibold tracking-tight tabular-nums sm:text-4xl">{usd(price.pay)}</dd>
               <dd className="text-xs text-muted-foreground">
                 <s>{usd(price.list)}</s>
               </dd>

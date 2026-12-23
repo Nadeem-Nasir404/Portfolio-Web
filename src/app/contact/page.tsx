@@ -65,7 +65,7 @@ export default function ContactPage() {
                     href={channel.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={buttonVariants()}
+                    className={buttonVariants({ className: "min-h-11" })}
                   >
                     {channel.action}
                   </a>
@@ -76,7 +76,7 @@ export default function ContactPage() {
         </ul>
 
         <section className="flex max-w-2xl flex-col gap-3">
-          <h2 className="font-serif text-3xl">For prop firm BDs</h2>
+          <h2 className="text-2xl font-semibold">For prop firm BDs</h2>
           <p className="leading-relaxed text-muted-foreground">
             Say who the firm is and what the partnership is. The public tier
             list is ranked on rules, payouts, and transparency, so those are
@@ -84,7 +84,7 @@ export default function ContactPage() {
             Profile:{" "}
             <a
               href={links.x}
-              className="text-foreground underline underline-offset-4 hover:text-primary"
+              className="inline-flex min-h-11 items-center text-foreground underline underline-offset-4 hover:text-primary"
               target="_blank"
               rel="noopener noreferrer"
             >
