@@ -11,9 +11,11 @@ import { cn } from "@/lib/utils"
 export function CopyCode({
   code = site.referralCode,
   className,
+  compact = false,
 }: {
   code?: string
   className?: string
+  compact?: boolean
 }) {
   const [copied, setCopied] = useState(false)
 
@@ -36,7 +38,10 @@ export function CopyCode({
   return (
     <div
       className={cn(
-        "inline-flex min-h-12 max-w-full flex-nowrap items-center gap-2 rounded-xl border border-border bg-muted/60 py-1.5 pr-1.5 pl-3 text-foreground",
+        "inline-flex max-w-full flex-nowrap items-center rounded-xl border border-border bg-muted/60 text-foreground",
+        compact
+          ? "h-10 min-h-10 gap-2 py-0.5 pr-0.5 pl-2.5 sm:h-12 sm:min-h-12 sm:py-1.5 sm:pr-1.5 sm:pl-3"
+          : "min-h-12 gap-2 py-1.5 pr-1.5 pl-3",
         className,
       )}
     >
@@ -50,7 +55,10 @@ export function CopyCode({
         type="button"
         size="sm"
         variant="secondary"
-        className="ml-auto min-h-11 min-w-[4.75rem] shrink-0"
+        className={cn(
+          "ml-auto shrink-0",
+          compact ? "h-8 min-h-8 min-w-[4.25rem] sm:min-h-11 sm:min-w-[4.75rem]" : "min-h-11 min-w-[4.75rem]",
+        )}
         onClick={copy}
         aria-label={copied ? `Copied code ${code}` : `Copy code ${code}`}
       >

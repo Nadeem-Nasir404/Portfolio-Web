@@ -607,24 +607,11 @@ html[data-admin] [data-site-chrome] {
 :root :is(body, h1, h2, h3, h4, .font-sans, .font-serif, .font-heading) {
   font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 }
-.font-display {
-  font-family: "Big Shoulders Display Variable", Impact, sans-serif;
-  font-weight: 800;
-}
-.hero-restored h1.font-display {
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-/* No site-wide particles. The restored hero keeps its own grid. */
+/* No dot patterns or particles behind any page. */
 :root body::before,
-:root #bg-particles {
-  display: none !important;
-}
+:root #bg-particles,
 :root [aria-hidden].lab-grid {
   display: none !important;
-}
-:root .hero-restored [aria-hidden].lab-grid {
-  display: block !important;
 }
 :root .fixed:has(> #bg-particles) {
   display: none !important;
